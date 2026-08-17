@@ -6,7 +6,7 @@
     <title>Admin Panel | CorazónCódigo</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="fa/all.min.css">
     <style>
         body { padding: 40px; padding-bottom: 400px; background: var(--bg-dark); }
 
@@ -321,8 +321,10 @@
     </div><!-- /adminContent -->
 
     <!-- ════════════════════════════════════════════════ SCRIPTS ════ -->
+    <script src="js/env-config.js"></script>
+    <script src="js/sanitizer.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="js/qrcode.min.js"></script>
     <script src="js/config.js"></script>
     <script src="js/catalog.js"></script>
 
@@ -331,15 +333,18 @@
     // SUPABASE AUTH — Login real (credenciales en Supabase Auth, 
     // NO en código fuente)
     // ============================================================
-    const supabaseUrl = window.CC_ENV?.SUPABASE_URL || 'https://qmnbcmioylgmcbzqrjiv.supabase.co';
-    const supabaseKey = window.CC_ENV?.SUPABASE_KEY || 'sb_publishable_AZWTMqB-hCTA_Oiiu0juAQ_LRyE9gcc';
+    const { url: supabaseUrl, key: supabaseKey } = window.getSupabaseConfig();
     let adminSupabase = null;
 
     function initAdminSupabase() {
         try {
-            const lib = (typeof supabase !== 'undefined' && supabase.createClient) ? supabase : null;
-            if (lib) {
-                adminSupabase = lib.createClient(supabaseUrl, supabaseKey);
+            if (window.db) {
+                adminSupabase = window.db;
+            } else {
+                const lib = (typeof supabase !== 'undefined' && supabase.createClient) ? supabase : null;
+                if (lib) {
+                    adminSupabase = lib.createClient(supabaseUrl, supabaseKey);
+                }
             }
         } catch (e) {
             console.error('Error inicializando Supabase Admin:', e);
@@ -593,8 +598,8 @@
             return `
                 <tr>
                     <td><code style="font-size:0.8rem;color:var(--accent-cyan);">#${shortId}</code></td>
-                    <td>${order.customer_name || 'N/A'}</td>
-                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${order.template_name || '—'}</td>
+                    <td>${window.Sanitizer ? window.Sanitizer.html(order.customer_name || 'N/A') : (order.customer_name || 'N/A')}</td>
+                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${window.Sanitizer ? window.Sanitizer.html(order.template_name || '—') : (order.template_name || '—')}</td>
                     <td>
                         <span style="font-size:0.8rem;color:${planInfo.color};font-weight:600;">${planInfo.label}</span><br>
                         <span style="font-size:0.72rem;color:var(--color-dim);">${(order.plan_name || '').split('(')[0].trim()}</span>

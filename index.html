@@ -29,7 +29,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="fa/all.min.css">
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
 
 </head>
 <body>
@@ -100,56 +100,94 @@
         </div>
     </div>
 
-    <!-- Sección Hero Principal -->
-    <header class="hero-section" id="inicio">
-        <div class="hero-bg">
-            <div class="glow-orb pink"></div>
-            <div class="glow-orb cyan"></div>
-        </div>
-        <div class="hero-content">
-            <span class="badge-tech"><span class="live-dot"></span> Código para amarte</span>
-            <h1>El Regalo Más <span class="neon-text">Romántico</span> y Único</h1>
-            <p>Sorprende a esa persona especial con una página web inmersiva de alto impacto, con tu música favorita, tus fotos y mensajes del corazón.</p>
-            <div class="hero-buttons">
-                <a href="#catalogo" class="btn-primary"><i class="fa-solid fa-rocket"></i> Ver las 31 Experiencias</a>
-                <a href="#precios" class="btn-secondary"><i class="fa-solid fa-dollar-sign"></i> Ver Planes desde $1.50</a>
+    <!-- ❤️ HERO ROMÁNTICO -->
+    <header class="hero-romantic" id="inicio">
+        <div class="hero-romantic-content">
+            <div class="hero-badge-romantic">
+                <span class="live-dot"></span>&nbsp; Regalos digitales únicos para esa persona especial
             </div>
-            <div class="hero-trust">
-                <div class="hero-trust-item"><i class="fa-solid fa-shield-halved"></i> <strong>Pago Seguro</strong></div>
-                <div class="hero-trust-item"><i class="fa-solid fa-clock"></i> <strong>Listo en minutos</strong></div>
-                <div class="hero-trust-item"><i class="fa-solid fa-globe"></i> <strong>En todo el mundo</strong></div>
-                <div class="hero-trust-item"><i class="fa-brands fa-whatsapp"></i> <strong>Soporte WhatsApp</strong></div>
+            <h1 class="hero-headline">
+                Sorpréndela<br>
+                <span class="rose-gradient-text">por menos de lo que<br>cuesta un café</span>
+            </h1>
+            <p class="hero-subtitle">
+                Una página web que le hará llorar de amor — con tu canción,<br>
+                tus fotos y tus palabras del corazón. Lista en <strong>5 minutos</strong>.
+            </p>
+            <div class="hero-cta-row">
+                <a href="#catalogo" class="btn-hero-primary" id="heroCta">
+                    <i class="fa-solid fa-heart"></i> Ver los 31 Regalos
+                </a>
+                <a href="#precios" class="btn-hero-ghost">
+                    Desde $1.50 USD &rarr;
+                </a>
+            </div>
+            <div class="hero-trust-row">
+                <span><i class="fa-solid fa-bolt"></i> Listo en 5 minutos</span>
+                <span class="trust-divider">&middot;</span>
+                <span><i class="fa-solid fa-shield-halved"></i> Pago Seguro</span>
+                <span class="trust-divider">&middot;</span>
+                <span><i class="fa-brands fa-whatsapp"></i> Soporte WhatsApp</span>
+                <span class="trust-divider">&middot;</span>
+                <span><i class="fa-solid fa-globe"></i> Todo el mundo</span>
             </div>
         </div>
     </header>
 
-    <!-- STATS BAR EN VIVO -->
-    <div class="stats-bar reveal">
-        <div class="stats-grid">
-            <div class="stat-item">
-                <span class="stat-number" id="statRegalos">0<span>+</span></span>
-                <span class="stat-label">Regalos Entregados</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number">31<span></span></span>
-                <span class="stat-label">Experiencias Únicas</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number">30<span></span></span>
-                <span class="stat-label">Canciones Románticas</span>
-            </div>
-            <div class="stat-item">
-                <span class="stat-number">$1.50<span></span></span>
-                <span class="stat-label">Precio de Entrada</span>
-            </div>
+    <!-- STATS BAR ROMÁNTICO -->
+    <div class="stats-romantic reveal">
+        <div class="stat-romantic">
+            <div class="stat-romantic-number">31</div>
+            <div class="stat-romantic-label">Experiencias únicas</div>
+        </div>
+        <div class="stat-romantic">
+            <div class="stat-romantic-number">$1.50</div>
+            <div class="stat-romantic-label">Precio de entrada</div>
+        </div>
+        <div class="stat-romantic">
+            <div class="stat-romantic-number">5min</div>
+            <div class="stat-romantic-label">Listo y enviado</div>
+        </div>
+        <div class="stat-romantic">
+            <div class="stat-romantic-number">♥</div>
+            <div class="stat-romantic-label">Reacción garantizada</div>
         </div>
     </div>
 
-    <!-- Sección de Catálogo dinámico (Renderizado mediante JS) -->
+    <!-- CÓMO FUNCIONA -->
+    <section class="section-how reveal" id="como">
+        <p class="section-eyebrow">¿Cómo funciona?</p>
+        <h2 class="section-title-romantic">Ella abre el link y...</h2>
+        <p class="section-subtitle-romantic">En segundos, vive la experiencia más especial que alguien le ha regalado.</p>
+        <div class="how-steps">
+            <div class="how-step">
+                <span class="how-step-number">01</span>
+                <span class="how-step-icon">🎵</span>
+                <h3>Su canción favorita<br>empieza a sonar</h3>
+                <p>Elige entre 30 canciones románticas o añade la tuya. El audio comienza solo al abrir el link.</p>
+            </div>
+            <div class="how-step">
+                <span class="how-step-number">02</span>
+                <span class="how-step-icon">📸</span>
+                <h3>Tu foto aparece<br>en la animación</h3>
+                <p>Sus recuerdos cobran vida dentro de una experiencia visual inmersiva e interactiva.</p>
+            </div>
+            <div class="how-step">
+                <span class="how-step-number">03</span>
+                <span class="how-step-icon">💌</span>
+                <h3>Tu mensaje<br>la emociona</h3>
+                <p>Tus palabras del corazón, presentadas de forma mágica. Ella lo guardará para siempre.</p>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- SEC. CATÁLOGO -->
     <section class="section" id="catalogo">
         <div class="section-header reveal">
-            <h2>NUESTROS <span class="neon-purple">31 CÓDIGOS</span></h2>
-            <p>Selecciona tu base interactiva preferida. ¡Puedes previsualizarlas todas!</p>
+            <p class="section-eyebrow">Elige tu experiencia</p>
+            <h2>31 <span class="neon-text">Regalos</span> únicos</h2>
+            <p>Prevóscalos todos antes de decidir — ¡son completamente diferentes!</p>
         </div>
 
         <!-- Filtros de categorias -->
@@ -167,101 +205,101 @@
         </div>
 
         <div class="catalog-grid" id="catalogGrid">
-            <!-- RENDER DESDE APP.JS -->
+            <!-- RENDER DESDE CATALOG.JS -->
         </div>
     </section>
 
-    <!-- Sección de Precios -->
-    <section class="section" id="precios">
+    <!-- PRECIOS ROMÁNTICOS -->
+    <section class="section pricing-romantic" id="precios">
         <div class="section-header">
-            <h2>NIVELES DE <span class="neon-cyan">MAGIA</span></h2>
-            <p>Escoge qué tanta personalización necesita tu dedicatoria.</p>
+            <p class="section-eyebrow">Sin letra pequeña</p>
+            <h2>Elige tu <span class="rose-gradient-text" style="font-size:inherit;">nivel de magia</span></h2>
+            <p>Empieza con texto y escala hasta música, fotos y código.</p>
         </div>
 
-        <div class="pricing-grid">
-            
-            <div class="pricing-card" style="border: 1px dashed rgba(255,255,255,0.2);">
-                <div class="pricing-header">
-                    <h4>Prueba Demo</h4>
-                    <div class="price"><span>$</span>0 <span>USD</span></div>
-                    <div class="duration-badge">Duración: 24 Horas</div>
+        <div class="pricing-romantic-grid">
+
+            <!-- Plan Básico -->
+            <div class="price-card-romantic">
+                <h4>Básico</h4>
+                <div class="price-romantic-amount">
+                    <span class="price-romantic-currency">$</span><span class="price-romantic-value">1.50</span>
+                    <div class="price-romantic-sub">USD &middot; Dura 2 semanas</div>
                 </div>
-                <ul class="pricing-features">
-                    <li><i class="fa-solid fa-check"></i> (Solo habilitado en 2 plantillas)</li>
-                    <li><i class="fa-solid fa-xmark dim"></i> Sin Edición de Textos o Nombres</li>
-                    <li><i class="fa-solid fa-xmark dim"></i> Sin Subida de Fotos ni Música</li>
-                    <li><i class="fa-solid fa-check" style="color:#fbbf24;"></i> Con Marca de Agua "CorazónCódigo"</li>
+                <ul class="price-romantic-features">
+                    <li><i class="fa-solid fa-check check"></i> Textos y nombres editables</li>
+                    <li><i class="fa-solid fa-check check"></i> Diseño base de la plantilla</li>
+                    <li><i class="fa-solid fa-xmark cross"></i> Sin fotos personales</li>
+                    <li><i class="fa-solid fa-xmark cross"></i> Sin música personalizada</li>
                 </ul>
+                <a href="#catalogo" class="btn-price-romantic">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Elegir plan
+                </a>
             </div>
 
-            <div class="pricing-card">
-                <div class="pricing-header">
-                    <h4>Básico</h4>
-                    <div class="price"><span>$</span>1.50 <span>USD</span></div>
-                    <div class="duration-badge">Duración: 2 Semanas</div>
+            <!-- Plan Con Fotos (Más Vendido) -->
+            <div class="price-card-romantic popular-romantic">
+                <span class="popular-ribbon">★ Más elegido</span>
+                <h4>Con Fotos</h4>
+                <div class="price-romantic-amount">
+                    <span class="price-romantic-currency">$</span><span class="price-romantic-value">3</span>
+                    <div class="price-romantic-sub">USD &middot; Dura 2.5 meses</div>
                 </div>
-                <ul class="pricing-features">
-                    <li><i class="fa-solid fa-check"></i> Textos y Nombres Editables</li>
-                    <li><i class="fa-solid fa-check"></i> Diseño Base sin alterar</li>
-                    <li><i class="fa-solid fa-xmark dim"></i> Sin Subida de Fotos</li>
-                    <li><i class="fa-solid fa-xmark dim"></i> Sin Música de Fondo</li>
+                <ul class="price-romantic-features">
+                    <li><i class="fa-solid fa-check check"></i> Textos y nombres editables</li>
+                    <li><i class="fa-solid fa-check check"></i> <strong style="color:#fff5f8;">Tus fotos integradas</strong></li>
+                    <li><i class="fa-solid fa-check check"></i> Mantenimiento en la nube</li>
+                    <li><i class="fa-solid fa-xmark cross"></i> Sin música personalizada</li>
                 </ul>
+                <a href="#catalogo" class="btn-price-romantic popular-btn">
+                    <i class="fa-solid fa-heart"></i> ¡Quiero este!
+                </a>
             </div>
 
-            <div class="pricing-card membership-bg">
-                <div class="pricing-header">
-                    <h4 class="neon-purple">Membersía Hub <i class="fa-solid fa-users"></i></h4>
-                    <div class="price"><span>$</span>2.50 <span>USD</span></div>
-                    <div class="duration-badge">Acceso Vitalicio</div>
+            <!-- Plan Ultra -->
+            <div class="price-card-romantic">
+                <h4>Ultra <i class="fa-solid fa-crown" style="color:#ffd700; font-size:0.9em;"></i></h4>
+                <div class="price-romantic-amount">
+                    <span class="price-romantic-currency">$</span><span class="price-romantic-value">4.50</span>
+                    <div class="price-romantic-sub">USD &middot; Dura 6 meses</div>
                 </div>
-                <ul class="pricing-features">
-                    <li><i class="fa-solid fa-check"></i> <strong>Añadir Fotografías Reales</strong> a tu regalo</li>
-                    <li><i class="fa-solid fa-check"></i> <strong>Votar próximos códigos</strong> a crear</li>
-                    <li><i class="fa-solid fa-check"></i> Acceso anticipado a nuevas plantillas</li>
-                    <li><i class="fa-solid fa-check"></i> Soporte prioritario por WhatsApp</li>
-                    <li><i class="fa-solid fa-check"></i> Descuentos en próximos regalos</li>
+                <ul class="price-romantic-features">
+                    <li><i class="fa-solid fa-check check"></i> Textos y nombres editables</li>
+                    <li><i class="fa-solid fa-check check"></i> <strong style="color:#fff5f8;">Tus fotos HD integradas</strong></li>
+                    <li><i class="fa-solid fa-check check"></i> <strong style="color:#ffd700;">Música MP3 sincronizada</strong></li>
+                    <li><i class="fa-solid fa-check check"></i> <strong style="color:#fff5f8;">Código fuente (es tuyo)</strong></li>
                 </ul>
-                <div style="padding: 0 0 8px 0; margin-top: auto;">
-                    <a href="https://wa.me/593990480389?text=Hola%20CorazónCódigo!%20Quiero%20formar%20parte%20del%20grupo%20CorazónCódigo%20(Membresía%20Hub%20%242.50)" 
-                       target="_blank"
-                       style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border-radius:10px;font-weight:700;font-size:0.9rem;text-decoration:none;transition:opacity 0.2s;"
-                       onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
-                        <i class="fa-brands fa-whatsapp" style="font-size:1.2rem;"></i> Quiero unirme al grupo
-                    </a>
-                </div>
+                <a href="#catalogo" class="btn-price-romantic">
+                    <i class="fa-solid fa-crown"></i> Todo incluido
+                </a>
             </div>
 
-            <div class="pricing-card popular">
-                <div class="popular-badge">Más Vendido</div>
-                <div class="pricing-header">
-                    <h4>Personalizado</h4>
-                    <div class="price"><span>$</span>3 <span>USD</span></div>
-                    <div class="duration-badge">Duración: 2.5 Meses</div>
-                </div>
-                <ul class="pricing-features">
-                    <li><i class="fa-solid fa-check"></i> Textos y Nombres Editables</li>
-                    <li><i class="fa-solid fa-check"></i> <strong>Añadir Fotografías Reales</strong></li>
-                    <li><i class="fa-solid fa-check"></i> Mantenimiento en nube</li>
-                    <li><i class="fa-solid fa-xmark dim"></i> Sin Música</li>
-                </ul>
-            </div>
+        </div>
 
-            <div class="pricing-card premium">
-                <div class="pricing-header">
-                    <h4>Ultra Premium <i class="fa-solid fa-crown"></i></h4>
-                    <div class="price"><span>$</span>4.50 <span>USD</span></div>
-                    <div class="duration-badge">Duración: 6 Meses</div>
-                </div>
-                <ul class="pricing-features">
-                    <li><i class="fa-solid fa-check"></i> <strong>Código Fuente Incluido</strong> (Es tuyo)</li>
-                    <li><i class="fa-solid fa-check"></i> <strong>Pista de Música MP3 Sincronizada</strong></li>
-                    <li><i class="fa-solid fa-check"></i> Todas tus Fotos HD Integradas</li>
-                    <li><i class="fa-solid fa-check"></i> Atención VIP Inmediata</li>
-                </ul>
-            </div>
+        <p class="pricing-note-romantic">
+            ¿Quieres fotos + comunidad + acceso anticipado? Mira la <a href="https://wa.me/593990480389?text=Hola!%20Quiero%20info%20sobre%20la%20Membres%C3%ADa%20Hub">Membresía Hub $2.50</a> &rarr;
+            &nbsp;&nbsp;·&nbsp;&nbsp; También hay una <a href="#catalogo">demo gratis de 24h</a> en 2 plantillas.
+        </p>
+    </section>
 
+    <!-- CTA FINAL -->
+    <section class="closing-cta-section reveal">
+        <div style="position:relative; z-index:2;">
+            <p class="closing-eyebrow">No esperes más</p>
+            <h2 class="closing-headline">
+                Ella lleva meses esperando<br>
+                <span class="rose-gradient-text">que hagas algo así.</span>
+            </h2>
+            <p class="closing-sub">
+                No hace falta que sea un día especial.<br>
+                El mejor momento para sorprenderla es ahora.
+            </p>
+            <a href="#catalogo" class="btn-hero-primary btn-closing-cta" id="closingCta">
+                <i class="fa-solid fa-heart"></i> Crear mi regalo ahora
+            </a>
         </div>
     </section>
+
 
     <!-- LIVE PREVIEW MODAL -->
     <div class="modal-overlay preview-modal-bg" id="previewModal">
@@ -899,9 +937,9 @@
                 <p>Creamos experiencias web románticas e inmersivas, personalizadas con tu música, tus fotos y tus palabras. El regalo digital más único del <a href="admin.html" id="adminSecretEntry" style="color:inherit;text-decoration:none;cursor:default;opacity:1;background:transparent;border:none;padding:15px;margin:0 -15px;display:inline-block;position:relative;z-index:9999;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;" tabindex="-1" aria-hidden="true">mundo.</a></p>
                 <div class="footer-socials">
                     <a href="https://wa.me/593990480389" class="footer-social-btn wa" target="_blank" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-                    <a href="#" class="footer-social-btn" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
-                    <a href="#" class="footer-social-btn tiktok" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
-                    <a href="#" class="footer-social-btn" title="Facebook"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="https://instagram.com/corazoncodigo.ec" class="footer-social-btn" title="Instagram" target="_blank"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="https://tiktok.com/@corazoncodigo" class="footer-social-btn tiktok" title="TikTok" target="_blank"><i class="fa-brands fa-tiktok"></i></a>
+                    <a href="https://facebook.com/corazoncodigo" class="footer-social-btn" title="Facebook" target="_blank"><i class="fa-brands fa-facebook"></i></a>
                 </div>
             </div>
 

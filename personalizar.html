@@ -9,7 +9,7 @@
     <title>Personalizar tu Regalo — CorazónCódigo</title>
     <meta name="description" content="Personaliza tu regalo digital romántico con textos, foto y música.">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="fa/all.min.css">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -674,6 +674,7 @@
 </div>
 
 <!-- SCRIPTS -->
+<script src="js/env-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/catalog.js?v=6"></script>
 <script>
@@ -681,8 +682,7 @@
 //  CONFIG
 // ══════════════════════════════════════════
 const WA_NUM  = '593990480389';
-const SB_URL  = 'https://qmnbcmioylgmcbzqrjiv.supabase.co';
-const SB_KEY  = 'sb_publishable_AZWTMqB-hCTA_Oiiu0juAQ_LRyE9gcc';
+const { url: SB_URL, key: SB_KEY } = window.getSupabaseConfig();
 
 let db = null;
 try { db = supabase.createClient(SB_URL, SB_KEY); } catch(e){}
@@ -1131,7 +1131,7 @@ function initDragDrop() {} // handled in DOMContentLoaded
 // ══════════════════════════════════════════
 //  MÚSICA — PLAYER Y TRIM EDITOR
 // ══════════════════════════════════════════
-const MUSIC_BASE = 'https://qmnbcmioylgmcbzqrjiv.supabase.co/storage/v1/object/public/music_library/';
+const MUSIC_BASE = `${window.CC_ENV.SUPABASE_URL}/storage/v1/object/public/music_library/`;
 
 function buildMusicUrl(fileName) {
     if (!fileName) return '';

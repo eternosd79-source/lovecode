@@ -3,7 +3,7 @@
 // Estrategia de caching: Network-First para dinámico, Cache-First para estático
 // ============================================================
 
-const CACHE_NAME = 'cc-v3.0.1';
+const CACHE_NAME = 'cc-v3.0.2';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
@@ -93,12 +93,12 @@ self.addEventListener('fetch', event => {
     // B. CACHE-FIRST para assets estáticos (CSS, JS, imágenes)
     // ─────────────────────────────────────────────────────
     if (request.method === 'GET' && 
-        (request.url.endsWith('.css') || 
-         request.url.endsWith('.js') || 
-         request.url.endsWith('.svg') ||
-         request.url.endsWith('.png') ||
-         request.url.endsWith('.jpg') ||
-         request.url.endsWith('.woff2'))) {
+        (url.pathname.endsWith('.css') || 
+         url.pathname.endsWith('.js') || 
+         url.pathname.endsWith('.svg') ||
+         url.pathname.endsWith('.png') ||
+         url.pathname.endsWith('.jpg') ||
+         url.pathname.endsWith('.woff2'))) {
         
         return event.respondWith(
             caches.match(request)
@@ -109,26 +109,29 @@ self.addEventListener('fetch', event => {
                     
                     return fetch(request)
                         .then(response => {
-                            if (!response.ok) {
+                            if (!response.ok && response.type !== 'opaque') {
                                 throw new Error('Fetch failed');
                             }
                             
-                            // Cachear
-                            const responseClone = response.clone();
-                            const cache = caches.open(CACHE_NAME);
-                            cache.then(c => c.put(request, responseClone));
+                            // Solo cachear respuestas OK explícitas para evitar llenar la cuota con errores opacos
+                            if (response.ok) {
+                                const responseClone = response.clone();
+                                const cache = caches.open(CACHE_NAME);
+                                cache.then(c => c.put(request, responseClone));
+                            }
                             
                             return response;
                         })
-                        .catch(() => {
-                            // Offline page
-                            if (request.destination === 'document') {
+                        .catch((err) => {
+                            // Si falla y es una navegación, mostramos offline
+                            if (request.mode === 'navigate' || request.destination === 'document') {
                                 return new Response(
                                     '<h1>Offline</h1><p>No hay conexión. Intenta de nuevo cuando tengas internet.</p>',
                                     { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'text/html; charset=utf-8' } }
                                 );
                             }
-                            return new Response('Not found', { status: 404 });
+                            // Si no, devolvemos el error real para que el navegador lo maneje
+                            throw err;
                         });
                 })
         );

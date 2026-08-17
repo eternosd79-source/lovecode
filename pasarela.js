@@ -2,8 +2,7 @@
 // PASARELA REAL (Bancos + QR + PayPhone)
 // ===================================
 
-const supabaseUrl = 'https://qmnbcmioylgmcbzqrjiv.supabase.co';
-const supabaseKey = 'sb_publishable_AZWTMqB-hCTA_Oiiu0juAQ_LRyE9gcc';
+const { url: supabaseUrl, key: supabaseKey } = window.getSupabaseConfig();
 let db = null;
 
 // Datos de los bancos centralizados - INFORMACIÓN COMPLETA

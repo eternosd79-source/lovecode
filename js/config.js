@@ -40,8 +40,13 @@ const waitForEnvConfig = setInterval(() => {
 }, 100);
 
 function initSupabase() {
-    const supabaseUrl = window.CC_ENV?.SUPABASE_URL || 'https://qmnbcmioylgmcbzqrjiv.supabase.co';
-    const supabaseKey = window.CC_ENV?.SUPABASE_KEY || 'sb_publishable_AZWTMqB-hCTA_Oiiu0juAQ_LRyE9gcc';
+    // Evitar múltiples instancias (GoTrueClient warning)
+    if (window.db) {
+        console.log("✓ Supabase ya inicializado, reutilizando instancia.");
+        return;
+    }
+    // Se usa la función centralizada
+    const { url: supabaseUrl, key: supabaseKey } = window.getSupabaseConfig();
     
     try {
         const lib = (typeof supabase !== 'undefined' && supabase.createClient)
@@ -58,8 +63,8 @@ function initSupabase() {
 
 // ============================================================
 // BIBLIOTECA DE MÚSICA (Optimizado: mp3 128kbps para carga rápida)
-// ============================================================
-const S3_MUSIC_URL = 'https://qmnbcmioylgmcbzqrjiv.supabase.co/storage/v1/object/public/music_library/';
+// Base de Supabase Storage para los MP3 nativos (Bucket público)
+const S3_MUSIC_URL = `${window.CC_ENV.SUPABASE_URL}/storage/v1/object/public/music_library/`;
 
 const musicLibrary = [
     { name: "506",                          path: S3_MUSIC_URL + "506.mp3" },

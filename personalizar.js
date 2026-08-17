@@ -63,8 +63,14 @@
                 const els = document.querySelectorAll(`#${key}, .${key}`);
                 els.forEach(el => {
                     // Usamos innerHTML para permitir que el usuario meta <br> si lo desea (o por compatibilidad)
-                    // pero limpiando para evitar inyección si es necesario. Aquí confiamos en el input del admin.
-                    el.innerText = val;
+                    // Intentamos usar Sanitizer del parent o aplicar escape básico manual permitiendo solo <br>
+                    const sanitizer = window.Sanitizer || window.parent?.Sanitizer || window.top?.Sanitizer;
+                    if (sanitizer && sanitizer.html) {
+                        el.innerHTML = sanitizer.html(val);
+                    } else {
+                        const escaped = val.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;br\s*\/?[^>]*&gt;/gi, "<br>");
+                        el.innerHTML = escaped;
+                    }
                 });
             });
         }
@@ -122,7 +128,7 @@
 
         let resolvedUrl = musicUrl;
         if (!/^https?:\/\//i.test(resolvedUrl)) {
-            const MUSIC_BASE = 'https://qmnbcmioylgmcbzqrjiv.supabase.co/storage/v1/object/public/music_library/';
+            const MUSIC_BASE = `${window.CC_ENV.SUPABASE_URL}/storage/v1/object/public/music_library/`;
             resolvedUrl = MUSIC_BASE + encodeURIComponent(resolvedUrl.replace(/^(\.\.\/|\.\/)+/, '')).replace(/%2F/g, '/');
         }
 

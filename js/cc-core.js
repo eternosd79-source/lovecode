@@ -10,10 +10,8 @@ window.CC_Core = (function() {
     const VERSION = '1.0.0';
     
     // Credenciales desde env-config.js
-    const supabaseConfig = window.getSupabaseConfig?.() || {
-        url: 'https://qmnbcmioylgmcbzqrjiv.supabase.co',
-        key: 'sb_publishable_AZWTMqB-hCTA_Oiiu0juAQ_LRyE9gcc'
-    };
+    // Configuración base de Supabase (usamos las credenciales centralizadas)
+    const SB_CONFIG = window.getSupabaseConfig();
 
     let db = null;
     let audioInstance = null;
