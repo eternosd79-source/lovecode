@@ -3,7 +3,7 @@
 // Estrategia de caching: Network-First para dinámico, Cache-First para estático
 // ============================================================
 
-const CACHE_NAME = 'cc-v3.0.2';
+const CACHE_NAME = 'cc-v3.0.3';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
@@ -70,8 +70,8 @@ self.addEventListener('fetch', event => {
         return event.respondWith(
             fetch(request)
                 .then(response => {
-                    // Cachear respuestas exitosas (Solo métodos GET)
-                    if (response.ok && request.method === 'GET') {
+                    // Cachear respuestas exitosas (Solo métodos GET y no parciales)
+                    if (response.ok && response.status !== 206 && request.method === 'GET') {
                         const responseClone = response.clone();
                         const cache = caches.open(CACHE_NAME);
                         cache.then(c => c.put(request, responseClone));
@@ -113,8 +113,8 @@ self.addEventListener('fetch', event => {
                                 throw new Error('Fetch failed');
                             }
                             
-                            // Solo cachear respuestas OK explícitas para evitar llenar la cuota con errores opacos
-                            if (response.ok) {
+                            // Solo cachear respuestas OK explícitas y no parciales (206)
+                            if (response.ok && response.status !== 206) {
                                 const responseClone = response.clone();
                                 const cache = caches.open(CACHE_NAME);
                                 cache.then(c => c.put(request, responseClone));
@@ -143,8 +143,8 @@ self.addEventListener('fetch', event => {
     return event.respondWith(
         fetch(request)
             .then(response => {
-                // Solo cachear peticiones GET
-                if (response.ok && request.method === 'GET') {
+                // Solo cachear peticiones GET y no parciales (206)
+                if (response.ok && response.status !== 206 && request.method === 'GET') {
                     const responseClone = response.clone();
                     const cache = caches.open(CACHE_NAME);
                     cache.then(c => c.put(request, responseClone));
