@@ -9,7 +9,7 @@ const STATIC_ASSETS = [
     '/index.html',
     '/style.css?v=3',
     '/manifest.json',
-    '/favicon.svg'
+    '/logo.png'
 ];
 
 // ─────────────────────────────────────────────────────

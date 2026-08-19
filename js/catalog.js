@@ -574,13 +574,15 @@ function renderCatalog(filter = 'all') {
     itemsToRender.forEach(item => {
         const isPremium = item.badge.includes('Premium') || item.badge.includes('Suite');
         const isGratis = item.badge.includes('Gratis');
+        
+        const thumbUrl = item.path.replace('index.html', 'thumb.png');
 
         gridHTML += `
         <div class="product-card">
             <div class="card-image ${isPremium ? 'premium-bg' : ''}" style="background-color: ${item.color};">
                 ${isPremium ? '<div class="crown-badge"><i class="fa-solid fa-crown"></i></div>' : ''}
                 <i class="fa-solid ${item.icon} screen-icon"></i>
-                ${item.thumb ? `<img src="${item.thumb}" alt="${item.name}" class="card-thumb" loading="lazy">` : ''}
+                <img src="${thumbUrl}" alt="${item.name}" class="card-thumb" loading="lazy">
                 <span class="preview-badge" style="z-index:2">${item.badge}</span>
             </div>
             <div class="card-body">
