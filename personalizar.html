@@ -627,14 +627,23 @@
                     </div>
                 </div>
 
+                <!-- SELECTOR DE DURACIÓN MÁXIMA -->
+                <div style="margin-top: 12px;">
+                    <label class="fl" style="margin-bottom:8px; font-size:0.85rem;">¿Cuánto tiempo sonará la música?</label>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="dur-btn active" data-sec="30" onclick="setMaxDur(30, this)" style="flex:1; padding:8px 4px; border-radius:8px; border:2px solid var(--fuchsia); background:rgba(233,30,140,0.2); color:#fff; font-weight:700; cursor:pointer; font-size:0.85rem;">30s</button>
+                        <button type="button" class="dur-btn" data-sec="45" onclick="setMaxDur(45, this)" style="flex:1; padding:8px 4px; border-radius:8px; border:2px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); font-weight:700; cursor:pointer; font-size:0.85rem;">45s</button>
+                        <button type="button" class="dur-btn" data-sec="60" onclick="setMaxDur(60, this)" style="flex:1; padding:8px 4px; border-radius:8px; border:2px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); font-weight:700; cursor:pointer; font-size:0.85rem;">60s</button>
+                        <button type="button" class="dur-btn" data-sec="90" onclick="setMaxDur(90, this)" style="flex:1; padding:8px 4px; border-radius:8px; border:2px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.7); font-weight:700; cursor:pointer; font-size:0.85rem;">90s</button>
+                    </div>
+                </div>
+
                 <audio id="audioEl" preload="metadata"></audio>
                 <!-- hidden fields para el submit -->
                 <input type="hidden" id="inpMStart" value="0">
                 <input type="hidden" id="inpMDur"   value="30">
             </div>
 
-            <div class="divider">o pega el link de tu canción</div>
-            <input type="text" id="inpMusicUrl" placeholder="https://... (mp3, mp4)" oninput="handleMusicUrl()">
         </div>
 
 
@@ -1161,7 +1170,30 @@ function resolveMusicUrl(value) {
 let trimStartPct = 0;    // 0-1
 let trimEndPct   = 0.3;  // 0-1 (inicio: 30s de 120s ≈ 0.25 por defecto; se ajusta cuando cargue)
 let dragging     = null; // 'start' | 'end'
+let maxDurSec    = 30;   // duración máxima seleccionada por el usuario (30, 45, 60, 90)
 const MAX_DUR    = 180;  // segundos máximos asumidos si metadatos no cargan
+
+function setMaxDur(sec, btn) {
+    maxDurSec = sec;
+    // Update button styles
+    document.querySelectorAll('.dur-btn').forEach(b => {
+        b.style.border = '2px solid rgba(255,255,255,0.15)';
+        b.style.background = 'rgba(255,255,255,0.05)';
+        b.style.color = 'rgba(255,255,255,0.7)';
+    });
+    btn.style.border = '2px solid var(--fuchsia)';
+    btn.style.background = 'rgba(233,30,140,0.2)';
+    btn.style.color = '#fff';
+    // Re-apply trim with new max duration
+    const audio = document.getElementById('audioEl');
+    const dur = audio?.duration || MAX_DUR;
+    if (dur) {
+        trimStartPct = 0;
+        trimEndPct = Math.min(sec, dur) / dur;
+        updateTrimUI(dur);
+        updateHiddenInputs(dur);
+    }
+}
 
 function buildMusicGrid() {
     const grid = document.getElementById('musicGrid');
@@ -1204,9 +1236,9 @@ function loadMusicPlayer(src, name) {
 
     audio.addEventListener('loadedmetadata', () => {
         const dur = Math.round(audio.duration || MAX_DUR);
-        // Por defecto: empieza en 0, dura 30s (o toda la canción si es menor)
+        // Por defecto: empieza en 0, dura según duración seleccionada
         trimStartPct = 0;
-        trimEndPct   = Math.min(30, dur) / dur;
+        trimEndPct   = Math.min(maxDurSec, dur) / dur;
         updateTrimUI(dur);
         updateHiddenInputs(dur);
         updateTimeDisplay(0, dur);
