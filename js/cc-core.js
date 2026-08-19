@@ -11,7 +11,8 @@ window.CC_Core = (function() {
     
     // Credenciales desde env-config.js
     // Configuración base de Supabase (usamos las credenciales centralizadas)
-    const SB_CONFIG = window.getSupabaseConfig();
+    const getSupabaseConfig = window.getSupabaseConfig || (window.parent && window.parent.getSupabaseConfig) || (() => ({url: '', key: ''}));
+    const SB_CONFIG = getSupabaseConfig();
 
     let db = null;
     let audioInstance = null;
@@ -30,8 +31,8 @@ window.CC_Core = (function() {
     function _initSupabase() {
         // Intentar varias formas de encontrar el cliente de Supabase
         const lib = window.supabase || window.supabasejs;
-        if (lib && supabaseConfig.url && supabaseConfig.key) {
-            db = lib.createClient(supabaseConfig.url, supabaseConfig.key);
+        if (lib && SB_CONFIG.url && SB_CONFIG.key) {
+            db = lib.createClient(SB_CONFIG.url, SB_CONFIG.key);
             console.log("CC_Core: Supabase initialized from env-config");
         } else if (window.db) {
             db = window.db;
