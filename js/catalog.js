@@ -586,10 +586,6 @@ function renderCatalog(filter = 'all') {
                 <span class="preview-badge" style="z-index:2">${item.badge}</span>
             </div>
             <div class="card-body">
-                <div class="card-meta">
-                    <span class="rating"><i class="fa-solid fa-star"></i> ${item.rating}</span>
-                    <span class="votes">(${item.votes} reviews)</span>
-                </div>
                 <h3>${item.name}</h3>
                 <p>${item.desc}</p>
                 <div class="card-actions" style="display:flex; flex-direction:column; gap:10px;">
