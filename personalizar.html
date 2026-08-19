@@ -1205,7 +1205,8 @@ function buildMusicGrid() {
             document.querySelectorAll('.msong').forEach(x => x.classList.remove('sel'));
             el.classList.add('sel');
             selectedSong = buildMusicUrl(toStorageMusicFileName(s));
-            document.getElementById('inpMusicUrl').value = '';
+            const urlInput = document.getElementById('inpMusicUrl');
+            if (urlInput) urlInput.value = '';
             loadMusicPlayer(resolveMusicUrl(selectedSong), s);
             livePreview();
         };
@@ -1357,7 +1358,9 @@ function initTrimDrag() {
 }
 
 function handleMusicUrl() {
-    const v = document.getElementById('inpMusicUrl').value.trim();
+    const el = document.getElementById('inpMusicUrl');
+    if (!el) return;
+    const v = el.value.trim();
     selectedSong = resolveMusicUrl(v) || null;
     document.querySelectorAll('.msong').forEach(x => x.classList.remove('sel'));
     if (selectedSong) loadMusicPlayer(selectedSong, selectedSong.split('/').pop());
