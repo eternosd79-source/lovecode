@@ -2541,13 +2541,13 @@ body {
     right: -8px;
     background: linear-gradient(135deg, #e91e8c, #c2185b);
     color: white;
-    font-size: 0.7rem;
+    font-size: 0.58rem;
     font-weight: 800;
-    letter-spacing: 1px;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
-    padding: 5px 18px;
+    padding: 4px 12px;
     border-radius: 4px;
-    box-shadow: 0 4px 15px rgba(233,30,140,0.4);
+    box-shadow: 0 4px 10px rgba(233,30,140,0.3);
 }
 
 .price-card-romantic h4 {
