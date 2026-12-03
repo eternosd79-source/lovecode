@@ -398,6 +398,16 @@ test("restaurant order projection omits customer identity and gift/private field
   assert.match(restaurantDashboard, /'Pedido #' \+ String\(order\.id/);
 });
 
+test("Ultra approval requires the benefit selected by the customer and a ZIP link when applicable", () => {
+  const approval = orderAccessMigration.slice(
+    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.admin_approve_order"),
+    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.admin_revoke_order")
+  );
+  assert.ok(approval.includes("v_order.dynamic_texts ->> 'ultra_benefit'"));
+  assert.ok(approval.includes("Se requiere un enlace ZIP HTTPS"));
+  assert.ok(approval.includes("p_zip_url !~* '^https://'"));
+});
+
 test("order access is role-checked and returns minimized projections", () => {
   assert.match(orderAccessMigration, /REVOKE ALL ON TABLE public\.orders FROM PUBLIC, anon, authenticated/);
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_list_orders/);
