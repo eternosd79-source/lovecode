@@ -319,6 +319,18 @@ if (btnNext) {
                 dataForm.flT   = document.getElementById('flImgT') ? document.getElementById('flImgT').value : '0';
             } else {
                 dataForm.flImg = null;
+                dataForm.flImgStorageRef = null;
+                if (dataForm.flImgPreviewUrl) {
+                    URL.revokeObjectURL(dataForm.flImgPreviewUrl);
+                    dataForm.flImgPreviewUrl = null;
+                }
+                const photoUrlInput = document.getElementById('flImgUrl');
+                if (photoUrlInput) {
+                    photoUrlInput.value = '';
+                    if (typeof window.updatePhotoPreview === 'function') {
+                        window.updatePhotoPreview();
+                    }
+                }
             }
             
             goToNextStep();
@@ -725,7 +737,8 @@ function updatePhotoPreview() {
     const placeholder = document.getElementById('dragPhotoPlaceholder');
     if (!img || !placeholder) return;
 
-    if (url && (url.startsWith('http') || url.startsWith('data:'))) {
+    const isLocalBlobPreview = url.startsWith(`blob:${window.location.origin}/`);
+    if (url && (url.startsWith('http') || url.startsWith('data:') || isLocalBlobPreview)) {
         img.src = url;
         img.style.display = 'block';
         placeholder.style.display = 'none';
