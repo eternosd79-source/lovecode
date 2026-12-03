@@ -129,33 +129,17 @@ function throttleByKey(key, minMs) {
     return false;
 }
 
-async function logOrderEvent(orderId, eventType, payload = {}) {
-    if (!db || !orderId || !eventType) return;
-    try {
-        await db.from('order_events').insert([{
-            order_id: orderId,
-            event_type: eventType,
-            event_payload: payload
-        }]);
-    } catch (err) {
-        console.warn('[Obs] No se pudo registrar order_event:', err?.message || err);
-    }
+// Client-side database writes to operational telemetry are disabled.
+// Re-enable only through an authenticated/rate-limited server-side endpoint.
+async function logOrderEvent(_orderId, _eventType, _payload = {}) {
+    return false;
 }
 
-async function logFrontendError(errorType, message, context = {}) {
-    if (!db || !errorType || !message) return;
-    const limiterKey = `${errorType}_${String(message).slice(0, 24)}`;
-    if (throttleByKey(limiterKey, 5000)) return;
-    try {
-        await db.from('frontend_errors').insert([{
-            error_type: errorType,
-            message: String(message).slice(0, 500),
-            context,
-            page_url: window.location.href
-        }]);
-    } catch (err) {
-        console.warn('[Obs] No se pudo registrar frontend_error:', err?.message || err);
+async function logFrontendError(errorType, message, _context = {}) {
+    if (errorType && message) {
+        console.warn('[Observability]', String(errorType).slice(0, 80), String(message).slice(0, 500));
     }
+    return false;
 }
 
 window.logOrderEvent = logOrderEvent;
