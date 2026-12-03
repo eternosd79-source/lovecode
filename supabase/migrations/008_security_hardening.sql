@@ -215,6 +215,14 @@ BEGIN
     RAISE EXCEPTION 'Datos de personalización inválidos';
   END IF;
 
+  IF coalesce(p_dynamic_texts, '{}'::jsonb) ? 'flImg' THEN
+    IF length(coalesce(p_dynamic_texts ->> 'flImg', '')) > 2048
+       OR coalesce(p_dynamic_texts ->> 'flImg', '') !~* '^https://'
+    THEN
+      RAISE EXCEPTION 'La fotografía debe usar una URL HTTPS válida';
+    END IF;
+  END IF;
+
   IF coalesce(cardinality(p_photo_urls), 0) > 10 THEN
     RAISE EXCEPTION 'Demasiadas fotografías';
   END IF;
@@ -437,16 +445,22 @@ GRANT EXECUTE ON FUNCTION public.search_order_by_id(text) TO anon, authenticated
 
 -- Old ID-based status RPC exposed whole-order data through SECURITY DEFINER.
 -- It is intentionally not callable by browser roles after this migration.
-DO $$
+DO $
 BEGIN
   IF to_regprocedure('public.get_order_status_info(uuid)') IS NOT NULL THEN
-    REVOKE ALL ON FUNCTION public.get_order_status_info(uuid) FROM PUBLIC;
+    REVOKE ALL ON FUNCTION public.get_order_status_info(uuid) FROM PUBLIC, anon, authenticated;
   END IF;
   IF to_regprocedure('public.insert_order_safe(text,text,text,numeric,uuid,text,text)') IS NOT NULL THEN
-    REVOKE ALL ON FUNCTION public.insert_order_safe(text,text,text,numeric,uuid,text,text) FROM PUBLIC;
+    DROP FUNCTION public.insert_order_safe(text,text,text,numeric,uuid,text,text);
+  END IF;
+  IF to_regprocedure('public.redeem_promo_code(text,uuid)') IS NOT NULL THEN
+    DROP FUNCTION public.redeem_promo_code(text,uuid);
+  END IF;
+  IF to_regprocedure('public.expire_old_orders()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.expire_old_orders() FROM PUBLIC, anon, authenticated;
   END IF;
 END;
-$$;
+$;
 
 -- 7) Enforce upload size and MIME allow-list at Storage, not only in JS.
 -- user_uploads remains public for compatibility with existing gift pages;
