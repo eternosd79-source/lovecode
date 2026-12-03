@@ -21,9 +21,9 @@ const personalizer = read("personalizar.js");
 const core = read("js/cc-core.js");
 
 test("bootstrap schema embeds the exact current hardening migration", () => {
-  const marker = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
-  const markerIndex = bootstrapSchema.lastIndexOf(marker);
-  assert.ok(markerIndex >= 0, "bootstrap schema includes migration 008");
+  const header = migration.split("\\n").slice(0, 2).join("\\n");
+  const markerIndex = bootstrapSchema.lastIndexOf(header);
+  assert.ok(markerIndex >= 0, "bootstrap schema includes the full migration 008 header");
   assert.equal(bootstrapSchema.slice(markerIndex).trim(), migration.trim());
 });
 
