@@ -6,6 +6,7 @@
 - RLS y función de rol para separar gerentes por restaurante.
 - Página pública muestra identidad del restaurante al escanear un QR.
 - Dashboard de gerente de solo lectura con resumen de pedidos, estado, enlace para compartir y descarga PNG de los QR.
+- Herramienta privada de administrador para crear restaurantes, gestionar QR y generar el SQL de asociación del gerente.
 - Guía de onboarding para staging, alta de restaurante, cuentas gerente, códigos QR y validación multi-tenant.
 
 ### Validación
