@@ -312,6 +312,7 @@ if (btnNext) {
             const chkFloat = document.getElementById('chkUseFloatImg');
             if (chkFloat && chkFloat.checked) {
                 dataForm.flImg = document.getElementById('flImgUrl').value.trim();
+                dataForm.flImgStorageRef = dataForm.flImgStorageRef || null;
                 dataForm.flS   = document.getElementById('flImgS').value;
                 dataForm.flX   = document.getElementById('flImgX').value;
                 dataForm.flY   = document.getElementById('flImgY').value;
@@ -504,7 +505,14 @@ if (btnFinishOrder) {
                 if (field.selector) dynamicTexts[`__selector__${field.id}`] = field.selector;
             });
         }
-        if (dataForm.flImg) {
+        if (dataForm.flImgStorageRef) {
+            // Store an opaque private-bucket path, never a public object URL.
+            dynamicTexts.flImgStorage = dataForm.flImgStorageRef;
+            dynamicTexts.flS = dataForm.flS;
+            dynamicTexts.flX = dataForm.flX;
+            dynamicTexts.flY = dataForm.flY;
+        } else if (dataForm.flImg) {
+            // Customer-supplied external HTTPS URLs remain supported.
             dynamicTexts.flImg = dataForm.flImg;
             dynamicTexts.flS = dataForm.flS;
             dynamicTexts.flX = dataForm.flX;
@@ -983,6 +991,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const floatingUrlInput = document.getElementById('flImgUrl');
+    if (floatingUrlInput) {
+        floatingUrlInput.addEventListener('input', () => {
+            // Typing/pasting a different URL replaces any previously uploaded private photo.
+            dataForm.flImgStorageRef = null;
+            if (dataForm.flImgPreviewUrl) {
+                URL.revokeObjectURL(dataForm.flImgPreviewUrl);
+                dataForm.flImgPreviewUrl = null;
+            }
+        });
+    }
+
     async function handleFileUpload(file) {
         const allowedImageTypes = {
             'image/jpeg': 'jpg',
@@ -1016,26 +1036,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const uploadId = window.crypto?.randomUUID
                 ? window.crypto.randomUUID()
                 : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-            const fileName = `custom_photo_${uploadId}.${ext}`;
+            const fileName = `gift_photo_${uploadId}.${ext}`;
 
-            // Subir usando el SDK asíncrono
+            // New customer uploads go to a private bucket. Only the gift-token
+            // delivery function may issue short-lived read URLs.
             const { data, error } = await window.db.storage
-                .from('user_uploads')
+                .from('gift_photos_private')
                 .upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type });
 
             if (error) throw error;
 
-            // Obtener link público
-            const { data: pubData } = window.db.storage
-                .from('user_uploads')
-                .getPublicUrl(fileName);
+            dataForm.flImgStorageRef = `storage://gift_photos_private/${data.path || fileName}`;
+            if (dataForm.flImgPreviewUrl) URL.revokeObjectURL(dataForm.flImgPreviewUrl);
+            dataForm.flImgPreviewUrl = URL.createObjectURL(file);
 
-            const fileUrl = pubData.publicUrl;
-
-            // Rellenar input e invocar la vista visual
+            // Keep a local-only preview. This blob URL is never persisted to the order.
             const urlInput = document.getElementById('flImgUrl');
             if (urlInput) {
-                urlInput.value = fileUrl;
+                urlInput.value = dataForm.flImgPreviewUrl;
                 if (typeof window.updatePhotoPreview === 'function') {
                     window.updatePhotoPreview();
                 }
