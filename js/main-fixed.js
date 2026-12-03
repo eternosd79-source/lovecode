@@ -6,9 +6,19 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    // 1. Renderizar catálogo de experiencias
+    // 1. Renderizar catálogo. Las campañas QR pueden abrirlo filtrado por categoría.
+    const pageParams = new URLSearchParams(window.location.search);
+    const requestedCategory = (pageParams.get('categoria') || pageParams.get('category') || '').trim().toLowerCase();
+    const initialFilter = ['gratis', 'free'].includes(requestedCategory) ? 'Gratis' : 'all';
+
     if (typeof renderCatalog === 'function') {
-        renderCatalog('all');
+        renderCatalog(initialFilter);
+        const initialFilterButton = Array.from(document.querySelectorAll('.filter-btn'))
+            .find(button => (button.dataset.filter || button.dataset.cat || 'all') === initialFilter);
+        if (initialFilterButton) {
+            document.querySelectorAll('.filter-btn').forEach(button => button.classList.remove('active'));
+            initialFilterButton.classList.add('active');
+        }
         // Inyectar thumbnails canvas (lazy)
         setTimeout(() => {
             if (typeof injectThumbnails === 'function') injectThumbnails();
@@ -23,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            const filter = btn.dataset.filter || 'all';
+            const filter = btn.dataset.filter || btn.dataset.cat || 'all';
             if (typeof renderCatalog === 'function') {
                 renderCatalog(filter);
                 setTimeout(() => {
