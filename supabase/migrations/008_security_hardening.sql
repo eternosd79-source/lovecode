@@ -63,6 +63,7 @@ BEGIN
         'newsletter_subscribers',
         'order_events',
         'frontend_errors',
+        'audit_log',
         'templates'
       ])
   LOOP
@@ -82,6 +83,7 @@ ALTER TABLE public.free_tier_ips ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.frontend_errors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.templates ENABLE ROW LEVEL SECURITY;
 
 -- Catalog is public; management remains admin-only.
@@ -143,6 +145,10 @@ CREATE POLICY order_events_admin_manage
 
 CREATE POLICY frontend_errors_admin_read
   ON public.frontend_errors FOR SELECT TO authenticated
+  USING (public.is_app_admin());
+
+CREATE POLICY audit_log_admin_read
+  ON public.audit_log FOR SELECT TO authenticated
   USING (public.is_app_admin());
 
 -- 4) Atomic, server-priced order creation. The browser can never choose
@@ -445,22 +451,30 @@ GRANT EXECUTE ON FUNCTION public.search_order_by_id(text) TO anon, authenticated
 
 -- Old ID-based status RPC exposed whole-order data through SECURITY DEFINER.
 -- It is intentionally not callable by browser roles after this migration.
-DO $
+DO $hardening$
 BEGIN
   IF to_regprocedure('public.get_order_status_info(uuid)') IS NOT NULL THEN
-    REVOKE ALL ON FUNCTION public.get_order_status_info(uuid) FROM PUBLIC, anon, authenticated;
+    EXECUTE 'REVOKE ALL ON FUNCTION public.get_order_status_info(uuid) FROM PUBLIC, anon, authenticated';
   END IF;
   IF to_regprocedure('public.insert_order_safe(text,text,text,numeric,uuid,text,text)') IS NOT NULL THEN
-    DROP FUNCTION public.insert_order_safe(text,text,text,numeric,uuid,text,text);
+    EXECUTE 'DROP FUNCTION public.insert_order_safe(text,text,text,numeric,uuid,text,text)';
   END IF;
   IF to_regprocedure('public.redeem_promo_code(text,uuid)') IS NOT NULL THEN
-    DROP FUNCTION public.redeem_promo_code(text,uuid);
+    EXECUTE 'DROP FUNCTION public.redeem_promo_code(text,uuid)';
   END IF;
   IF to_regprocedure('public.expire_old_orders()') IS NOT NULL THEN
-    REVOKE ALL ON FUNCTION public.expire_old_orders() FROM PUBLIC, anon, authenticated;
+    EXECUTE 'REVOKE ALL ON FUNCTION public.expire_old_orders() FROM PUBLIC, anon, authenticated';
+  END IF;
+
+  -- Legacy views may bypass table RLS; no browser module uses these views.
+  IF to_regclass('public.affiliate_summary') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regclass('public.orders_with_time_left') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.orders_with_time_left FROM PUBLIC, anon, authenticated';
   END IF;
 END;
-$;
+$hardening$;
 
 -- 7) Enforce upload size and MIME allow-list at Storage, not only in JS.
 -- user_uploads remains public for compatibility with existing gift pages;
