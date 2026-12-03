@@ -323,6 +323,24 @@ SELECT 'ultra', public.create_order_secure(
 );
 
 INSERT INTO test_orders(kind, payload)
+SELECT 'ultra_zip', public.create_order_secure(
+  'Cliente Ultra ZIP',
+  'Diego',
+  'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Código fuente',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para Diego","message":"Código fuente","ultra_benefit":"zip"}'::jsonb,
+  NULL
+);
+
+INSERT INTO test_orders(kind, payload)
 SELECT 'promo', public.create_order_secure(
   'Cliente CI',
   'Sofia',
@@ -641,10 +659,10 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
-  IF (SELECT count(*) FROM public.admin_list_orders()) <> 6 THEN
+  IF (SELECT count(*) FROM public.admin_list_orders()) <> 7 THEN
     RAISE EXCEPTION 'admin RPC cannot read all orders';
   END IF;
-  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 6 THEN
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 7 THEN
     RAISE EXCEPTION 'order insert audit entries missing or not visible to admin';
   END IF;
 END;
@@ -680,6 +698,55 @@ BEGIN
 END;
 $test_update_audit$;
 
+-- Ultra approval cannot switch the customer's selected benefit.
+DO $test_ultra_benefit_mismatch$
+BEGIN
+  BEGIN
+    PERFORM public.admin_approve_order(
+      (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra'),
+      'https://downloads.example.test/should-not-exist.zip',
+      false
+    );
+    RAISE EXCEPTION 'hosting selection was approved as ZIP';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'La opción Ultra seleccionada no coincide con el tipo de activación' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.admin_approve_order(
+      (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra_zip'),
+      NULL,
+      true
+    );
+    RAISE EXCEPTION 'ZIP selection was approved as hosting';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'La opción Ultra seleccionada no coincide con el tipo de activación' THEN RAISE; END IF;
+  END;
+END;
+$test_ultra_benefit_mismatch$;
+
+-- An Ultra ZIP order cannot activate without an actual HTTPS download URL.
+DO $test_ultra_zip_required$
+BEGIN
+  BEGIN
+    PERFORM public.admin_approve_order(
+      (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra_zip'),
+      NULL,
+      false
+    );
+    RAISE EXCEPTION 'Ultra ZIP was approved without a download URL';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'Se requiere un enlace ZIP HTTPS para activar el beneficio de código fuente' THEN RAISE; END IF;
+  END;
+END;
+$test_ultra_zip_required$;
+
+SELECT public.admin_approve_order(
+  (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra_zip'),
+  'https://downloads.example.test/corazoncodigo.zip',
+  false
+);
+
 -- The global admin can revoke an order without direct table writes.
 -- The legacy expiry triggers must not overwrite the administrator's 273-day hosting expiry.
 SELECT public.admin_approve_order(
@@ -701,6 +768,25 @@ BEGIN
   END IF;
 END;
 $test_nine_month_expiry$;
+
+DO $test_ultra_zip_activation$
+DECLARE
+  v_status text;
+  v_expiry timestamptz;
+  v_id uuid := (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra_zip');
+BEGIN
+  SELECT status, expires_at INTO v_status, v_expiry
+    FROM public.admin_list_orders()
+   WHERE id = v_id;
+  IF v_status <> 'paid' THEN
+    RAISE EXCEPTION 'valid ZIP order was not activated';
+  END IF;
+  IF v_expiry < now() + interval '178 days'
+     OR v_expiry > now() + interval '182 days' THEN
+    RAISE EXCEPTION 'ZIP order must receive a six-month expiry';
+  END IF;
+END;
+$test_ultra_zip_activation$;
 
 SELECT public.admin_revoke_order(
   (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
