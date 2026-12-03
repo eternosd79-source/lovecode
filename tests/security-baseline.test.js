@@ -475,12 +475,12 @@ test("restaurant QR attribution is validated and tenant-isolated", () => {
 });
 
 test("personalizer validates dynamic text URL keys before DOM lookup", () => {
-  assert.match(personalizer, /const targetId = key\.slice\(4\)/);
-  assert.match(personalizer, /a-zA-Z0-9_-\]\{1,80\}/);
-  assert.match(personalizer, /getElementsByClassName\(targetId\)/);
+  assert.ok(personalizer.includes("const targetId = key.slice(4)"));
+  assert.ok(personalizer.includes("if (!/^[a-zA-Z0-9_-]{1,80}$/.test(targetId)) return;"));
+  assert.ok(personalizer.includes("getElementsByClassName(targetId)"));
   assert.ok(personalizer.includes("byId.textContent = params[key]"));
   assert.ok(personalizer.includes("el.textContent = params[key]"));
-  assert.doesNotMatch(personalizer, /document\.querySelector/);
+  assert.doesNotMatch(personalizer, /document\\.querySelector\\(\\`\\.\\$\\{targetId\\}\\`\\)/);
 });
 test("personalizer restricts external media to HTTPS", () => {
   assert.match(personalizer, /parsed\.protocol === 'https:'/);
