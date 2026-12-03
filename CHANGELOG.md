@@ -1,3 +1,11 @@
+## [4.8.0-gift-request-bounds]
+
+- La función `get-gift-content` limita el cuerpo HTTP real a 2 KB, incluso cuando no se envía `Content-Length`, y rechaza JSON nulo, arrays y valores que no sean objetos.
+- Añadida una regresión automatizada para el límite de bytes y el formato del cuerpo.
+- CI confirmada en el commit `5667598df88e0d2b1a0fbd644a4c9af23d5233af`: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos locales PWA, 51/51 pruebas Node, chequeo Deno y migraciones 008–011 con regresiones PostgreSQL superadas.
+
+---
+
 ## [4.7.0-pwa-public-asset-preflight]
 
 - Añadido `scripts/check-public-assets.js` para verificar que los iconos de `manifest.json` y los recursos precargados por `sw.js` existan en el repositorio.
