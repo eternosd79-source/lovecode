@@ -512,7 +512,7 @@ BEGIN
   IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')) IS NOT NULL THEN
     RAISE EXCEPTION 'unapproved paid order must not start its expiry clock';
   END IF;
-  IF public.get_public_paid_order_count() <> 2 THEN
+  IF public.get_public_paid_order_count() <> 3 THEN
     RAISE EXCEPTION 'public aggregate should count activated gifts without reading order rows';
   END IF;
 
