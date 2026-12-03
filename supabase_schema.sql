@@ -1611,7 +1611,6 @@ RETURNS TABLE (
   id uuid,
   created_at timestamptz,
   plan_name text,
-  price numeric,
   status text,
   restaurant_table_label text,
   restaurant_campaign text
@@ -1630,7 +1629,6 @@ BEGIN
     o.id,
     o.created_at,
     o.plan_name,
-    o.price,
     o.status,
     o.restaurant_table_label,
     o.restaurant_campaign
