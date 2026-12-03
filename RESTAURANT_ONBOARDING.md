@@ -140,7 +140,7 @@ Antes de imprimir o distribuir QR, acuerda por escrito:
 
 ## Limitaciones actuales
 
-- El dashboard es de solo lectura; la activación de pagos sigue en el panel administrativo global.
+- El dashboard es de solo lectura; la activación de pagos y la entrega de ZIP Ultra siguen en el panel administrativo global.
 - No hay todavía facturación, contratos, liquidación automática de comisiones ni multi-local por una misma cuenta.
 - El bucket de fotografías sigue siendo público temporalmente por compatibilidad. No solicites fotos sensibles durante el piloto hasta migrar a almacenamiento privado y URLs firmadas.
 - El módulo de afiliados está pausado mientras se construye su backend autorizado.
