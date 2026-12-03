@@ -75,3 +75,9 @@ Consulta `RESTAURANT_ONBOARDING.md` para el procedimiento de alta. Aplica 009 en
 ## Acceso a pedidos — migración 010
 
 La migración `supabase/migrations/010_order_access_rpcs.sql` revoca SELECT/INSERT/UPDATE/DELETE directos sobre `public.orders` para `anon` y `authenticated` y sustituye las consultas por RPCs de proyección limitada: `admin_list_orders`, `get_restaurant_orders`, `admin_approve_order`, `admin_revoke_order` y `admin_delete_order`. El contador público utiliza `get_public_paid_order_count`, que devuelve un agregado y no registros de pedidos. Aplica 010 después de 009 y valida en staging.
+
+## Verificación adicional de expiración y catálogo
+
+La migración 008 fija el `search_path` de la tarea programada `expire_old_orders()` y mantiene sus permisos solo para el propietario/rol de tarea. Los triggers heredados de expiración pasan a ejecutarse como invoker y respetan un `expires_at` ya asignado por las RPCs seguras. La prueba PostgreSQL comprueba la aprobación Ultra con hosting extendido de nueve meses.
+
+El producto heredado "Membresía Hub" de USD 2.50 se retiró del selector, del redireccionamiento a WhatsApp y del panel de duraciones. Los planes actualmente ofrecidos son demo gratuita, básico, con fotos y Ultra Premium. El servidor mantiene la lista blanca y no acepta planes inventados o retirados.
