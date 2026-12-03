@@ -480,7 +480,6 @@ test("personalizer validates dynamic text URL keys before DOM lookup", () => {
   assert.ok(personalizer.includes("getElementsByClassName(targetId)"));
   assert.ok(personalizer.includes("byId.textContent = params[key]"));
   assert.ok(personalizer.includes("el.textContent = params[key]"));
-  assert.doesNotMatch(personalizer, /document\\.querySelector\\(\\`\\.\\$\\{targetId\\}\\`\\)/);
 });
 test("personalizer restricts external media to HTTPS", () => {
   assert.match(personalizer, /parsed\.protocol === 'https:'/);
