@@ -53,14 +53,15 @@ test("sensitive tables are admin-only", () => {
 
 test("database migration seeds the complete public template catalog", () => {
   const catalogSource = read("js/catalog.js");
-  const catalogEntries = [...catalogSource.matchAll(/\\{\\s*id:\\s*"([^"]+)"\\s*,\\s*name:\\s*"([^"]+)"/g)];
+  const catalogEntries = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)"/g)];
   assert.equal(catalogEntries.length, 31);
   for (const [, slug, name] of catalogEntries) {
     assert.ok(migration.includes("('" + slug + "', '" + name + "')"), slug);
   }
-  assert.match(migration, /SELECT \\*[\\s\\S]*?INTO v_template[\\s\\S]*?FROM public\\.templates/);
-  assert.match(migration, /p_template_id <> v_template\\.id/);
-  assert.match(migration, /p_template_name\\) <> lower\\(v_template\\.name/);
+  assert.ok(migration.includes("INTO v_template"));
+  assert.ok(migration.includes("FROM public.templates AS t"));
+  assert.ok(migration.includes("p_template_id <> v_template.id"));
+  assert.ok(migration.includes("lower(trim(p_template_name)) <> lower(v_template.name)"));
 });
 
 test("public order lookup requires the private tracking token", () => {
