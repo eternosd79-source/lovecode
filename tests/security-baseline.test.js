@@ -17,6 +17,7 @@ const payment = read("pasarela.js");
 const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const personalizer = read("personalizar.js");
+const core = read("js/cc-core.js");
 
 test("orders require an admin role for direct table access", () => {
   assert.match(migration, /CREATE POLICY orders_admin_manage[\s\S]*?ON public\.orders FOR ALL TO authenticated[\s\S]*?is_app_admin\(\)/i);
@@ -48,6 +49,23 @@ test("public order lookup requires the private tracking token", () => {
   assert.match(tracking, /p_tracking_token:\s*trackingToken/);
   assert.doesNotMatch(tracking, /\.from\(['"]orders['"]\)/);
   assert.doesNotMatch(tracking, /get_order_safe/);
+});
+
+test("public gift sharing uses a separate, limited gift token", () => {
+  assert.match(migration, /gift_token uuid DEFAULT gen_random_uuid\(\)/i);
+  assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.get_gift_by_token"));
+  assert.match(migration, /o\.gift_token::text = lower\(trim\(coalesce\(p_gift_token/i);
+  assert.match(migration, /AND o\.status = 'paid'/);
+  assert.ok(migration.includes("gift_token', v_order.gift_token"));
+  assert.match(core, /rpc\(['"]get_gift_by_token['"]/);
+  assert.doesNotMatch(core, /get_order_safe|get_order_by_target_name/);
+  assert.match(tracking, /giftUrl\.searchParams\.set\(['"]giftToken['"]/);
+  assert.doesNotMatch(tracking, /orderId=/);
+});
+
+test("security migration has one transaction boundary", () => {
+  assert.equal((migration.match(/\bBEGIN;/g) || []).length, 1);
+  assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1);
 });
 
 test("all customer order entry points use secure server creation", () => {
