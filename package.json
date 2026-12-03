@@ -1,0 +1,14 @@
+{
+  "name": "corazoncodigo",
+  "version": "4.0.0",
+  "private": true,
+  "description": "CorazónCódigo — experiencias web románticas personalizadas",
+  "scripts": {
+    "check:syntax": "node scripts/check-js-syntax.js",
+    "test:security": "node --test tests/security-baseline.test.js",
+    "test": "npm run check:syntax && npm run test:security"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
