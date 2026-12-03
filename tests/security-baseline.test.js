@@ -29,6 +29,7 @@ const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const personalizer = read("personalizar.js");
 const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
+const logoMark = read("logo-mark.svg");
 const manifest = read("manifest.json");
 const gitignore = read(".gitignore");
 const ui = read("js/ui.js");
@@ -242,6 +243,14 @@ test("legacy payment page cannot mark an order as paid from the browser", () => 
   assert.doesNotMatch(payment, /\.from\(['"]orders['"]\)[\s\S]{0,180}\.update\(\s*\{\s*status:\s*['"]paid['"]/i);
   assert.ok(payment.includes("Payment is NOT marked as paid from the browser"));
   assert.ok(payment.includes("verify the bank/PayPhone receipt"));
+});
+
+test("storefront uses compact SVG logo for critical branding", () => {
+  assert.ok(logoMark.includes("<svg"));
+  assert.match(logoMark, /viewBox="0 0 64 64"/);
+  assert.match(indexHtml, /src="logo-mark\.svg" alt="CorazónCódigo"/);
+  assert.match(indexHtml, /rel="icon" href="logo-mark\.svg"/);
+  assert.doesNotMatch(indexHtml, /src="logo\.png" alt="CorazónCódigo"/);
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
