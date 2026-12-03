@@ -556,12 +556,39 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'order update audit entry missing or incomplete';
   END IF;
-  IF (SELECT expires_at FROM public.orders WHERE id =
+  IF (SELECT expires_at FROM public.admin_list_orders() WHERE id =
       (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')) IS NULL THEN
     RAISE EXCEPTION 'admin approval did not assign expiration';
   END IF;
 END;
 $test_update_audit$;
+
+-- The global admin can revoke an order without direct table writes.
+SELECT public.admin_revoke_order(
+  (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
+);
+
+DO $test_revoke_order$
+BEGIN
+  IF (SELECT status FROM public.admin_list_orders() WHERE id =
+      (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')) <> 'pending' THEN
+    RAISE EXCEPTION 'admin revoke did not return order to pending';
+  END IF;
+  IF (SELECT expires_at FROM public.admin_list_orders() WHERE id =
+      (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')) IS NOT NULL THEN
+    RAISE EXCEPTION 'admin revoke did not clear expiration';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.audit_log
+    WHERE table_name = 'orders' AND action = 'UPDATE'
+      AND record_id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
+      AND old_values ->> 'status' = 'paid'
+      AND new_values ->> 'status' = 'pending'
+  ) THEN
+    RAISE EXCEPTION 'admin revoke audit entry missing';
+  END IF;
+END;
+$test_revoke_order$;
 
 -- Deleting an order and releasing its coupon are one server-side transaction.
 SELECT public.admin_delete_order(
