@@ -1,3 +1,14 @@
+## [4.2.0-order-data-minimization]
+
+### Privacidad de pedidos y paneles
+- Migración 010 revoca el acceso directo a `orders` para `anon` y `authenticated`.
+- El administrador global usa RPCs para listar, aprobar, revocar y borrar pedidos.
+- Los gerentes de restaurante consultan una proyección reducida: no reciben tokens privados, mensajes, fotos, música ni enlaces de regalos.
+- La aprobación calcula el vencimiento en servidor y el borrado libera cupones de forma atómica.
+- CI y el esquema bootstrap incorporan la migración 010.
+
+---
+
 ## [4.1.0-restaurant-pilot-foundation] — 2 de diciembre de 2026
 
 ### Comercialización B2B
