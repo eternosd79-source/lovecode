@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tu regalo digital gratis | CorazónCódigo</title>
+  <meta name="description" content="Descubre una experiencia digital gratuita para sorprender a tu pareja. Elige tu regalo y compártelo desde tu teléfono con CorazónCódigo.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://corazoncodigo.me/regalo-gratis.html">
+  <meta name="theme-color" content="#240817">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Un regalo digital gratis para tu persona especial">
+  <meta property="og:description" content="Elige una experiencia romántica gratuita y compártela con tu pareja.">
+  <meta property="og:url" content="https://corazoncodigo.me/regalo-gratis.html">
+  <link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="logo.png" type="image/png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #160711;
+      --bg-soft: #230b1b;
+      --card: rgba(255, 246, 250, .07);
+      --text: #fff5f8;
+      --muted: #d5b7c6;
+      --pink: #ff6aa9;
+      --rose: #ff9dbd;
+      --gold: #f7d88b;
+      --line: rgba(255, 218, 232, .16);
+      --shadow: 0 24px 70px rgba(0, 0, 0, .35);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 5%, rgba(255, 106, 169, .20), transparent 28rem),
+        radial-gradient(circle at 92% 28%, rgba(167, 89, 183, .16), transparent 24rem),
+        linear-gradient(160deg, #160711, #260c20 58%, #160711);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    a { color: inherit; }
+    a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+    .shell { width: min(1080px, calc(100% - 36px)); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 22px 0; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; letter-spacing: -.04em; }
+    .brand img { width: 34px; height: 34px; }
+    .brand span { font-size: 1.08rem; }
+    .brand strong { color: var(--rose); }
+    .top-link { color: var(--muted); font-size: .9rem; text-decoration: none; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(250px, .88fr); gap: clamp(28px, 6vw, 72px); align-items: center; padding: clamp(42px, 8vw, 92px) 0 74px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--gold); border: 1px solid rgba(247, 216, 139, .34); background: rgba(247, 216, 139, .08); border-radius: 999px; padding: 7px 13px; font-size: .76rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    h1 { margin: 20px 0 18px; max-width: 720px; font-size: clamp(2.5rem, 6.5vw, 5.25rem); line-height: .99; letter-spacing: -.065em; }
+    h1 span { color: var(--rose); }
+    .lead { max-width: 620px; color: var(--muted); font-size: clamp(1rem, 1.7vw, 1.2rem); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 13px 20px; border: 1px solid transparent; border-radius: 14px; background: linear-gradient(110deg, #ff6aa9, #dd438f); color: #29091c; font-weight: 850; text-decoration: none; box-shadow: 0 12px 30px rgba(255, 82, 153, .25); transition: transform .2s ease, box-shadow .2s ease; }
+    .button:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(255, 82, 153, .32); }
+    .button.secondary { color: var(--text); background: rgba(255,255,255,.05); border-color: var(--line); box-shadow: none; }
+    .fine-print { margin: 14px 0 0; color: #c4a5b5; font-size: .82rem; }
+    .visual { position: relative; min-height: 360px; display: grid; place-items: center; }
+    .glow { position: absolute; width: min(78vw, 360px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 106, 169, .30), rgba(255, 106, 169, .05) 57%, transparent 72%); filter: blur(4px); }
+    .gift-card { position: relative; width: min(100%, 330px); padding: 34px 28px; text-align: center; border: 1px solid rgba(255, 224, 237, .26); border-radius: 28px; background: linear-gradient(145deg, rgba(255,255,255,.14), rgba(255,255,255,.045)); box-shadow: var(--shadow); transform: rotate(2deg); }
+    .gift-icon { width: 104px; height: 104px; display: grid; place-items: center; margin: 0 auto 20px; border-radius: 30px; color: #4a0e2e; font-size: 3.8rem; background: linear-gradient(145deg, #ffd5e5, #ff7eae); box-shadow: 0 14px 34px rgba(255, 106, 169, .22); }
+    .gift-card h2 { margin: 0 0 7px; font-size: 1.55rem; letter-spacing: -.04em; }
+    .gift-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .free-stamp { display: inline-block; margin-top: 22px; padding: 7px 14px; border-radius: 999px; color: #321426; background: var(--gold); font-weight: 900; letter-spacing: .08em; font-size: .76rem; }
+    .section { padding: 26px 0 76px; }
+    .section-heading { max-width: 650px; margin-bottom: 26px; }
+    .section-heading h2 { margin: 0 0 9px; font-size: clamp(1.7rem, 4vw, 2.6rem); letter-spacing: -.05em; }
+    .section-heading p { margin: 0; color: var(--muted); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .step { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+    .step-number { color: var(--gold); font-size: .78rem; font-weight: 900; letter-spacing: .12em; }
+    .step h3 { margin: 10px 0 7px; font-size: 1.05rem; }
+    .step p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .bottom-cta { margin: 0 auto 76px; padding: clamp(24px, 5vw, 42px); border: 1px solid rgba(255, 157, 189, .25); border-radius: 24px; background: linear-gradient(115deg, rgba(255,106,169,.12), rgba(255,255,255,.045)); text-align: center; }
+    .bottom-cta h2 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2.4rem); letter-spacing: -.05em; }
+    .bottom-cta p { margin: 0 auto 20px; max-width: 580px; color: var(--muted); }
+    footer { padding: 24px 0 32px; border-top: 1px solid var(--line); color: #b996a8; font-size: .82rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .footer-links { display: flex; gap: 16px; }
+    .footer-links a { color: var(--muted); text-decoration: none; }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; padding-top: 46px; gap: 20px; }
+      .visual { min-height: 280px; }
+      .gift-card { max-width: 290px; }
+      .steps { grid-template-columns: 1fr; }
+      .top-link { font-size: .8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="index.html" aria-label="CorazónCódigo, ir al inicio">
+      <img src="logo-mark.svg" alt="">
+      <span>Corazón<strong>Código</strong></span>
+    </a>
+    <a class="top-link" href="index.html#catalogo">Ver todos los regalos <span aria-hidden="true">→</span></a>
+  </header>
+
+  <main>
+    <section class="shell hero" aria-labelledby="main-title">
+      <div>
+        <span class="eyebrow"><span aria-hidden="true">✦</span> Una sorpresa para compartir</span>
+        <h1 id="main-title">Un regalo digital <span>gratis</span> para tu persona especial.</h1>
+        <p class="lead">Descubre una experiencia romántica que puedes abrir desde tu teléfono y compartir con tu pareja. Es nuestra forma de presentarte CorazónCódigo.</p>
+        <div class="actions">
+          <a class="button" data-catalog-link="gratis" href="index.html?categoria=gratis#catalogo">
+            Ver regalos gratuitos <span aria-hidden="true">♥</span>
+          </a>
+          <a class="button secondary" data-catalog-link="todos" href="index.html#catalogo">Explorar el catálogo</a>
+        </div>
+        <p class="fine-print">Busca las experiencias marcadas «Gratis (24h)». Las opciones y condiciones vigentes se muestran en cada experiencia.</p>
+      </div>
+
+      <div class="visual" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="gift-card">
+          <div class="gift-icon">♥</div>
+          <h2>Un detalle que llega al corazón</h2>
+          <p>Una experiencia digital para abrir, sonreír y compartir.</p>
+          <span class="free-stamp">TU REGALO TE ESPERA</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section" aria-labelledby="steps-title">
+      <div class="section-heading">
+        <h2 id="steps-title">¿Cómo funciona?</h2>
+        <p>Empieza con una experiencia gratuita y descubre lo fácil que es sorprender con un regalo digital.</p>
+      </div>
+      <div class="steps">
+        <article class="step">
+          <span class="step-number">PASO 01</span>
+          <h3>Elige una experiencia gratuita</h3>
+          <p>Abre el catálogo y selecciona una de las experiencias que llevan la etiqueta «Gratis (24h)».</p>
+        </article>
+        <article class="step">
+          <span class="step-number">PASO 02</span>
+          <h3>Ábrela y compártela</h3>
+          <p>Prueba la experiencia y utiliza las opciones disponibles para copiar o compartir su enlace.</p>
+        </article>
+        <article class="step">
+          <span class="step-number">PASO 03</span>
+          <h3>Descubre más regalos</h3>
+          <p>Conoce el catálogo completo y encuentra otras formas de sorprender a tu pareja.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="shell bottom-cta" aria-labelledby="bottom-title">
+      <h2 id="bottom-title">Una sorpresa no necesita una fecha especial.</h2>
+      <p>Elige una experiencia, compártela con quien amas y conoce todos los regalos digitales de CorazónCódigo.</p>
+      <a class="button" data-catalog-link="gratis" href="index.html?categoria=gratis#catalogo">Encontrar mi regalo gratuito <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>© <span id="year"></span> CorazónCódigo · Código para amarte</span>
+      <nav class="footer-links" aria-label="Enlaces legales">
+        <a href="privacidad.html">Privacidad</a>
+        <a href="terminos.html">Términos</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+      const currentUrl = new URL(window.location.href);
+      const campaignKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"];
+      document.querySelectorAll("[data-catalog-link]").forEach(function (link) {
+        const target = new URL("index.html", window.location.href);
+        if (link.dataset.catalogLink === "gratis") {
+          target.searchParams.set("categoria", "gratis");
+        }
+        target.hash = "catalogo";
+        campaignKeys.forEach(function (key) {
+          const value = currentUrl.searchParams.get(key);
+          if (value) target.searchParams.set(key, value);
+        });
+        link.href = target.pathname + target.search + target.hash;
+      });
+      const year = document.getElementById("year");
+      if (year) year.textContent = String(new Date().getFullYear());
+    })();
+  </script>
+</body>
+</html>
