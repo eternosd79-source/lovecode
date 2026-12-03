@@ -7,6 +7,8 @@
     
     <!-- PWA & Favicon -->
     <link rel="icon" href="logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#c026d3">
     <meta name="mobile-web-app-capable" content="yes">
@@ -30,7 +32,7 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="fa/all.min.css">
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
 
 </head>
 <body>
@@ -70,7 +72,7 @@
     <!-- Navegación Superior -->
     <nav class="navbar">
         <div class="logo">
-            <img src="logo.png" alt="CorazónCódigo" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
+            <img src="logo.png" alt="CorazónCódigo" width="28" height="28" fetchpriority="high" decoding="async" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
             <span>Corazón<strong>Código</strong></span>
         </div>
         <ul class="nav-links">
@@ -794,7 +796,7 @@
                                         <span class="bank-modal-close" onclick="closeBankModal()">&times;</span>
                                         <h3 id="bankModalTitle" style="margin-top:0; color:white;">Datos del Banco</h3>
                                         <div id="bankModalQr" class="qr-box" style="margin: 15px auto; max-width: 250px; display:none; background:white; padding:10px; border-radius:12px;">
-                                            <img id="bankModalImg" src="" alt="QR Banco" style="width:100%; border-radius:8px;">
+                                            <img id="bankModalImg" src="" alt="QR Banco" loading="lazy" decoding="async" style="width:100%; border-radius:8px;">
                                         </div>
                                         <div id="bankModalText">
                                             <!-- Text injected via JS -->
@@ -849,7 +851,7 @@
                                     <p style="font-size: 0.85rem; color: var(--color-dim); margin: 0;">o escanea con tu celular este código:</p>
                                     <div class="qr-box" style="margin-bottom: 0;">
                                         <span>PayPhone Internacional</span>
-                                        <img src="PayPhone.jpeg" alt="QR PayPhone" style="max-width: 150px; border-radius: 8px;">
+                                        <img src="PayPhone.jpeg" alt="QR PayPhone" width="150" loading="lazy" decoding="async" style="max-width: 150px; border-radius: 8px;">
                                     </div>
                                     <p class="paypal-note" style="margin-top: 10px;"><i class="fa-solid fa-lock"></i> Pagos 100% seguros sin necesidad de crear cuenta.</p>
                                 </div>
@@ -982,7 +984,7 @@
             <!-- Columna 1: Marca -->
             <div class="footer-brand">
                 <div class="logo">
-            <img src="logo.png" alt="CorazónCódigo" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
+            <img src="logo.png" alt="CorazónCódigo" width="28" height="28" loading="lazy" decoding="async" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
                     <span>Corazón<strong>Código</strong></span>
                 </div>
                 <p>Creamos experiencias web románticas e inmersivas, personalizadas con tu música, tus fotos y tus palabras. El regalo digital más único del <a href="admin.html" id="adminSecretEntry" style="color:inherit;text-decoration:none;cursor:default;opacity:1;background:transparent;border:none;padding:15px;margin:0 -15px;display:inline-block;position:relative;z-index:9999;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;" tabindex="-1" aria-hidden="true">mundo.</a></p>
