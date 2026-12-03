@@ -1699,3 +1699,4 @@ REVOKE ALL ON FUNCTION public.admin_delete_order(uuid) FROM PUBLIC, anon, authen
 GRANT EXECUTE ON FUNCTION public.admin_delete_order(uuid) TO authenticated;
 
 COMMIT;
+
