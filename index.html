@@ -20,12 +20,13 @@
     <!-- Open Graph & Twitter -->
     <meta property="og:title" content="CorazónCódigo — Código para amarte">
     <meta property="og:description" content="31 experiencias web inmersivas personalizadas con tu música, tus fotos y tus palabras. Desde $1.50 USD.">
-    <meta property="og:image" content="https://corazoncodigo.me/assets/preview-main.png">
+    <meta property="og:image" content="https://corazoncodigo.me/logo.png">
     <meta property="og:url" content="https://corazoncodigo.me">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CorazónCódigo — Código para amarte">
     <meta name="twitter:description" content="31 experiencias web inmersivas desde $1.50 USD">
+    <meta name="twitter:image" content="https://corazoncodigo.me/logo.png">
 
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="fa/all.min.css">
@@ -825,7 +826,7 @@
             <p>Ingresa tu código privado de seguimiento para consultar el estado y recuperar tu regalo. Guárdalo y no lo compartas con otras personas.</p>
         </div>
         <div class="search-order-box">
-            <input type="text" id="inpOrderId" placeholder="Pega aquí tu código privado completo" class="form-input" style="max-width: 400px; text-align:center;">
+            <input type="text" id="inpOrderId" aria-label="Código privado de seguimiento" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Pega aquí tu código privado completo" class="form-input" style="max-width: 400px; text-align:center;">
             <button class="btn-primary" id="btnTrackOrder"><i class="fa-solid fa-search"></i> Consultar Estado</button>
         </div>
         
