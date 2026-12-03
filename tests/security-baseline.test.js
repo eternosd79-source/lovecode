@@ -93,7 +93,8 @@ test("new customer gift photos are private and signed only after gift-token vali
   assert.match(giftDeliveryCore, /functions\.invoke\('get-gift-content'/);
   assert.match(giftContentFunction, /get_gift_by_token/);
   assert.match(giftContentFunction, /createSignedUrl/);
-  assert.match(giftContentFunction, /storage:\/\/gift_photos_private/);
+  assert.match(giftContentFunction, /PRIVATE_BUCKET = "gift_photos_private"/);
+  assert.match(giftContentFunction, /PRIVATE_ASSET_PATTERN/);
   assert.match(giftContentFunction, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(supabaseFunctionConfig, /\[functions\.get-gift-content\][\s\S]*?verify_jwt = false/);
 });
@@ -226,7 +227,8 @@ test("public gift sharing uses a separate, limited gift token", () => {
   assert.match(migration, /o\.gift_token::text = lower\(trim\(coalesce\(p_gift_token/i);
   assert.match(migration, /AND o\.status = 'paid'/);
   assert.ok(migration.includes("gift_token', v_order.gift_token"));
-  assert.match(core, /rpc\(['"]get_gift_by_token['"]/);
+  assert.match(core, /functions\.invoke\(['"]get-gift-content['"]/);
+  assert.match(giftContentFunction, /rpc\(['"]get_gift_by_token['"]/);
   assert.doesNotMatch(core, /get_order_safe|get_order_by_target_name/);
   assert.match(tracking, /giftUrl\.searchParams\.set\(['"]giftToken['"]/);
   assert.doesNotMatch(tracking, /orderId=/);
@@ -365,10 +367,13 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const i10 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 010");
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9);
+  const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 011");
+  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10);
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), restaurantMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10, h11).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11).trim(), privatePhotoMigration.trim());
 });
 
 test("global admin can manage restaurants and QR without browser service-role secrets", () => {
