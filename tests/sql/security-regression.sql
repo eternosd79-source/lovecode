@@ -341,6 +341,24 @@ SELECT 'ultra_zip', public.create_order_secure(
 );
 
 INSERT INTO test_orders(kind, payload)
+SELECT 'ultra_coupon', public.create_order_secure(
+  'Cliente Ultra Cupón',
+  'Valeria',
+  'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código) (Pre-Pagado)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Cupón Ultra',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para Valeria","message":"Cupón Ultra","ultra_benefit":"zip"}'::jsonb,
+  'PROMOULTRA1'
+);
+
+INSERT INTO test_orders(kind, payload)
 SELECT 'promo', public.create_order_secure(
   'Cliente CI',
   'Sofia',
@@ -515,6 +533,21 @@ BEGIN
 END;
 $test_coupon_consumption$;
 
+-- Prepaid Ultra coupon activation requires a separate ZIP fulfillment step.
+DO $test_prepaid_ultra_expiry$
+DECLARE
+  v_expiry timestamptz;
+BEGIN
+  SELECT expires_at INTO v_expiry
+    FROM public.orders
+   WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra_coupon');
+  IF v_expiry < now() + interval '178 days'
+     OR v_expiry > now() + interval '182 days' THEN
+    RAISE EXCEPTION 'prepaid Ultra ZIP order should begin with its six-month expiry';
+  END IF;
+END;
+$test_prepaid_ultra_expiry$;
+
 -- Authenticated non-admin users cannot query orders or call admin RPCs.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{}}', true);
@@ -659,10 +692,10 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
-  IF (SELECT count(*) FROM public.admin_list_orders()) <> 7 THEN
+  IF (SELECT count(*) FROM public.admin_list_orders()) <> 8 THEN
     RAISE EXCEPTION 'admin RPC cannot read all orders';
   END IF;
-  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 7 THEN
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 8 THEN
     RAISE EXCEPTION 'order insert audit entries missing or not visible to admin';
   END IF;
 END;
@@ -843,6 +876,24 @@ BEGIN
   END IF;
 END;
 $test_promo_release$;
+
+SELECT public.admin_set_order_zip(
+  (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra_coupon'),
+  'https://downloads.example.test/prepaid-ultra.zip'
+);
+
+DO $test_prepaid_ultra_zip$
+DECLARE
+  v_ready boolean;
+BEGIN
+  SELECT zip_ready INTO v_ready
+    FROM public.admin_list_orders()
+   WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra_coupon');
+  IF v_ready IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'admin could not attach ZIP to a prepaid Ultra order';
+  END IF;
+END;
+$test_prepaid_ultra_zip$;
 
 -- An administrator pauses the restaurant; the same printed QR must stop working.
 UPDATE public.restaurants
