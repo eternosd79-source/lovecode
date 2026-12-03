@@ -1,27 +1,39 @@
 # CorazónCódigo — Plan de mejora y control de entregas
 
-## Avance medido de esta rama — 2 de diciembre de 2026
+## Alcance vigente — 3 de diciembre de 2026
 
-**Avance global estimado: 80%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
+CorazónCódigo es una plataforma B2C de regalos digitales románticos para cualquier persona que quiera sorprender a su pareja. Un restaurante es únicamente un punto de difusión publicitaria: el anuncio en caja invita a escanear un QR, visitar CorazónCódigo, descubrir una experiencia gratuita y conocer el catálogo.
 
-| Etapa | Peso | Avance | Aporte al total |
-|---|---:|---:|---:|
-| 1. Seguridad | 25% | 90% | 22.50% |
-| 2. Backend | 20% | 78% | 15.60% |
-| 3. Frontend | 15% | 80% | 12.00% |
-| 4. Pruebas | 15% | 96% | 14.40% |
-| 5. Rendimiento | 10% | 55% | 5.50% |
-| 6. Comercialización | 15% | 66% | 9.90% |
-| **Total ponderado** | **100%** | | **79.90% ≈ 80%** |
+**Fuera de alcance:** vender software a restaurantes, gestionar locales, mesas, cuentas de gerentes o paneles multi-restaurante. Cualquier código heredado para esa operación debe revisarse y retirarse antes de publicar la versión final.
 
-### Qué significa cada porcentaje
+## Medición de avance de la estrategia QR
 
-- **Seguridad 90%:** RLS, roles, pedidos/cupones server-side, tokens separados, auditoría y bucket privado para fotos nuevas están en código; faltan staging real, retención de archivos y prueba con usuarios/roles reales.
-- **Backend 78%:** además de pedido, precio, cupón y atribución QR, una Edge Function valida el token de regalo y firma las fotos privadas durante una hora. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones y rate limiting.
-- **Frontend 80%:** seguimiento privado, QR de restaurante, dashboard del gerente y subida privada de fotos con preview temporal separado de la ruta persistida; faltan pruebas visuales en dispositivos y optimización final del flujo comercial.
-- **Pruebas 96%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 52 pruebas Node y 28 bloques SQL de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
-- **Rendimiento 55%:** Service Worker v4.1 con caché sincronizada, CSS versionado, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
-- **Comercialización 66%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
+La auditoría anterior fijó una **base estimada del 58%** para el alcance B2C y la campaña QR. Es una estimación de preparación funcional/comercial, no un recuento de líneas de código ni una certificación de producción.
+
+| Etapa | Trabajo | Peso del proyecto |
+|---|---|---:|
+| 1 | Publicidad, landing page y recorrido de entrada QR | 9% |
+| 2 | Reclamo y entrega controlada del regalo gratuito | 8% |
+| 3 | Códigos QR y medición de campañas | 6% |
+| 4 | Catálogo, mensajes y conversión | 5% |
+| 5 | Pagos, pedidos y entrega de compras | 5% |
+| 6 | Seguridad y protección de usuarios/operaciones | 5% |
+| 7 | Pruebas integrales y lanzamiento | 4% |
+| **Pendiente inicial** | | **42%** |
+
+**Etapa 1 — estado:** implementada en la rama `marketing/stage-1-qr-landing`; pendiente de la ejecución verde de CI para declararla al 100%.
+
+**Objetivo al validar la Etapa 1:** avanzar del 58% al 67% estimado. No marcar como completado ningún trabajo que solo esté documentado o que no haya superado sus pruebas.
+
+### Criterio para declarar el proyecto al 100%
+
+- La persona llega desde el QR de campaña y entiende la oferta.
+- Puede reclamar/usar el regalo gratuito según las condiciones publicadas.
+- Puede descubrir el catálogo y realizar una compra.
+- Los pedidos y pagos se confirman y entregan correctamente.
+- La seguridad, la privacidad y los límites antiabuso están probados.
+- Las métricas muestran el rendimiento de las campañas sin recopilar datos innecesarios.
+- La web se prueba en navegadores y móviles, y el despliegue tiene respaldo y rollback.
 
 ## Objetivo
 
@@ -29,7 +41,7 @@ Preparar el repositorio para operar como producto comercial, con seguridad por c
 pruebas repetibles y una experiencia de cliente clara. Los cambios se desarrollan en
 una rama separada; no se despliegan automáticamente a producción.
 
-## Etapas y pesos de seguimiento
+## Ponderación técnica anterior (histórica; no usar para el porcentaje de la campaña B2C)
 
 | Etapa | Alcance | Peso global |
 |---|---|---:|
@@ -41,7 +53,7 @@ una rama separada; no se despliegan automáticamente a producción.
 | 6. Comercialización | QR por restaurante, métricas, despliegue, documentación | 15% |
 | **Total** | | **100%** |
 
-## Fases y criterios de salida
+## Registro técnico heredado de la rama de hardening
 
 ### Etapa 1 — Seguridad
 - [x] Rama aislada de trabajo creada.
@@ -107,16 +119,11 @@ una rama separada; no se despliegan automáticamente a producción.
 - [ ] Auditoría de tamaños de imágenes, fuentes, scripts y música.
 - [ ] Revisar caché PWA, modo offline y actualizaciones.
 
-### Etapa 6 — Comercialización
-- [x] QR por restaurante/campaña/mesa con token no autenticador y atribución validada por trigger SQL.
-- [x] Dashboard de gerente con RLS multi-tenant, métricas básicas, pedidos y QR en solo lectura.
-- [x] Herramienta admin para crear restaurantes, emitir/activar/desactivar QR, pausar/reactivar locales y preparar SQL de asignación de gerente.
-- [x] Descarga PNG de los QR por mesa/campaña desde el panel de restaurante.
-- [ ] Incorporar onboarding comercial, contrato/condiciones, prueba con un comercio y métricas acordadas.
-- [ ] Definir comisiones, facturación, soporte y operación.
-- [ ] Revisar derechos de música, privacidad y conservación de fotos.
-- [ ] Prueba piloto con un restaurante.
-- [ ] Despliegue de producción, monitoreo y plan de rollback.
+### Funciones multi-restaurante heredadas — fuera del alcance del producto
+- [ ] Retirar del alcance final las cuentas de restaurantes, mesas, gerentes, panel multi-tenant y gestión de locales.
+- [ ] Conservar únicamente el concepto de campaña publicitaria QR y atribución de tráfico que sea útil para CorazónCódigo.
+- [ ] No publicar ni fusionar las funciones B2B multi-restaurante como producto.
+- [ ] La validación comercial consiste en probar la publicidad de CorazónCódigo en un establecimiento como canal de captación, no como cliente de software.
 
 ## Riesgos y requisitos para el despliegue
 
