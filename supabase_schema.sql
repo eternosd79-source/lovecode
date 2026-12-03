@@ -703,6 +703,9 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.log_order_changes() FROM PUBLIC;
+
+
 DROP TRIGGER IF EXISTS orders_audit_trigger ON public.orders;
 CREATE TRIGGER orders_audit_trigger
   AFTER INSERT OR UPDATE OR DELETE ON public.orders
@@ -1427,4 +1430,3 @@ REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, an
 -- The manager signs out and signs in again to refresh their JWT.
 
 COMMIT;
-
