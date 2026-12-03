@@ -686,7 +686,7 @@ CREATE OR REPLACE FUNCTION public.log_order_changes()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   INSERT INTO public.audit_log (
@@ -732,7 +732,7 @@ CREATE OR REPLACE FUNCTION public.create_order_secure(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_price numeric(10,2);
@@ -965,7 +965,7 @@ CREATE OR REPLACE FUNCTION public.validate_promo_code(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_promo public.promo_codes%ROWTYPE;
@@ -1037,7 +1037,7 @@ RETURNS TABLE (
 )
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT
     o.id,
@@ -1075,7 +1075,7 @@ RETURNS TABLE (
 )
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT
     o.target_name,
@@ -1200,6 +1200,7 @@ COMMIT;
 --   || '{"role":"admin"}'::jsonb
 -- WHERE email = 'admin@example.com';
 -- Then ask that administrator to sign out and sign in again to refresh the JWT.
+
 
 -- ============================================================
 -- CORAZONCODIGO — MIGRATION 009
@@ -1327,7 +1328,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT
     r.business_name,
@@ -1353,7 +1354,7 @@ CREATE OR REPLACE FUNCTION public.attach_restaurant_qr_attribution()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_token text;
@@ -1447,7 +1448,7 @@ RETURNS bigint
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT count(*)::bigint
   FROM public.orders
@@ -1485,7 +1486,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_app_admin() THEN
@@ -1537,7 +1538,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_restaurant_manager(p_restaurant_id) THEN
@@ -1573,7 +1574,7 @@ CREATE OR REPLACE FUNCTION public.admin_approve_order(
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_order public.orders%ROWTYPE;
@@ -1644,7 +1645,7 @@ CREATE OR REPLACE FUNCTION public.admin_revoke_order(p_order_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_app_admin() THEN
@@ -1673,7 +1674,7 @@ CREATE OR REPLACE FUNCTION public.admin_delete_order(p_order_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_app_admin() THEN
@@ -1700,3 +1701,4 @@ REVOKE ALL ON FUNCTION public.admin_delete_order(uuid) FROM PUBLIC, anon, authen
 GRANT EXECUTE ON FUNCTION public.admin_delete_order(uuid) TO authenticated;
 
 COMMIT;
+
