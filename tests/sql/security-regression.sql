@@ -442,6 +442,24 @@ BEGIN
     RAISE EXCEPTION 'restaurant manager unexpectedly updated restaurant profile';
   END IF;
 
+  UPDATE public.orders
+     SET status = 'paid'
+   WHERE restaurant_id = '11111111-1111-4111-8111-111111111111';
+  IF FOUND THEN
+    RAISE EXCEPTION 'restaurant manager unexpectedly approved an order';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.orders (
+      customer_name, target_name, plan_name, price, template_name, status
+    ) VALUES (
+      'Manager fraud', 'Cliente', 'Básico ($1.50, 2 semanas)', 1.50, 'Árbol Flores Doradas', 'paid'
+    );
+    RAISE EXCEPTION 'restaurant manager unexpectedly inserted an order directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
   BEGIN
     INSERT INTO public.restaurant_qr_codes (restaurant_id, table_label)
     VALUES ('11111111-1111-4111-8111-111111111111', 'QR no autorizado');
