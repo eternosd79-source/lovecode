@@ -18,6 +18,9 @@ const payment = read("pasarela.js");
 const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const personalizer = read("personalizar.js");
+const indexHtml = read("index.html");
+const manifest = read("manifest.json");
+const gitignore = read(".gitignore");
 const config = read("js/config.js");
 const errorHandler = read("js/error-handler.js");
 const core = read("js/cc-core.js");
@@ -54,10 +57,11 @@ test("PWA manifest contains no references to missing screenshots", () => {
 });
 
 test("bootstrap schema embeds the exact current hardening migration", () => {
-  const marker = "-- ============================================================\\n-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
+  const marker = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const markerIndex = bootstrapSchema.lastIndexOf(marker);
-  assert.ok(markerIndex >= 0, "bootstrap schema includes the full migration 008 header");
-  assert.equal(bootstrapSchema.slice(markerIndex).trim(), migration.trim());
+  const headerIndex = bootstrapSchema.lastIndexOf("-- ============================================================", markerIndex);
+  assert.ok(markerIndex >= 0 && headerIndex >= 0, "bootstrap schema includes the full migration 008 header");
+  assert.equal(bootstrapSchema.slice(headerIndex).trim(), migration.trim());
 });
 
 test("orders require an admin role for direct table access", () => {
