@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 const migration = read("supabase/migrations/008_security_hardening.sql");
+const bootstrapSchema = read("supabase_schema.sql");
 const checkout = read("js/checkout.js");
 const botFlow = read("js/bot-flow.js");
 const tracking = read("js/tracking.js");
@@ -18,6 +19,13 @@ const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const personalizer = read("personalizar.js");
 const core = read("js/cc-core.js");
+
+test("bootstrap schema embeds the exact current hardening migration", () => {
+  const marker = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
+  const markerIndex = bootstrapSchema.lastIndexOf(marker);
+  assert.ok(markerIndex >= 0, "bootstrap schema includes migration 008");
+  assert.equal(bootstrapSchema.slice(markerIndex).trim(), migration.trim());
+});
 
 test("orders require an admin role for direct table access", () => {
   assert.match(migration, /CREATE POLICY orders_admin_manage[\s\S]*?ON public\.orders FOR ALL TO authenticated[\s\S]*?is_app_admin\(\)/i);
