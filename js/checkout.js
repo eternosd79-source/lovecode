@@ -31,7 +31,6 @@ function getPlanTier(planLabel) {
     const price = parsePlanPrice(planLabel);
     if (price === 0 || /gratis|demo/.test(plan)) return 'free';
     if (price === 1.5 || /básico|basico/.test(plan)) return 'basic';
-    if (price === 2.5 || /hub|membres/.test(plan)) return 'hub';
     if (price === 3 || /personalizado|fotograf/.test(plan)) return 'personalized';
     if (price === 4.5 || /ultra/.test(plan)) return 'ultra';
     return 'unknown';
@@ -257,13 +256,6 @@ if (btnNext) {
             if (!selectedRadio) { alert("Por favor selecciona un plan para continuar."); return; }
             dataForm.plan = selectedRadio.value;
 
-            // Membresía Hub → va directo a WhatsApp
-            if (getPlanTier(dataForm.plan) === 'hub') {
-                const waMsg = encodeURIComponent("Hola CorazónCódigo! Quiero formar parte del grupo CorazónCódigo (Membresía Hub $2.50) 💖");
-                window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${waMsg}`, '_blank');
-                return;
-            }
-
             // Capturar beneficio Ultra si aplica
             const ultraBenefitRadio = document.querySelector('input[name="ultraBenefit"]:checked');
             dataForm.ultraBenefit = ultraBenefitRadio ? ultraBenefitRadio.value : 'zip';
@@ -276,6 +268,10 @@ if (btnNext) {
             const msgGratis     = document.getElementById('msgGratisRestriccion');
             
             const selectedTier = getPlanTier(dataForm.plan);
+            if (selectedTier === 'unknown') {
+                alert('El plan seleccionado no está disponible. Actualiza la página e inténtalo de nuevo.');
+                return;
+            }
             if (selectedTier === 'free') {
                 if (grpTextosBase) grpTextosBase.style.display = 'none';
                 if (grpFloatToggle) grpFloatToggle.style.display = 'none';
@@ -293,7 +289,7 @@ if (btnNext) {
             if (selectedTier === 'basic' || selectedTier === 'free') {
                 if (grpMusic)       grpMusic.style.display  = "none";
                 if (multimediaDesc) multimediaDesc.innerText = "Este plan no incluye modificaciones de música.";
-            } else if (selectedTier === 'hub' || selectedTier === 'personalized') {
+            } else if (selectedTier === 'personalized') {
                 if (grpMusic)       grpMusic.style.display  = "none";
                 if (multimediaDesc) multimediaDesc.innerText = "Este plan no incluye opciones de música. Solo puedes editar el texto y foto en el paso anterior.";
             } else {
@@ -466,7 +462,6 @@ function getPlanHours(planName) {
     if (p.includes('$0') || /demo|gratis/i.test(p)) return 24;
     if (p.includes('$4.50') || /ultra|premium/i.test(p)) return 4320;
     if (p.includes('$3') || /fotograf|personalizado/i.test(p)) return 1800;
-    if (p.includes('$2.50') || /hub|suscripc/i.test(p)) return 1800;
     if (p.includes('$1.50') || /b.?sico/i.test(p))  return 336;
     return 336;
 }
