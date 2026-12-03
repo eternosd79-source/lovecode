@@ -70,10 +70,12 @@
 > Estos cambios están en la rama `security/hardening-2026-12`. No han sido desplegados a producción. Los tests automatizados son estáticos y no sustituyen pruebas de integración contra Supabase.
 
 ---
-## 📋 CHANGELOG — CorazónCódigo v3.0 → v3.1 (Mejoras Integrales)
+## Registro histórico — CorazónCódigo v3.0 → v3.1
 
-### Fecha: 30 de Abril de 2026
-### Status: ✅ COMPLETADO (Fase 1-2-5 principalmente)
+> Entrada histórica del 30 de abril de 2026. Describe el estado previsto en aquella fecha y no certifica el estado actual ni la preparación para producción.
+
+### Fecha: 30 de abril de 2026
+### Estado en aquel momento: fases 1, 2 y 5 parcialmente implementadas
 
 ---
 
@@ -97,7 +99,7 @@
   ```
 
 - **Beneficio**: 
-  - 🔐 -100% credenciales expuestas en código
+  - 🔐 Credenciales centralizadas; la clave publishable sigue siendo pública por diseño
   - ✅ Compatible con secrets de GitHub Actions
   - ✅ Fallback automático en desarrollo
 
@@ -354,4 +356,4 @@ Si hay problemas:
 
 **Versión**: 3.0 → 3.1
 **Fecha**: 30 de Abril de 2026
-**Status**: ✅ Listo para producción
+**Status**: histórico; no utilizar para decidir la preparación actual para producción
