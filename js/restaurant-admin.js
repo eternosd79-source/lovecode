@@ -218,7 +218,29 @@
         document.getElementById('raQrHeading').textContent = 'QR · ' + restaurant.business_name;
         await loadQrCodes();
       });
-      actions.appendChild(choose);
+
+      const toggleStatus = document.createElement('button');
+      toggleStatus.type = 'button';
+      toggleStatus.className = 'btn-secondary ra-small';
+      toggleStatus.textContent = restaurant.status === 'active' ? 'Pausar local' : 'Activar local';
+      toggleStatus.addEventListener('click', async () => {
+        const nextStatus = restaurant.status === 'active' ? 'paused' : 'active';
+        const action = nextStatus === 'paused' ? 'pausar' : 'activar';
+        if (!window.confirm('¿Seguro que deseas ' + action + ' ' + restaurant.business_name + '?')) return;
+        toggleStatus.disabled = true;
+        const { error } = await db.from('restaurants')
+          .update({ status: nextStatus })
+          .eq('id', restaurant.id);
+        if (error) {
+          alert(error.message || 'No se pudo cambiar el estado del restaurante.');
+          toggleStatus.disabled = false;
+          return;
+        }
+        await loadRestaurants();
+        if (selectedRestaurantId === restaurant.id) await loadQrCodes();
+      });
+
+      actions.append(choose, toggleStatus);
       row.append(info, actions);
       restaurantList.appendChild(row);
     }
