@@ -47,7 +47,8 @@ RETURNS TABLE (
   restaurant_id uuid,
   restaurant_table_label text,
   restaurant_campaign text,
-  source_channel text
+  source_channel text,
+  zip_ready boolean
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -77,7 +78,8 @@ BEGIN
     o.restaurant_id,
     o.restaurant_table_label,
     o.restaurant_campaign,
-    o.source_channel
+    o.source_channel,
+    o.zip_url IS NOT NULL
   FROM public.orders AS o
   ORDER BY o.created_at DESC
   LIMIT 500;
@@ -221,6 +223,57 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_approve_order(uuid, text, boolean) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_approve_order(uuid, text, boolean) TO authenticated;
+
+-- A prepaid Ultra ZIP coupon may activate the order before the ZIP is built.
+-- This admin-only RPC completes delivery without exposing the URL in list responses.
+CREATE OR REPLACE FUNCTION public.admin_set_order_zip(
+  p_order_id uuid,
+  p_zip_url text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+DECLARE
+  v_order public.orders%ROWTYPE;
+BEGIN
+  IF NOT public.is_app_admin() THEN
+    RAISE EXCEPTION 'No autorizado';
+  END IF;
+
+  IF p_zip_url IS NULL
+     OR length(trim(p_zip_url)) > 2048
+     OR trim(p_zip_url) !~* '^https://' THEN
+    RAISE EXCEPTION 'El enlace ZIP debe ser una URL HTTPS válida';
+  END IF;
+
+  SELECT *
+    INTO v_order
+    FROM public.orders
+   WHERE id = p_order_id
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Pedido no encontrado';
+  END IF;
+
+  IF v_order.status <> 'paid'
+     OR v_order.price <> 4.50
+     OR coalesce(v_order.dynamic_texts ->> 'ultra_benefit', 'zip') <> 'zip' THEN
+    RAISE EXCEPTION 'Solo se puede adjuntar un ZIP a un pedido Ultra activo con beneficio de código fuente';
+  END IF;
+
+  UPDATE public.orders
+     SET zip_url = trim(p_zip_url)
+   WHERE id = p_order_id;
+
+  RETURN true;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.admin_set_order_zip(uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_set_order_zip(uuid, text) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.admin_revoke_order(p_order_id uuid)
 RETURNS boolean
