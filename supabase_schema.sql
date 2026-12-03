@@ -486,6 +486,7 @@ CREATE TRIGGER orders_audit_trigger
 -- ============================================================
 -- ============================================================
 -- ============================================================
+-- ============================================================
 -- CORAZONCODIGO / LOVECODE — MIGRATION 008
 -- Least-privilege RLS, secure order creation, private tracking,
 -- and a separate shareable gift token.
