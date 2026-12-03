@@ -269,6 +269,24 @@ SELECT 'other_restaurant', public.create_order_secure(
 );
 
 INSERT INTO test_orders(kind, payload)
+SELECT 'ultra', public.create_order_secure(
+  'Cliente Ultra',
+  'Carla',
+  'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Hosting extendido',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para Carla","message":"Hosting extendido","ultra_benefit":"hosting"}'::jsonb,
+  NULL
+);
+
+INSERT INTO test_orders(kind, payload)
 SELECT 'promo', public.create_order_secure(
   'Cliente CI',
   'Sofia',
@@ -338,26 +356,45 @@ $test_tracking_projection$;
 
 RESET ROLE;
 
--- Legacy counters, views and trigger helpers are not public RPCs.
+-- Legacy full-row lookup and duplicate counters are removed; trigger helpers
+-- are private. Scheduled expiry remains an owner-only SECURITY DEFINER routine.
 DO $test_legacy_privileges$
+DECLARE
+  v_expiry_config text[];
+  v_trigger_config text[];
+  v_trigger_definer boolean;
+  v_expiry_definer boolean;
 BEGIN
-  IF has_function_privilege('anon', 'public.get_total_paid_orders()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute get_total_paid_orders';
+  IF to_regprocedure('public.get_order_status_info(uuid)') IS NOT NULL
+     OR to_regprocedure('public.get_total_paid_orders()') IS NOT NULL
+     OR to_regprocedure('public.get_paid_orders_count()') IS NOT NULL THEN
+    RAISE EXCEPTION 'legacy order-status/counter functions were not removed';
   END IF;
-  IF has_function_privilege('anon', 'public.get_paid_orders_count()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute get_paid_orders_count';
+  IF has_function_privilege('anon', 'public.expire_old_orders()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.expire_old_orders()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'scheduled expiry function is callable by browser roles';
   END IF;
-  IF has_function_privilege('anon', 'public.expire_old_orders()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute expire_old_orders';
-  END IF;
-  IF has_function_privilege('anon', 'public.log_order_changes()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute log_order_changes';
-  END IF;
-  IF has_function_privilege('anon', 'public.set_expires_at_on_paid()', 'EXECUTE')
+  IF has_function_privilege('anon', 'public.log_order_changes()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.set_expires_at_on_paid()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.set_expires_at_on_payment()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.set_expires_at_on_insert()', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon can execute trigger-only functions';
   END IF;
+
+  SELECT proconfig, prosecdef INTO v_expiry_config, v_expiry_definer
+    FROM pg_proc
+   WHERE oid = 'public.expire_old_orders()'::regprocedure;
+  IF NOT v_expiry_definer OR NOT ('search_path=pg_catalog, public, pg_temp' = ANY(v_expiry_config)) THEN
+    RAISE EXCEPTION 'expire_old_orders does not have a pinned definer search path';
+  END IF;
+
+  SELECT proconfig, prosecdef INTO v_trigger_config, v_trigger_definer
+    FROM pg_proc
+   WHERE oid = 'public.set_expires_at_on_paid()'::regprocedure;
+  IF v_trigger_definer OR NOT ('search_path=pg_catalog, public, pg_temp' = ANY(v_trigger_config)) THEN
+    RAISE EXCEPTION 'set_expires_at_on_paid is not a safe invoker trigger';
+  END IF;
+
   IF has_table_privilege('anon', 'public.affiliate_summary', 'SELECT')
      OR has_table_privilege('anon', 'public.orders_with_time_left', 'SELECT') THEN
     RAISE EXCEPTION 'anon can select from a legacy sensitive view';
@@ -541,10 +578,10 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
-  IF (SELECT count(*) FROM public.admin_list_orders()) <> 5 THEN
+  IF (SELECT count(*) FROM public.admin_list_orders()) <> 6 THEN
     RAISE EXCEPTION 'admin RPC cannot read all orders';
   END IF;
-  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 5 THEN
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 6 THEN
     RAISE EXCEPTION 'order insert audit entries missing or not visible to admin';
   END IF;
 END;
@@ -576,6 +613,27 @@ END;
 $test_update_audit$;
 
 -- The global admin can revoke an order without direct table writes.
+-- The legacy expiry triggers must not overwrite the administrator's 273-day hosting expiry.
+SELECT public.admin_approve_order(
+  (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra'),
+  NULL,
+  true
+);
+
+DO $test_nine_month_expiry$
+DECLARE
+  v_expiry timestamptz;
+BEGIN
+  SELECT expires_at INTO v_expiry
+    FROM public.orders
+   WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra');
+  IF v_expiry < now() + interval '270 days'
+     OR v_expiry > now() + interval '276 days' THEN
+    RAISE EXCEPTION 'nine-month hosting expiry was overwritten by a legacy trigger: %', v_expiry;
+  END IF;
+END;
+$test_nine_month_expiry$;
+
 SELECT public.admin_revoke_order(
   (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
 );
