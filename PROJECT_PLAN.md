@@ -82,7 +82,6 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
 - [x] Verificación automática de sintaxis JavaScript añadida.
 - [x] GitHub Actions ejecuta `npm test` y las regresiones PostgreSQL de migraciones 008/009.
-- [x] CI verde en el commit verificado: 60 archivos JavaScript, 28 pruebas Node y pruebas RLS/tenant isolation.
 - [x] CI verde en GitHub: 60 archivos JavaScript, 28 pruebas Node y migraciones 008/009 con regresiones PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
