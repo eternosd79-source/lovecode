@@ -98,3 +98,7 @@ En staging, además, completa:
 Después de aplicar y validar la migración 008 en staging, ejecuta `supabase/migrations/009_restaurant_partners.sql` y valida ambas migraciones antes de seguir los pasos de `RESTAURANT_ONBOARDING.md` para crear un local, generar un QR por mesa y asignar un gerente. Comprueba con dos usuarios de prueba que cada gerente consulta solo su propio restaurante, sus QR y sus pedidos. El dashboard de gerente no aprueba pagos ni altera pedidos.
 
 No actives ningún piloto en producción hasta completar esa prueba y acordar con el comercio datos, comisiones, soporte y tratamiento de fotos/música.
+
+## Catálogo de planes
+
+El checkout solo ofrece demo gratuita (24 horas), básico (14 días), con fotos (75 días) y Ultra Premium (180 días o hosting extendido según la opción aprobada). La opción heredada Hub/Membresía de USD 2.50 fue retirada del selector y del panel. El precio y la duración autoritativos se aplican en las RPCs de servidor; nunca uses una etiqueta del navegador como prueba de pago.
