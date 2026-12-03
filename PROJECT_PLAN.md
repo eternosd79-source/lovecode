@@ -54,6 +54,7 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Panel administrativo exige `app_metadata.role = admin`.
 - [x] Página de pago ya no puede activar un pedido desde el navegador.
 - [x] La caché del Service Worker excluye APIs y documentos dinámicos.
+- [x] Auditoría de pedidos ampliada a inserciones, actualizaciones y eliminaciones.
 - [x] Función de email exige secreto de servidor y escapa datos HTML.
 - [ ] Aplicar la migración en Supabase de staging y comprobar políticas reales.
 - [ ] Probar flujos anon/auth/admin con claves de prueba.
