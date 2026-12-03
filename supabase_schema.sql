@@ -485,6 +485,7 @@ CREATE TRIGGER orders_audit_trigger
 -- ============================================================
 -- ============================================================
 -- ============================================================
+-- ============================================================
 -- CORAZONCODIGO / LOVECODE — MIGRATION 008
 -- Least-privilege RLS, secure order creation, private tracking,
 -- and a separate shareable gift token.
@@ -813,6 +814,11 @@ BEGIN
     RAISE EXCEPTION 'Datos de personalización inválidos';
   END IF;
 
+  IF v_price = 4.50
+     AND coalesce(p_dynamic_texts ->> 'ultra_benefit', 'zip') NOT IN ('zip', 'hosting') THEN
+    RAISE EXCEPTION 'La opción del plan Ultra no es válida';
+  END IF;
+
   IF coalesce(p_dynamic_texts, '{}'::jsonb) ? 'flImg' THEN
     IF length(coalesce(p_dynamic_texts ->> 'flImg', '')) > 2048
        OR coalesce(p_dynamic_texts ->> 'flImg', '') !~* '^https://'
@@ -884,7 +890,12 @@ BEGIN
       WHEN 0.00 THEN v_expires_at := now() + interval '24 hours';
       WHEN 1.50 THEN v_expires_at := now() + interval '14 days';
       WHEN 3.00 THEN v_expires_at := now() + interval '75 days';
-      WHEN 4.50 THEN v_expires_at := now() + interval '180 days';
+      WHEN 4.50 THEN
+        IF coalesce(p_dynamic_texts ->> 'ultra_benefit', 'zip') = 'hosting' THEN
+          v_expires_at := now() + interval '273 days';
+        ELSE
+          v_expires_at := now() + interval '180 days';
+        END IF;
       ELSE RAISE EXCEPTION 'No hay duración configurada para este plan';
     END CASE;
   END IF;
@@ -1283,7 +1294,6 @@ COMMIT;
 -- WHERE email = 'admin@example.com';
 -- Then ask that administrator to sign out and sign in again to refresh the JWT.
 
-
 -- ============================================================
 -- CORAZONCODIGO — MIGRATION 009
 -- Restaurant QR attribution and tenant-isolated partner dashboard.
@@ -1513,8 +1523,6 @@ REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, an
 
 COMMIT;
 
-
--- ============================================================
 -- ============================================================
 -- CORAZONCODIGO — MIGRATION 010
 -- Column/data minimization for restaurant managers and admin order RPCs.
@@ -1564,7 +1572,8 @@ RETURNS TABLE (
   restaurant_id uuid,
   restaurant_table_label text,
   restaurant_campaign text,
-  source_channel text
+  source_channel text,
+  zip_ready boolean
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -1594,7 +1603,8 @@ BEGIN
     o.restaurant_id,
     o.restaurant_table_label,
     o.restaurant_campaign,
-    o.source_channel
+    o.source_channel,
+    o.zip_url IS NOT NULL
   FROM public.orders AS o
   ORDER BY o.created_at DESC
   LIMIT 500;
@@ -1738,6 +1748,57 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_approve_order(uuid, text, boolean) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_approve_order(uuid, text, boolean) TO authenticated;
+
+-- A prepaid Ultra ZIP coupon may activate the order before the ZIP is built.
+-- This admin-only RPC completes delivery without exposing the URL in list responses.
+CREATE OR REPLACE FUNCTION public.admin_set_order_zip(
+  p_order_id uuid,
+  p_zip_url text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+DECLARE
+  v_order public.orders%ROWTYPE;
+BEGIN
+  IF NOT public.is_app_admin() THEN
+    RAISE EXCEPTION 'No autorizado';
+  END IF;
+
+  IF p_zip_url IS NULL
+     OR length(trim(p_zip_url)) > 2048
+     OR trim(p_zip_url) !~* '^https://' THEN
+    RAISE EXCEPTION 'El enlace ZIP debe ser una URL HTTPS válida';
+  END IF;
+
+  SELECT *
+    INTO v_order
+    FROM public.orders
+   WHERE id = p_order_id
+   FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Pedido no encontrado';
+  END IF;
+
+  IF v_order.status <> 'paid'
+     OR v_order.price <> 4.50
+     OR coalesce(v_order.dynamic_texts ->> 'ultra_benefit', 'zip') <> 'zip' THEN
+    RAISE EXCEPTION 'Solo se puede adjuntar un ZIP a un pedido Ultra activo con beneficio de código fuente';
+  END IF;
+
+  UPDATE public.orders
+     SET zip_url = trim(p_zip_url)
+   WHERE id = p_order_id;
+
+  RETURN true;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.admin_set_order_zip(uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_set_order_zip(uuid, text) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.admin_revoke_order(p_order_id uuid)
 RETURNS boolean
