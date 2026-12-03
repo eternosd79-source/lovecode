@@ -248,6 +248,11 @@ BEGIN
 END;
 $test_non_admin$;
 
+-- Audit entries from anonymous order creation remain inaccessible to anon.
+-- They are visible only after the trusted administrator claim is set.
+-- A row is written for each insert performed through the secure RPC.
+-- A delete is tested below after admin access is established.
+
 -- A trusted app_metadata role grants administration access.
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{"role":"admin"}}', true);
 DO $test_admin$
@@ -258,8 +263,28 @@ BEGIN
   IF (SELECT count(*) FROM public.orders) <> 3 THEN
     RAISE EXCEPTION 'admin cannot read all orders';
   END IF;
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 3 THEN
+    RAISE EXCEPTION 'order insert audit entries missing or not visible to admin';
+  END IF;
 END;
 $test_admin$;
+
+-- An administrator deletes one test order; the trigger must record the deletion.
+DELETE FROM public.orders
+WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending');
+
+DO $test_delete_audit$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.audit_log
+    WHERE table_name = 'orders' AND action = 'DELETE'
+      AND record_id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
+      AND old_values IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'order delete audit entry missing';
+  END IF;
+END;
+$test_delete_audit$;
 
 RESET ROLE;
 ROLLBACK;
