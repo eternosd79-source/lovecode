@@ -9,6 +9,9 @@ const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 const migration = read("supabase/migrations/008_security_hardening.sql");
+const restaurantMigration = read("supabase/migrations/009_restaurant_partners.sql");
+const restaurantDashboard = read("js/restaurant-dashboard.js");
+const restaurantContext = read("js/restaurant-context.js");
 const bootstrapSchema = read("supabase_schema.sql");
 const checkout = read("js/checkout.js");
 const botFlow = read("js/bot-flow.js");
@@ -58,12 +61,16 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds the exact current hardening migration", () => {
-  const marker = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
-  const markerIndex = bootstrapSchema.lastIndexOf(marker);
-  const headerIndex = bootstrapSchema.lastIndexOf("-- ============================================================", markerIndex);
-  assert.ok(markerIndex >= 0 && headerIndex >= 0, "bootstrap schema includes the full migration 008 header");
-  assert.equal(bootstrapSchema.slice(headerIndex).trim(), migration.trim());
+test("bootstrap schema embeds migrations 008 and 009 without drift", () => {
+  const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
+  const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
+  const markerIndex8 = bootstrapSchema.lastIndexOf(marker8);
+  const markerIndex9 = bootstrapSchema.lastIndexOf(marker9);
+  const headerIndex8 = bootstrapSchema.lastIndexOf("-- ============================================================", markerIndex8);
+  const headerIndex9 = bootstrapSchema.lastIndexOf("-- ============================================================", markerIndex9);
+  assert.ok(markerIndex8 >= 0 && markerIndex9 > markerIndex8, "bootstrap schema includes migrations 008 and 009");
+  assert.equal(bootstrapSchema.slice(headerIndex8, headerIndex9).trim(), migration.trim());
+  assert.equal(bootstrapSchema.slice(headerIndex9).trim(), restaurantMigration.trim());
 });
 
 test("orders require an admin role for direct table access", () => {
@@ -218,6 +225,20 @@ test("affiliate module no longer accesses protected tables from browser code", (
   assert.doesNotMatch(affiliates, /\.from\(['"]referrals['"]\)/);
   assert.match(affiliates, /temporarily_disabled/);
   assert.match(affiliates, /window\.renderAffiliateDashboard/);
+});
+
+test("restaurant QR attribution is validated and tenant-isolated", () => {
+  assert.ok(restaurantMigration.includes("CREATE TABLE IF NOT EXISTS public.restaurants"));
+  assert.ok(restaurantMigration.includes("CREATE TABLE IF NOT EXISTS public.restaurant_qr_codes"));
+  assert.ok(restaurantMigration.includes("CREATE POLICY restaurants_manager_read"));
+  assert.ok(restaurantMigration.includes("CREATE POLICY orders_restaurant_manager_read"));
+  assert.ok(restaurantMigration.includes("CREATE OR REPLACE FUNCTION public.get_restaurant_context"));
+  assert.ok(restaurantMigration.includes("CREATE TRIGGER orders_attach_restaurant_qr"));
+  assert.ok(restaurantMigration.includes("- 'restaurant_qr_token'"));
+  assert.ok(restaurantMigration.includes("REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, anon, authenticated"));
+  assert.ok(restaurantDashboard.includes(".eq('id', restaurantId)"));
+  assert.ok(restaurantDashboard.includes(".eq('restaurant_id', restaurantId)"));
+  assert.ok(restaurantContext.includes("p_qr_token: qrToken"));
 });
 
 test("personalizer restricts external media to HTTPS", () => {
