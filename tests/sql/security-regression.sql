@@ -64,6 +64,15 @@ INSERT INTO public.restaurant_qr_codes (
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
+-- Anonymous users may query one aggregate count, never order records.
+DO $test_public_count$
+BEGIN
+  IF public.get_public_paid_order_count() < 0 THEN
+    RAISE EXCEPTION 'public paid-order aggregate cannot be negative';
+  END IF;
+END;
+$test_public_count$;
+
 -- Anonymous roles cannot access the orders table at all; they must use scoped RPCs.
 DO $test_anon_reads$
 BEGIN
