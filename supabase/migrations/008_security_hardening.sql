@@ -610,9 +610,8 @@ REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
 
 -- 8) Secure the legacy expiry trigger chain and retire obsolete public RPCs.
--- These are installed by migrations 002 and the historical bootstrap schema.
--- Preserve scheduled expiry, but never let an old trigger overwrite an expiry
--- explicitly chosen by the trusted approval RPC.
+-- Migrations 002 and the historical bootstrap schema installed several expiry
+-- helpers. Their update trigger must not overwrite a server-selected expiry.
 
 CREATE OR REPLACE FUNCTION public.get_plan_duration_hours(plan_text text)
 RETURNS integer
@@ -666,8 +665,8 @@ BEGIN
 END;
 $$;
 
--- Historical bootstrap may have installed this as SECURITY DEFINER.
--- It does no privileged reads/writes, so INVOKER is sufficient and safer.
+-- Historical bootstrap also installed this trigger as SECURITY DEFINER.
+-- No elevated access is needed to set NEW.expires_at, so use INVOKER.
 CREATE OR REPLACE FUNCTION public.set_expires_at_on_paid()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -675,16 +674,14 @@ SECURITY INVOKER
 SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
-  IF NEW.status = 'paid'
-     AND (OLD.status IS DISTINCT FROM 'paid' OR NEW.expires_at IS NULL)
-     AND NEW.expires_at IS NULL THEN
+  IF NEW.status = 'paid' AND NEW.expires_at IS NULL THEN
     NEW.expires_at := now() + (public.get_plan_duration_hours(NEW.plan_name) * interval '1 hour');
   END IF;
   RETURN NEW;
 END;
 $$;
 
--- Scheduled task remains available to its owner/cron role, with a pinned path.
+-- The expiry job remains callable by its owner/pg_cron role, with a pinned path.
 CREATE OR REPLACE FUNCTION public.expire_old_orders()
 RETURNS void
 LANGUAGE plpgsql
@@ -713,8 +710,8 @@ REVOKE ALL ON FUNCTION public.set_expires_at_on_payment() FROM PUBLIC, anon, aut
 REVOKE ALL ON FUNCTION public.set_expires_at_on_insert() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.set_expires_at_on_paid() FROM PUBLIC, anon, authenticated;
 
--- These functions return full/legacy order data or duplicate public counters.
--- New tracking, gift and aggregate RPCs replace them.
+-- Full-row status lookup and legacy counters have been replaced by narrow,
+-- capability-scoped tracking/gift RPCs and the public aggregate count.
 DROP FUNCTION IF EXISTS public.get_order_status_info(uuid);
 DROP FUNCTION IF EXISTS public.get_total_paid_orders();
 DROP FUNCTION IF EXISTS public.get_paid_orders_count();
