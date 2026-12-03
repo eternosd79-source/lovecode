@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "security/**"
+      - "marketing/**"
   pull_request:
     branches:
       - main
