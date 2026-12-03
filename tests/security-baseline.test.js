@@ -384,6 +384,13 @@ test("order access is role-checked and returns minimized projections", () => {
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_list_orders/);
   assert.match(orderAccessMigration, /IF NOT public\.is_app_admin\(\) THEN/);
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.get_restaurant_orders/);
+  const managerProjection = orderAccessMigration.slice(
+    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.get_restaurant_orders"),
+    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.admin_approve_order")
+  );
+  assert.doesNotMatch(managerProjection, /price numeric|o\.price/);
+  assert.match(restaurantDashboard, /partnerPendingOrders/);
+  assert.doesNotMatch(restaurantDashboard, /partnerTotalSales|partnerTotalOrders.*price/);
   assert.match(orderAccessMigration, /IF NOT public\.is_restaurant_manager\(p_restaurant_id\) THEN/);
   assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_approve_order/);
   assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_revoke_order/);
