@@ -72,8 +72,8 @@ BEGIN
       NULL, 'Mensaje', ARRAY[]::text[], NULL, 0, 30, '{}'::jsonb, NULL
     );
     RAISE EXCEPTION 'unknown template slug unexpectedly accepted';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM = 'unknown template slug unexpectedly accepted' THEN RAISE; END IF;
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'La plantilla seleccionada no existe en el catálogo' THEN RAISE; END IF;
   END;
 
   BEGIN
@@ -83,8 +83,8 @@ BEGIN
       NULL, 'Mensaje', ARRAY[]::text[], NULL, 0, 30, '{}'::jsonb, NULL
     );
     RAISE EXCEPTION 'mismatched template ID unexpectedly accepted';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM = 'mismatched template ID unexpectedly accepted' THEN RAISE; END IF;
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'La plantilla seleccionada no coincide con el catálogo' THEN RAISE; END IF;
   END;
 END;
 $test_template_validation$;
