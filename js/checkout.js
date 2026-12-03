@@ -617,7 +617,8 @@ function processFinalOrder(order, isOffline = false) {
         };
     }
 
-    localStorage.setItem('lastOrderId', order.id);
+    localStorage.setItem('lastOrderReference', internalOrderReference);
+    localStorage.removeItem('lastOrderId');
     
     if (successModal) {
         if (order.status === 'paid') {
