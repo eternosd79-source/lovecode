@@ -14,7 +14,7 @@ RETURNS bigint
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT count(*)::bigint
   FROM public.orders
@@ -52,7 +52,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_app_admin() THEN
@@ -104,7 +104,7 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_restaurant_manager(p_restaurant_id) THEN
@@ -140,7 +140,7 @@ CREATE OR REPLACE FUNCTION public.admin_approve_order(
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_order public.orders%ROWTYPE;
@@ -211,7 +211,7 @@ CREATE OR REPLACE FUNCTION public.admin_revoke_order(p_order_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_app_admin() THEN
@@ -240,7 +240,7 @@ CREATE OR REPLACE FUNCTION public.admin_delete_order(p_order_id uuid)
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_app_admin() THEN
