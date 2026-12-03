@@ -244,6 +244,16 @@ test("legacy payment page cannot mark an order as paid from the browser", () => 
   assert.ok(payment.includes("verify the bank/PayPhone receipt"));
 });
 
+test("service worker cache version and precache list match current critical assets", () => {
+  assert.ok(serviceWorker.includes("cc-v4.1.0"));
+  assert.ok(serviceWorker.includes("/style.css?v=7"));
+  assert.ok(serviceWorker.includes("/logo.png"));
+  assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
+  assert.match(indexHtml, /style\.css\?v=7/);
+  assert.match(indexHtml, /fonts\.gstatic\.com/);
+  assert.match(indexHtml, /PayPhone\.jpeg["'][^>]*loading="lazy"/);
+});
+
 test("service worker does not store Supabase API responses", () => {
   const apiStart = serviceWorker.indexOf("Never cache API responses");
   const staticStart = serviceWorker.indexOf("CACHE-FIRST", apiStart);
