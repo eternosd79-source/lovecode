@@ -5,7 +5,7 @@
 ## Modelo de seguridad actual
 
 - La clave Supabase `sb_publishable_...` es pública por diseño y puede estar en el cliente. Nunca incluyas `service_role`, `sb_secret`, claves de Resend ni secretos de Edge Functions en HTML o JavaScript.
-- Las tablas de pedidos, afiliados, referidos, promociones, IPs, eventos y telemetría se restringen mediante RLS. El acceso administrativo directo exige `auth.jwt()->'app_metadata'->>'role' = 'admin'`.
+- Las tablas de pedidos, afiliados, referidos, promociones, IPs, eventos y telemetría se restringen mediante RLS. El acceso administrativo y de gerentes a pedidos se realiza mediante RPCs de proyección; el rol `authenticated` no tiene `SELECT` directo sobre `orders`. El acceso administrativo directo al resto de tablas sensibles exige `auth.jwt()->'app_metadata'->>'role' = 'admin'`.
 - La creación de pedidos se realiza mediante `create_order_secure`; el servidor calcula el precio, fija el estado, valida los datos y consume promociones en una misma transacción.
 - El estado del pedido se consulta con un token privado. El enlace compartible del regalo utiliza un token distinto.
 - `get_gift_by_token` entrega únicamente los campos necesarios para mostrar el regalo y solo cuando el pedido está pagado.
@@ -40,6 +40,7 @@ Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquem
 
 - **Fotografías:** el bucket `user_uploads` continúa público temporalmente para no romper regalos existentes. El límite de tamaño y MIME se valida en Storage, pero antes de comercializar debe migrarse a un bucket privado con URLs firmadas y retención definida.
 - **Historial de pedidos:** la migración genera nuevos tokens privados y de regalo para registros existentes. Los clientes antiguos necesitarán recibir sus nuevos códigos por un canal verificado.
+- **Pedidos B2B:** los gerentes solo reciben datos operativos de su propio local mediante `get_restaurant_orders`; no reciben tokens privados, mensajes, fotografías, música ni enlaces de regalos.
 - **Afiliados:** las operaciones de afiliados están pausadas en el cliente hasta que existan RPCs con autorización y validación server-side.
 - **Correo:** la función `send-order-email` exige `EDGE_SHARED_SECRET`, pero el checkout no la invoca. El envío se debe reactivar mediante un evento server-to-server.
 - **Pagos:** PayPhone y las transferencias no disponen todavía de confirmación automática mediante webhook firmado. El flujo actual requiere conciliación y aprobación manual.
