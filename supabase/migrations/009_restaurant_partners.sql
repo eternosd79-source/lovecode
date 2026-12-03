@@ -150,7 +150,6 @@ AS $$
 DECLARE
   v_token text;
   v_qr public.restaurant_qr_codes%ROWTYPE;
-  v_restaurant_status text;
 BEGIN
   v_token := nullif(trim(coalesce(NEW.dynamic_texts ->> 'restaurant_qr_token', '')), '');
 
@@ -162,15 +161,16 @@ BEGIN
     RAISE EXCEPTION 'Código QR de restaurante inválido';
   END IF;
 
-  SELECT q.*, r.status
-    INTO v_qr, v_restaurant_status
+  SELECT q.*
+    INTO v_qr
     FROM public.restaurant_qr_codes AS q
     JOIN public.restaurants AS r ON r.id = q.restaurant_id
    WHERE q.qr_token::text = lower(v_token)
      AND q.active IS TRUE
+     AND r.status = 'active'
    LIMIT 1;
 
-  IF NOT FOUND OR v_restaurant_status <> 'active' THEN
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Este código QR de restaurante no está activo';
   END IF;
 
