@@ -444,3 +444,10 @@ Para ejecutar las comprobaciones locales (Node.js 20+):
 ```bash
 npm test
 ```
+
+
+## Piloto con restaurantes
+
+La rama de trabajo añade una arquitectura inicial para restaurantes: QR por mesa/campaña, atribución verificada dentro de la creación de pedidos y panel de solo lectura para gerentes. El flujo se define en `supabase/migrations/009_restaurant_partners.sql`; la guía operativa está en `RESTAURANT_ONBOARDING.md`.
+
+Este módulo está en código y pendiente de desplegar y probar en Supabase staging con un restaurante piloto. No está activo en producción.
