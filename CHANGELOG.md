@@ -1,3 +1,10 @@
+## [4.4.0-partner-dashboard-data-minimization]
+
+- La función `get_restaurant_orders` ya no devuelve el precio de cada pedido al gerente.
+- El dashboard muestra pedidos atribuidos, experiencias activadas y pendientes de aprobación; elimina el total en USD porque el estado `paid` puede incluir demos y cupones y no es un registro de cobro.
+- La documentación B2B aclara que el QR atribuye pedidos, no confirma pago ni ingresos.
+
+---
 ## [4.3.0-expiry-and-catalog-consistency] — 3 de diciembre de 2026
 
 ### Consistencia del producto y expiración
