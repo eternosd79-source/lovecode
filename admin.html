@@ -479,7 +479,6 @@
     const PLAN_DURATIONS = {
         demo:   { hours: 24,   label: '24 horas',   color: '#9ca3af' },
         basic:  { hours: 336,  label: '2 semanas',  color: '#60a5fa' },
-        hub:    { hours: 1800, label: '2.5 meses',  color: '#a78bfa' },
         photo:  { hours: 1800, label: '2.5 meses',  color: '#f472b6' },
         ultra:  { hours: 4320, label: '6 meses',    color: '#34d399' },
     };
@@ -490,7 +489,6 @@
         if (p.includes('$0') || p.includes('demo') || p.includes('gratis')) return PLAN_DURATIONS.demo;
         if (p.includes('$4.50') || p.includes('ultra') || p.includes('premium')) return PLAN_DURATIONS.ultra;
         if (p.includes('$3') || p.includes('personalizado') || p.includes('fotograf')) return PLAN_DURATIONS.photo;
-        if (p.includes('$2.50') || p.includes('hub') || p.includes('suscripc')) return PLAN_DURATIONS.hub;
         if (p.includes('$1.50') || p.includes('básico') || p.includes('basico')) return PLAN_DURATIONS.basic;
         return PLAN_DURATIONS.basic;
     }
