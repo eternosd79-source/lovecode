@@ -31,6 +31,8 @@ const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
 const logoMark = read("logo-mark.svg");
 const manifest = read("manifest.json");
+const packageConfig = read("package.json");
+const publicAssetChecker = read("scripts/check-public-assets.js");
 const gitignore = read(".gitignore");
 const ui = read("js/ui.js");
 const config = read("js/config.js");
@@ -70,6 +72,14 @@ test("homepage uses only the public aggregate counter", () => {
   assert.match(config, /rpc\(['"]get_public_paid_order_count['"]\)/);
   assert.doesNotMatch(config, /from\(['"]orders['"]\)/);
   assert.ok(orderAccessMigration.includes("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count"));
+});
+
+test("PWA and Service Worker assets are checked automatically in CI", () => {
+  const config = JSON.parse(packageConfig);
+  assert.match(config.scripts.test, /check:public-assets/);
+  assert.match(config.scripts["check:public-assets"], /check-public-assets\.js/);
+  assert.match(publicAssetChecker, /STATIC_ASSETS/);
+  assert.match(publicAssetChecker, /manifest\.icons/);
 });
 
 test("PWA manifest contains no references to missing screenshots", () => {
