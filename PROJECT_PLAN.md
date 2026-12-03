@@ -98,7 +98,7 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 6 — Comercialización
 - [x] QR por restaurante/campaña/mesa con token no autenticador y atribución validada por trigger SQL.
 - [x] Dashboard de gerente con RLS multi-tenant, métricas básicas, pedidos y QR en solo lectura.
-- [x] Herramienta admin para crear restaurantes, emitir/activar/desactivar QR y preparar SQL de asignación de gerente.
+- [x] Herramienta admin para crear restaurantes, emitir/activar/desactivar QR, pausar/reactivar locales y preparar SQL de asignación de gerente.
 - [x] Descarga PNG de los QR por mesa/campaña desde el panel de restaurante.
 - [ ] Incorporar onboarding comercial, contrato/condiciones, prueba con un comercio y métricas acordadas.
 - [ ] Definir comisiones, facturación, soporte y operación.
