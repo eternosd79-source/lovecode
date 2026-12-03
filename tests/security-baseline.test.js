@@ -31,11 +31,14 @@ test("sensitive tables are not anonymously readable", () => {
     "promo_codes",
     "free_tier_ips",
     "order_events",
-    "frontend_errors",
-    "audit_log",
   ]) {
     assert.match(migration, new RegExp(`CREATE POLICY [\\s\\S]*?ON public\\.${table}\\s+FOR ALL TO authenticated[\\s\\S]*?is_app_admin\\(\\)`, "i"), table);
   }
+});
+  
+test("telemetry and audit logs are admin-only", () => {
+  assert.match(migration, /CREATE POLICY frontend_errors_admin_read[\\s\\S]*?ON public\\.frontend_errors FOR SELECT TO authenticated[\\s\\S]*?is_app_admin\\(\\)/i);
+  assert.match(migration, /CREATE POLICY audit_log_admin_read[\\s\\S]*?ON public\\.audit_log FOR SELECT TO authenticated[\\s\\S]*?is_app_admin\\(\\)/i);
 });
 
 test("public order lookup requires the private tracking token", () => {
