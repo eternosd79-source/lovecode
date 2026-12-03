@@ -327,6 +327,11 @@ BEGIN
     RAISE EXCEPTION 'Datos de personalización inválidos';
   END IF;
 
+  IF v_price = 4.50
+     AND coalesce(p_dynamic_texts ->> 'ultra_benefit', 'zip') NOT IN ('zip', 'hosting') THEN
+    RAISE EXCEPTION 'La opción del plan Ultra no es válida';
+  END IF;
+
   IF coalesce(p_dynamic_texts, '{}'::jsonb) ? 'flImg' THEN
     IF length(coalesce(p_dynamic_texts ->> 'flImg', '')) > 2048
        OR coalesce(p_dynamic_texts ->> 'flImg', '') !~* '^https://'
@@ -398,7 +403,12 @@ BEGIN
       WHEN 0.00 THEN v_expires_at := now() + interval '24 hours';
       WHEN 1.50 THEN v_expires_at := now() + interval '14 days';
       WHEN 3.00 THEN v_expires_at := now() + interval '75 days';
-      WHEN 4.50 THEN v_expires_at := now() + interval '180 days';
+      WHEN 4.50 THEN
+        IF coalesce(p_dynamic_texts ->> 'ultra_benefit', 'zip') = 'hosting' THEN
+          v_expires_at := now() + interval '273 days';
+        ELSE
+          v_expires_at := now() + interval '180 days';
+        END IF;
       ELSE RAISE EXCEPTION 'No hay duración configurada para este plan';
     END CASE;
   END IF;
