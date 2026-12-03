@@ -334,6 +334,15 @@ test("homepage displays only an aggregate paid-order count", () => {
   assert.ok(orderAccessMigration.includes("GRANT EXECUTE ON FUNCTION public.get_public_paid_order_count() TO anon, authenticated"));
 });
 
+test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
+  const aggregateStart = orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count");
+  const aggregateEnd = orderAccessMigration.indexOf("REVOKE ALL ON FUNCTION public.get_public_paid_order_count", aggregateStart);
+  const aggregateFunction = orderAccessMigration.slice(aggregateStart, aggregateEnd);
+  assert.ok(aggregateFunction.includes("AS $"));
+  assert.ok(aggregateFunction.includes("$;"));
+  assert.doesNotMatch(aggregateFunction, /^AS \$/m);
+});
+
 test("order access is role-checked and returns minimized projections", () => {
   assert.match(orderAccessMigration, /REVOKE ALL ON TABLE public\.orders FROM PUBLIC, anon, authenticated/);
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_list_orders/);
