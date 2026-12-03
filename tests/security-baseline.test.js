@@ -334,6 +334,17 @@ test("homepage displays only an aggregate paid-order count", () => {
   assert.ok(orderAccessMigration.includes("GRANT EXECUTE ON FUNCTION public.get_public_paid_order_count() TO anon, authenticated"));
 });
 
+test("SECURITY DEFINER functions pin pg_catalog before public in the search path", () => {
+  for (const [name, sql] of [
+    ["migration 008", migration],
+    ["migration 009", restaurantMigration],
+    ["migration 010", orderAccessMigration]
+  ]) {
+    assert.doesNotMatch(sql, /SET search_path = public, pg_temp/, name);
+    assert.match(sql, /SET search_path = pg_catalog, public, pg_temp|SET search_path = pg_catalog, public/, name);
+  }
+});
+
 test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
   const aggregateStart = orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count");
   const aggregateEnd = orderAccessMigration.indexOf("REVOKE ALL ON FUNCTION public.get_public_paid_order_count", aggregateStart);
