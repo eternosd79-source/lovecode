@@ -622,6 +622,28 @@ BEGIN
     EXECUTE 'REVOKE ALL ON FUNCTION public.expire_old_orders() FROM PUBLIC, anon, authenticated';
   END IF;
 
+  -- Aggregate counters are not needed by the public frontend.
+  IF to_regprocedure('public.get_total_paid_orders()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.get_total_paid_orders() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.get_paid_orders_count()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.get_paid_orders_count() FROM PUBLIC, anon, authenticated';
+  END IF;
+
+  -- Trigger-only helpers must never be callable as public RPCs.
+  IF to_regprocedure('public.log_order_changes()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.log_order_changes() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.set_expires_at_on_paid()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.set_expires_at_on_paid() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.set_expires_at_on_payment()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.set_expires_at_on_payment() FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regprocedure('public.set_expires_at_on_insert()') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON FUNCTION public.set_expires_at_on_insert() FROM PUBLIC, anon, authenticated';
+  END IF;
+
   IF to_regclass('public.affiliate_summary') IS NOT NULL THEN
     EXECUTE 'REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated';
   END IF;
