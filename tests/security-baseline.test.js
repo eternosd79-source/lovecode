@@ -22,6 +22,37 @@ const config = read("js/config.js");
 const errorHandler = read("js/error-handler.js");
 const core = read("js/cc-core.js");
 
+test("restaurant partner section is transparent about pilot readiness", () => {
+  assert.match(indexHtml, /id="restaurantes"/);
+  assert.match(indexHtml, /restaurant-partner-cta/);
+  assert.match(indexHtml, /fase piloto/i);
+  assert.match(indexHtml, /wa\.me\/593990480389/);
+  assert.match(indexHtml, /rel="noopener noreferrer"/);
+});
+
+test("all template pages include the shared personalization bridge", () => {
+  const directories = fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory());
+  const templatePages = directories
+    .map(entry => path.join(root, entry.name, "index.html"))
+    .filter(file => fs.existsSync(file));
+  assert.ok(templatePages.length >= 30, "expected at least 30 shipped gift templates");
+  for (const file of templatePages) {
+    const html = fs.readFileSync(file, "utf8");
+    assert.match(html, /personalizar\.js/, path.relative(root, file));
+  }
+});
+
+test("generated build traces and local Supabase state are ignored and untracked", () => {
+  assert.match(gitignore, /^\.next\/$/m);
+  assert.match(gitignore, /^supabase\/\.temp\/$/m);
+  assert.doesNotMatch(bootstrapSchema, /\.next\/trace/);
+  assert.doesNotMatch(bootstrapSchema, /supabase\/\.temp/);
+});
+
+test("PWA manifest contains no references to missing screenshots", () => {
+  assert.doesNotMatch(manifest, /"screenshots"\s*:/);
+});
+
 test("bootstrap schema embeds the exact current hardening migration", () => {
   const marker = "-- ============================================================\\n-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const markerIndex = bootstrapSchema.lastIndexOf(marker);
