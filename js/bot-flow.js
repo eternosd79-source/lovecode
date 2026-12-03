@@ -140,9 +140,25 @@ if (btnBotComprar) {
         // Subir foto al Bucket de Supabase
         if (file && window.db) {
             try {
-                const ext = file.name.split('.').pop();
-                const fileName = `custom_photo_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
-                const { data, error } = await window.db.storage.from('user_uploads').upload(fileName, file);
+                const allowedImageTypes = {
+                    'image/jpeg': 'jpg',
+                    'image/png': 'png',
+                    'image/webp': 'webp',
+                    'image/gif': 'gif'
+                };
+                const ext = allowedImageTypes[file.type];
+                if (!ext || file.size > 5 * 1024 * 1024) {
+                    throw new Error('La imagen debe ser JPG, PNG, WEBP o GIF y no superar 5 MB.');
+                }
+                const uploadId = window.crypto?.randomUUID
+                    ? window.crypto.randomUUID()
+                    : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+                const fileName = `custom_photo_${uploadId}.${ext}`;
+                const { data, error } = await window.db.storage.from('user_uploads').upload(fileName, file, {
+                    cacheControl: '3600',
+                    upsert: false,
+                    contentType: file.type
+                });
                 
                 if (error) {
                     throw new Error(error.message);
@@ -155,7 +171,12 @@ if (btnBotComprar) {
                 
             } catch (err) {
                 console.error("Error al subir imagen:", err);
-                if (window.showToast) window.showToast("Atención", "Hubo un problema procesando tu imagen. Omitiendo o intenta de nuevo."); else alert("Hubo un problema procesando tu imagen. Omitiendo o intenta de nuevo.");
+                btnBotComprar.disabled = false;
+                btnBotComprar.style.opacity = '1';
+                botLoading.style.display = 'none';
+                if (window.showToast) window.showToast("No se pudo subir la foto", err.message || "Intenta con otra imagen.");
+                else alert(err.message || "No se pudo subir la foto. Inténtalo nuevamente.");
+                return;
             }
         }
 
