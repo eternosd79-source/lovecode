@@ -6,7 +6,7 @@
 const CACHE_NAME = 'cc-v4.1.0';
 const STATIC_ASSETS = [
     '/style.css?v=7',
-    '/logo.png'
+    '/logo-mark.svg'
 ];
 
 // ─────────────────────────────────────────────────────
