@@ -66,6 +66,13 @@ test("orders require an admin role for direct table access", () => {
   assert.doesNotMatch(migration, /orders_select_by_session[\s\S]*?USING\s*\(\s*TRUE\s*\)/i);
 });
 
+test("order audit records insert, update and delete operations", () => {
+  assert.match(migration, /CREATE POLICY audit_log_admin_read[\s\S]*?public\.is_app_admin\(\)/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.log_order_changes/);
+  assert.match(migration, /AFTER INSERT OR UPDATE OR DELETE ON public\.orders/);
+  assert.match(migration, /auth\.uid\(\)::text/);
+});
+
 test("sensitive tables are admin-only", () => {
   for (const policy of [
     "CREATE POLICY affiliates_admin_manage",
