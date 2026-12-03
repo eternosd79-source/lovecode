@@ -152,6 +152,32 @@ FROM public.affiliates AS a;
 
 CREATE VIEW public.orders_with_time_left AS
 SELECT * FROM public.orders;
+GRANT SELECT ON public.affiliate_summary, public.orders_with_time_left TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_total_paid_orders()
+RETURNS integer
+LANGUAGE sql SECURITY DEFINER
+AS $ SELECT count(*)::integer FROM public.orders WHERE status = 'paid' $;
+
+CREATE OR REPLACE FUNCTION public.get_paid_orders_count()
+RETURNS integer
+LANGUAGE sql SECURITY DEFINER
+AS $ SELECT count(*)::integer FROM public.orders WHERE status = 'paid' $;
+
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_paid()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+AS $ BEGIN RETURN NEW; END $;
+
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_payment()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+AS $ BEGIN RETURN NEW; END $;
+
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_insert()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER
+AS $ BEGIN RETURN NEW; END $;
 
 CREATE SCHEMA IF NOT EXISTS storage;
 
