@@ -2,24 +2,24 @@
 
 ## Avance medido de esta rama — 2 de diciembre de 2026
 
-**Avance global estimado: 71%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
+**Avance global estimado: 73%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
 
 | Etapa | Peso | Avance | Aporte al total |
 |---|---:|---:|---:|
-| 1. Seguridad | 25% | 80% | 20.00% |
-| 2. Backend | 20% | 65% | 13.00% |
+| 1. Seguridad | 25% | 85% | 21.25% |
+| 2. Backend | 20% | 68% | 13.60% |
 | 3. Frontend | 15% | 75% | 11.25% |
-| 4. Pruebas | 15% | 85% | 12.75% |
+| 4. Pruebas | 15% | 87% | 13.05% |
 | 5. Rendimiento | 10% | 45% | 4.50% |
 | 6. Comercialización | 15% | 60% | 9.00% |
-| **Total ponderado** | **100%** | | **70.50% ≈ 71%** |
+| **Total ponderado** | **100%** | | **72.65% ≈ 73%** |
 
 ### Qué significa cada porcentaje
 
-- **Seguridad 80%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
-- **Backend 65%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
+- **Seguridad 85%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
+- **Backend 68%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
 - **Frontend 75%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes; faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
-- **Pruebas 85%:** sintaxis de 60 archivos JS, 28 pruebas Node y regresiones PostgreSQL de RLS, pedidos, QR, auditoría y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
+- **Pruebas 87%:** sintaxis de 60 archivos JS, 29 pruebas Node y regresiones PostgreSQL de RLS, pedidos, QR, auditoría, proyección mínima y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
 - **Rendimiento 45%:** caché sensible corregida, headers y retoques de accesibilidad; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 60%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
@@ -81,7 +81,7 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 4 — Pruebas
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
 - [x] Verificación automática de sintaxis JavaScript añadida.
-- [x] GitHub Actions ejecuta `npm test` y las regresiones PostgreSQL de migraciones 008/009.
+- [x] GitHub Actions ejecuta `npm test` y las regresiones PostgreSQL de migraciones 008/009/010.
 - [x] CI verde en GitHub: 60 archivos JavaScript, 28 pruebas Node y migraciones 008/009 con regresiones PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
