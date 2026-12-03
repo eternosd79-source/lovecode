@@ -153,6 +153,19 @@ BEGIN
 END;
 $test_token_separation$;
 
+-- The tracking RPC returns a gift token only for paid orders.
+DO $test_tracking_projection$
+BEGIN
+  IF (SELECT gift_token IS NULL FROM public.search_order_by_id(
+      (SELECT payload ->> 'tracking_token' FROM test_orders WHERE kind = 'pending')
+    )) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'pending order must not expose its public gift token';
+  END IF;
+END;
+$test_tracking_projection$;
+
+RESET ROLE;
+
 -- Public promo validation cannot expose a listing or the order linked to a code.
 DO $test_coupon_consumption$
 BEGIN
@@ -167,19 +180,6 @@ BEGIN
   END IF;
 END;
 $test_coupon_consumption$;
-
--- The tracking RPC returns a gift token only for paid orders.
-DO $test_tracking_projection$
-BEGIN
-  IF (SELECT gift_token IS NULL FROM public.search_order_by_id(
-      (SELECT payload ->> 'tracking_token' FROM test_orders WHERE kind = 'pending')
-    )) IS DISTINCT FROM true THEN
-    RAISE EXCEPTION 'pending order must not expose its public gift token';
-  END IF;
-END;
-$test_tracking_projection$;
-
-RESET ROLE;
 
 -- Authenticated users without the admin claim must still see no orders.
 SET LOCAL ROLE authenticated;
