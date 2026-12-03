@@ -64,6 +64,13 @@ test("generated build traces and local Supabase state are ignored and untracked"
   assert.doesNotMatch(bootstrapSchema, /supabase\/\.temp/);
 });
 
+test("homepage uses only the public aggregate counter", () => {
+  assert.match(indexHtml, /id="statActivatedGifts"/);
+  assert.match(config, /rpc\(['"]get_public_paid_order_count['"]\)/);
+  assert.doesNotMatch(config, /from\(['"]orders['"]\)/);
+  assert.ok(orderAccessMigration.includes("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count"));
+});
+
 test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
