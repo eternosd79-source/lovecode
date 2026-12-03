@@ -18,6 +18,7 @@ const payment = read("pasarela.js");
 const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const personalizer = read("personalizar.js");
+const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
 const manifest = read("manifest.json");
 const gitignore = read(".gitignore");
@@ -108,6 +109,11 @@ test("legacy privileged routines are explicitly revoked", () => {
   }
   assert.ok(migration.includes("REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated"));
   assert.ok(migration.includes("REVOKE ALL ON TABLE public.orders_with_time_left FROM PUBLIC, anon, authenticated"));
+});
+
+test("PostgreSQL fixture uses valid dollar-quoted functions", () => {
+  assert.ok(sqlFixture.includes("AS $"));
+  assert.doesNotMatch(sqlFixture, /^AS \$(?:\s|SELECT|BEGIN)/m);
 });
 
 test("order audit trigger is defined with valid SQL function delimiters", () => {
