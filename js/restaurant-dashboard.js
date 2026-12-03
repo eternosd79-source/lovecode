@@ -48,7 +48,7 @@
     for (const order of orders) {
       const row = document.createElement('tr');
       addCell(row, formatDate(order.created_at));
-      addCell(row, order.customer_name || 'Cliente');
+      addCell(row, 'Pedido #' + String(order.id || '').slice(0, 8).toUpperCase());
       addCell(row, order.restaurant_table_label || 'QR general');
       addCell(row, (order.plan_name || '').split('(')[0].trim() || '—');
 
