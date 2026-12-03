@@ -19,7 +19,7 @@
 - **Seguridad 90%:** RLS, roles, pedidos/cupones server-side, tokens separados, auditoría y bucket privado para fotos nuevas están en código; faltan staging real, retención de archivos y prueba con usuarios/roles reales.
 - **Backend 78%:** además de pedido, precio, cupón y atribución QR, una Edge Function valida el token de regalo y firma las fotos privadas durante una hora. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones y rate limiting.
 - **Frontend 80%:** seguimiento privado, QR de restaurante, dashboard del gerente y subida privada de fotos con preview temporal separado de la ruta persistida; faltan pruebas visuales en dispositivos y optimización final del flujo comercial.
-- **Pruebas 96%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 50 pruebas Node y 28 bloques SQL de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
+- **Pruebas 96%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 51 pruebas Node y 28 bloques SQL de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
 - **Rendimiento 55%:** Service Worker v4.1 con caché sincronizada, CSS versionado, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 66%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
@@ -87,8 +87,9 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 4 — Pruebas
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
 - [x] Verificación automática de sintaxis JavaScript y de tipos de la Edge Function con Deno añadidas.
+- [x] La función de regalos limita el cuerpo HTTP transmitido a 2 KB y rechaza JSON que no sea un objeto; regresión automatizada incluida.
 - [x] GitHub Actions ejecuta sintaxis JS, scripts inline, validación PWA, pruebas Node, Deno check y regresiones PostgreSQL 008–011.
-- [x] CI verde en GitHub: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos PWA, 50/50 pruebas Node y migraciones 008–011 con 28 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
+- [x] CI verde en GitHub: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos PWA, 51/51 pruebas Node y migraciones 008–011 con 28 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
 - [ ] Confirmar en el head actual la comprobación `deno check` de `get-gift-content`.
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
