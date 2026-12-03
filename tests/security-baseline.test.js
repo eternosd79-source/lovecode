@@ -340,7 +340,8 @@ test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
   const aggregateFunction = orderAccessMigration.slice(aggregateStart, aggregateEnd);
   assert.ok(aggregateFunction.includes("AS $"));
   assert.ok(aggregateFunction.includes("$;"));
-  assert.doesNotMatch(aggregateFunction, /^AS \$/m);
+  assert.match(aggregateFunction, /^AS \$\$/m);
+  assert.match(aggregateFunction, /^\$\$/m);
 });
 
 test("restaurant order projection omits customer identity and gift/private fields", () => {
