@@ -1,3 +1,26 @@
+## [4.1.0-restaurant-pilot-foundation] — 2 de diciembre de 2026
+
+### Comercialización B2B
+- Nueva migración 009 con restaurantes, QR por mesa/campaña y columnas de atribución en los pedidos.
+- Los QR se validan dentro de la transacción de creación de pedidos y no son credenciales de acceso.
+- RLS y función de rol para separar gerentes por restaurante.
+- Página pública muestra identidad del restaurante al escanear un QR.
+- Dashboard de gerente de solo lectura con resumen de pedidos, estado y QR para compartir.
+- Guía de onboarding para staging, alta de restaurante, cuentas gerente, códigos QR y validación multi-tenant.
+
+### Validación
+- CI valida 60 archivos JavaScript.
+- 28 pruebas Node pasan.
+- PostgreSQL efímero ejecuta migraciones 008 y 009 y prueba la separación de tokens, RLS, auditoría y atribución por QR.
+
+### Pendiente
+- Ejecutar las migraciones en Supabase staging/producción.
+- Completar E2E visual en navegadores reales, Lighthouse, pentest y prueba piloto con un comercio.
+- Resolver almacenamiento privado de fotografías, webhook de pago, afiliados y notificaciones server-side.
+
+> Todo lo anterior está en la rama `security/hardening-2026-12`. No se ha fusionado ni desplegado en producción.
+
+---
 # CorazónCódigo — Registro de mejoras 2026-12
 
 ## [4.0.0-security-hardening] — 2 de diciembre de 2026
