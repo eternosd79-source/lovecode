@@ -49,15 +49,15 @@ test("homepage promotes the B2C QR gift campaign without selling restaurant soft
   const printableQrPoster = read("cartel-qr-restaurante.html");
   const initializer = read("js/main-fixed.js");
 
-  assert.match(indexHtml, /regalo-gratis\\.html/);
-  assert.match(indexHtml, /Gratis \\(24h\\)/);
-  assert.doesNotMatch(indexHtml, /PROPUESTA B2B: REGALOS DIGITALES EN RESTAURANTES/);
-  assert.match(giftLanding, /Ver regalos gratuitos/);
-  assert.match(giftLanding, /utm_campaign/);
-  assert.match(printableQrPoster, /utm_source=restaurante/);
-  assert.match(printableQrPoster, /new QRCode/);
-  assert.match(initializer, /pageParams\\.get\\('categoria'\\)/);
-  assert.match(initializer, /button\\.dataset\\.cat/);
+  assert.ok(indexHtml.includes("regalo-gratis.html"));
+  assert.ok(indexHtml.includes("Gratis (24h)"));
+  assert.ok(!indexHtml.includes("PROPUESTA B2B: REGALOS DIGITALES EN RESTAURANTES"));
+  assert.ok(giftLanding.includes("Ver regalos gratuitos"));
+  assert.ok(giftLanding.includes("utm_campaign"));
+  assert.ok(printableQrPoster.includes("utm_source=restaurante"));
+  assert.ok(printableQrPoster.includes("new QRCode"));
+  assert.ok(initializer.includes("pageParams.get('categoria')"));
+  assert.ok(initializer.includes("button.dataset.cat"));
 });
 test("all template pages include the shared personalization bridge", () => {
   const directories = fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory());
