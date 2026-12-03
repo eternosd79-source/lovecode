@@ -295,6 +295,12 @@ test("affiliate module no longer accesses protected tables from browser code", (
   assert.match(affiliates, /window\.renderAffiliateDashboard/);
 });
 
+test("restaurant QR banner renders restaurant, table and campaign labels as text", () => {
+  assert.match(indexHtml, /id="restaurantContextCampaign"/);
+  assert.match(restaurantContext, /campaignNode\.textContent = context\.campaign_label/);
+  assert.match(restaurantContext, /nameNode\.textContent = 'Una experiencia de ' \+ context\.restaurant_name/);
+});
+
 test("restaurant QR token is carried by both customer order entry points", () => {
   assert.match(checkout, /restaurant_qr_token\s*=\s*restaurantQrToken/);
   assert.match(botFlow, /restaurant_qr_token\s*=\s*restaurantQrToken/);
