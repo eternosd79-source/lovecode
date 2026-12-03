@@ -518,3 +518,11 @@ test("personalizer restricts external media to HTTPS", () => {
   assert.match(personalizer, /parsed\.protocol === 'https:'/);
   assert.match(personalizer, /e\.origin !== window\.location\.origin/);
 });
+
+test("gift delivery bounds streamed request bodies and rejects non-object JSON", () => {
+  assert.match(giftContentFunction, /const MAX_REQUEST_BYTES = 2048/);
+  assert.match(giftContentFunction, /req\.body\?\.getReader\(\)/);
+  assert.match(giftContentFunction, /totalBytes > MAX_REQUEST_BYTES/);
+  assert.match(giftContentFunction, /parsed === null \|\| typeof parsed !== "object" \|\| Array\.isArray\(parsed\)/);
+  assert.match(giftContentFunction, /error instanceof RequestTooLargeError/);
+});
