@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008 y 009 no se han validado en staging. No uses este documento como autorización para publicar directamente.
+**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008, 009 y 010 no se han validado en staging. No uses este documento como autorización para publicar directamente.
 
 ## 1. Plataforma y publicación estática
 
@@ -28,9 +28,9 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008 y 009 al final. No detengas el script antes de ambos bloques. Alternativamente, instala la cadena de migraciones en orden: 008 y luego 009. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009 y 010 al final. No detengas el script antes de completar las tres migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009 y 010. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008 y 009 incorporan tokens privados/compartibles, RLS y atribución QR por restaurante. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
+Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, atribución QR por restaurante, permisos por RPC y entrega administrativa de ZIP. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
 
 ## 3. Variables y secretos
 
@@ -102,3 +102,12 @@ No actives ningún piloto en producción hasta completar esa prueba y acordar co
 ## Catálogo de planes
 
 El checkout solo ofrece demo gratuita (24 horas), básico (14 días), con fotos (75 días) y Ultra Premium (180 días o hosting extendido según la opción aprobada). La opción heredada Hub/Membresía de USD 2.50 fue retirada del selector y del panel. El precio y la duración autoritativos se aplican en las RPCs de servidor; nunca uses una etiqueta del navegador como prueba de pago.
+
+## 8. Entrega de código fuente Ultra
+
+Los pedidos Ultra con opción ZIP deben cumplir uno de estos flujos:
+
+- Pago pendiente: el administrador adjunta el enlace HTTPS del ZIP en la misma aprobación.
+- Cupón prepagado: el pedido se activa inmediatamente; el administrador utiliza la acción **Adjuntar ZIP** del panel para completar la entrega.
+
+La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra y beneficio ZIP. El listado administrativo devuelve solamente `zip_ready`, no la URL privada del archivo. No compartas el enlace ZIP desde el panel del restaurante.
