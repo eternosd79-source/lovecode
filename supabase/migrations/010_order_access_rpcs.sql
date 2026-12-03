@@ -234,7 +234,7 @@ RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $admin_set_order_zip$
 DECLARE
   v_order public.orders%ROWTYPE;
 BEGIN
@@ -270,7 +270,7 @@ BEGIN
 
   RETURN true;
 END;
-$;
+$admin_set_order_zip$;
 
 REVOKE ALL ON FUNCTION public.admin_set_order_zip(uuid, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_set_order_zip(uuid, text) TO authenticated;
