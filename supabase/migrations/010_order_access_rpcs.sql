@@ -8,6 +8,22 @@
 
 BEGIN;
 
+-- The homepage may display an aggregate count, but never receives order rows.
+CREATE OR REPLACE FUNCTION public.get_public_paid_order_count()
+RETURNS bigint
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+  SELECT count(*)::bigint
+  FROM public.orders
+  WHERE status = 'paid';
+$;
+
+REVOKE ALL ON FUNCTION public.get_public_paid_order_count() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_paid_order_count() TO anon, authenticated;
+
 -- Remove direct SELECT/INSERT/UPDATE/DELETE, including the broad SELECT
 -- grant introduced by the initial restaurant-partner migration.
 REVOKE ALL ON TABLE public.orders FROM PUBLIC, anon, authenticated;
