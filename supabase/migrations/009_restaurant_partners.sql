@@ -101,6 +101,9 @@ CREATE POLICY restaurant_qr_admin_manage
   WITH CHECK (public.is_app_admin());
 
 DROP POLICY IF EXISTS restaurant_qr_manager_read ON public.restaurant_qr_codes;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurants, public.restaurant_qr_codes TO authenticated;
+GRANT SELECT ON public.orders TO authenticated;
+
 CREATE POLICY restaurant_qr_manager_read
   ON public.restaurant_qr_codes FOR SELECT TO authenticated
   USING (public.is_restaurant_manager(restaurant_id));
@@ -198,6 +201,9 @@ CREATE TRIGGER orders_attach_restaurant_qr
   BEFORE INSERT ON public.orders
   FOR EACH ROW
   EXECUTE FUNCTION public.attach_restaurant_qr_attribution();
+
+-- The attribution function is trigger-only; it must not be exposed as an RPC.
+REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, anon, authenticated;
 
 REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC;
 
