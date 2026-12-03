@@ -22,7 +22,7 @@ CREATE OR REPLACE FUNCTION auth.jwt()
 RETURNS jsonb
 LANGUAGE sql
 STABLE
-AS $$
+AS $$$
   SELECT COALESCE(
     NULLIF(current_setting('request.jwt.claims', true), '')::jsonb,
     '{}'::jsonb
@@ -33,7 +33,7 @@ CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid
 LANGUAGE sql
 STABLE
-AS $$
+AS $$$
   SELECT NULLIF(auth.jwt() ->> 'sub', '')::uuid;
 $$;
 
@@ -157,27 +157,27 @@ GRANT SELECT ON public.affiliate_summary, public.orders_with_time_left TO anon, 
 CREATE OR REPLACE FUNCTION public.get_total_paid_orders()
 RETURNS integer
 LANGUAGE sql SECURITY DEFINER
-AS $ SELECT count(*)::integer FROM public.orders WHERE status = 'paid' $;
+AS $$ SELECT count(*)::integer FROM public.orders WHERE status = 'paid' $;
 
 CREATE OR REPLACE FUNCTION public.get_paid_orders_count()
 RETURNS integer
 LANGUAGE sql SECURITY DEFINER
-AS $ SELECT count(*)::integer FROM public.orders WHERE status = 'paid' $;
+AS $$ SELECT count(*)::integer FROM public.orders WHERE status = 'paid' $;
 
 CREATE OR REPLACE FUNCTION public.set_expires_at_on_paid()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
-AS $ BEGIN RETURN NEW; END $;
+AS $$ BEGIN RETURN NEW; END $;
 
 CREATE OR REPLACE FUNCTION public.set_expires_at_on_payment()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
-AS $ BEGIN RETURN NEW; END $;
+AS $$ BEGIN RETURN NEW; END $;
 
 CREATE OR REPLACE FUNCTION public.set_expires_at_on_insert()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
-AS $ BEGIN RETURN NEW; END $;
+AS $$ BEGIN RETURN NEW; END $;
 
 CREATE SCHEMA IF NOT EXISTS storage;
 
@@ -199,7 +199,7 @@ CREATE OR REPLACE FUNCTION storage.extension(object_name text)
 RETURNS text
 LANGUAGE sql
 IMMUTABLE
-AS $$
+AS $$$
   SELECT lower(
     split_part(
       object_name,
@@ -273,44 +273,44 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO anon, authenticated;
 CREATE OR REPLACE FUNCTION public.get_order_by_id(p_id uuid)
 RETURNS SETOF public.orders
 LANGUAGE sql SECURITY DEFINER
-AS $$ SELECT * FROM public.orders WHERE id = p_id $$;
+AS $$$ SELECT * FROM public.orders WHERE id = p_id $$;
 
 CREATE OR REPLACE FUNCTION public.get_order_safe(p_id text)
 RETURNS SETOF public.orders
 LANGUAGE sql SECURITY DEFINER
-AS $$ SELECT * FROM public.orders WHERE id::text = p_id LIMIT 1 $$;
+AS $$$ SELECT * FROM public.orders WHERE id::text = p_id LIMIT 1 $$;
 
 CREATE OR REPLACE FUNCTION public.get_order_by_target_name(p_name text)
 RETURNS SETOF public.orders
 LANGUAGE sql SECURITY DEFINER
-AS $$ SELECT * FROM public.orders WHERE target_name = p_name LIMIT 1 $$;
+AS $$$ SELECT * FROM public.orders WHERE target_name = p_name LIMIT 1 $$;
 
 CREATE OR REPLACE FUNCTION public.search_order_by_id(p_id text)
 RETURNS SETOF public.orders
 LANGUAGE sql SECURITY DEFINER
-AS $$ SELECT * FROM public.orders WHERE id::text ILIKE p_id || '%' LIMIT 1 $$;
+AS $$$ SELECT * FROM public.orders WHERE id::text ILIKE p_id || '%' LIMIT 1 $$;
 
 CREATE OR REPLACE FUNCTION public.get_order_status_info(p_id uuid)
 RETURNS jsonb
 LANGUAGE sql SECURITY DEFINER
-AS $$ SELECT to_jsonb(o) FROM public.orders o WHERE o.id = p_id $$;
+AS $$$ SELECT to_jsonb(o) FROM public.orders o WHERE o.id = p_id $$;
 
 CREATE OR REPLACE FUNCTION public.insert_order_safe(
   text, text, text, numeric, uuid, text, text
 )
 RETURNS jsonb
 LANGUAGE sql SECURITY DEFINER
-AS $$ SELECT '{}'::jsonb $$;
+AS $$$ SELECT '{}'::jsonb $$;
 
 CREATE OR REPLACE FUNCTION public.redeem_promo_code(p_code text, p_order_id uuid)
 RETURNS boolean
 LANGUAGE sql SECURITY DEFINER
-AS $$ SELECT false $$;
+AS $$$ SELECT false $$;
 
 CREATE OR REPLACE FUNCTION public.expire_old_orders()
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER
-AS $$ BEGIN
+AS $$$ BEGIN
   UPDATE public.orders SET status = 'expired'
   WHERE status = 'paid' AND expires_at < now();
 END $$;
