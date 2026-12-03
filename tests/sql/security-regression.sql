@@ -1,0 +1,212 @@
+-- Runtime security regression checks after applying migration 008.
+BEGIN;
+
+INSERT INTO public.templates (slug, name)
+VALUES ('arbol', 'Árbol Flores Doradas')
+ON CONFLICT (slug) DO NOTHING;
+
+CREATE TEMP TABLE test_orders (
+  kind text,
+  payload jsonb
+);
+GRANT SELECT, INSERT ON test_orders TO anon, authenticated;
+
+CREATE TEMP TABLE test_gift_payload (
+  kind text,
+  target_name text,
+  custom_message text
+);
+GRANT SELECT, INSERT ON test_gift_payload TO anon, authenticated;
+
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+-- Anonymous direct reads of sensitive tables must return no rows.
+DO $test_anon_reads$
+BEGIN
+  IF (SELECT count(*) FROM public.orders) <> 0 THEN
+    RAISE EXCEPTION 'anon can read orders directly';
+  END IF;
+  IF (SELECT count(*) FROM public.affiliates) <> 0 THEN
+    RAISE EXCEPTION 'anon can read affiliates directly';
+  END IF;
+  IF (SELECT count(*) FROM public.referrals) <> 0 THEN
+    RAISE EXCEPTION 'anon can read referrals directly';
+  END IF;
+  IF (SELECT count(*) FROM public.promo_codes) <> 0 THEN
+    RAISE EXCEPTION 'anon can read promo codes directly';
+  END IF;
+  IF (SELECT count(*) FROM public.free_tier_ips) <> 0 THEN
+    RAISE EXCEPTION 'anon can read visitor IP records directly';
+  END IF;
+END;
+$test_anon_reads$;
+
+-- The public function can create a demo, but it cannot choose an arbitrary price.
+INSERT INTO test_orders(kind, payload)
+SELECT 'free', public.create_order_secure(
+  'Cliente CI',
+  'Ana',
+  'Gratis ($0, Solo demo 24h)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Feliz aniversario',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para Ana","message":"Feliz aniversario"}'::jsonb,
+  NULL
+);
+
+-- A standard paid plan remains pending until admin approval.
+INSERT INTO test_orders(kind, payload)
+SELECT 'pending', public.create_order_secure(
+  'Cliente CI',
+  'Luis',
+  'Básico ($1.50, 2 semanas)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Te quiero',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para Luis","message":"Te quiero"}'::jsonb,
+  NULL
+);
+
+-- A valid promotion activates the paid plan atomically.
+DO $test_coupon_validation$
+DECLARE
+  result jsonb;
+BEGIN
+  result := public.validate_promo_code(
+    'PROMO1234',
+    'arbol',
+    'Básico ($1.50, 2 semanas)'
+  );
+  IF result ->> 'valid' <> 'true' THEN
+    RAISE EXCEPTION 'valid promo was rejected: %', result;
+  END IF;
+END;
+$test_coupon_validation$;
+
+INSERT INTO test_orders(kind, payload)
+SELECT 'promo', public.create_order_secure(
+  'Cliente CI',
+  'Sofia',
+  'Básico ($1.50, 2 semanas) (Pre-Pagado)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Un regalo especial',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para Sofia","message":"Un regalo especial"}'::jsonb,
+  'PROMO1234'
+);
+
+-- Tracking token and gift token are both created, but they are not interchangeable.
+DO $test_token_separation$
+DECLARE
+  free_tracking text;
+  free_gift text;
+  pending_gift text;
+BEGIN
+  SELECT payload ->> 'tracking_token', payload ->> 'gift_token'
+    INTO free_tracking, free_gift
+  FROM test_orders
+  WHERE kind = 'free';
+
+  IF free_tracking IS NULL OR free_gift IS NULL OR free_tracking = free_gift THEN
+    RAISE EXCEPTION 'tracking and gift tokens must be distinct';
+  END IF;
+
+  IF (SELECT count(*) FROM public.search_order_by_id(free_tracking)) <> 1 THEN
+    RAISE EXCEPTION 'private tracking token failed to find its order';
+  END IF;
+
+  IF (SELECT count(*) FROM public.search_order_by_id(free_gift)) <> 0 THEN
+    RAISE EXCEPTION 'gift token incorrectly works as tracking token';
+  END IF;
+
+  SELECT payload ->> 'gift_token'
+    INTO pending_gift
+  FROM test_orders
+  WHERE kind = 'pending';
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(pending_gift)) <> 0 THEN
+    RAISE EXCEPTION 'pending order gift must not be shareable';
+  END IF;
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(free_gift)) <> 1 THEN
+    RAISE EXCEPTION 'paid demo gift token should return one gift';
+  END IF;
+END;
+$test_token_separation$;
+
+-- Public promo validation cannot expose a listing or the order linked to a code.
+DO $test_coupon_consumption$
+BEGIN
+  IF (SELECT is_used FROM public.promo_codes WHERE code = 'PROMO1234') IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'promo was not consumed atomically';
+  END IF;
+  IF (SELECT payload ->> 'status' FROM test_orders WHERE kind = 'promo') <> 'paid' THEN
+    RAISE EXCEPTION 'promo order was not activated';
+  END IF;
+  IF (SELECT payload ->> 'status' FROM test_orders WHERE kind = 'pending') <> 'pending' THEN
+    RAISE EXCEPTION 'normal paid order must remain pending';
+  END IF;
+END;
+$test_coupon_consumption$;
+
+-- The tracking RPC returns a gift token only for paid orders.
+DO $test_tracking_projection$
+BEGIN
+  IF (SELECT gift_token IS NULL FROM public.search_order_by_id(
+      (SELECT payload ->> 'tracking_token' FROM test_orders WHERE kind = 'pending')
+    )) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'pending order must not expose its public gift token';
+  END IF;
+END;
+$test_tracking_projection$;
+
+RESET ROLE;
+
+-- Authenticated users without the admin claim must still see no orders.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{}}', true);
+DO $test_non_admin$
+BEGIN
+  IF public.is_app_admin() THEN
+    RAISE EXCEPTION 'non-admin authenticated user was treated as admin';
+  END IF;
+  IF (SELECT count(*) FROM public.orders) <> 0 THEN
+    RAISE EXCEPTION 'non-admin authenticated user can read orders';
+  END IF;
+END;
+$test_non_admin$;
+
+-- A trusted app_metadata role grants administration access.
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{"role":"admin"}}', true);
+DO $test_admin$
+BEGIN
+  IF NOT public.is_app_admin() THEN
+    RAISE EXCEPTION 'admin claim was not recognized';
+  END IF;
+  IF (SELECT count(*) FROM public.orders) <> 3 THEN
+    RAISE EXCEPTION 'admin cannot read all orders';
+  END IF;
+END;
+$test_admin$;
+
+RESET ROLE;
+ROLLBACK;
