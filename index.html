@@ -484,6 +484,22 @@
                         </select>
                     </div>
 
+                    <div class="form-group" id="grpRecipientName" style="display:none;">
+                        <label for="inpRecipientName">¿Cómo se llama la persona que recibirá el regalo?</label>
+                        <input
+                            type="text"
+                            id="inpRecipientName"
+                            class="form-input"
+                            maxlength="80"
+                            autocomplete="off"
+                            placeholder="Ej.: Alex"
+                            aria-describedby="recipientNameHelp"
+                        >
+                        <small id="recipientNameHelp" style="display:block;margin-top:7px;color:var(--color-dim);font-size:.78rem;">
+                            Usaremos su nombre para presentar el regalo y crear el enlace para compartir.
+                        </small>
+                    </div>
+
                     <div class="form-group" id="grpDate" style="display:none; margin-bottom: 15px;">
                         <label><i class="fa-regular fa-calendar-days"></i> Fecha de Inicio Exacta (Para el cronómetro)</label>
                         <input type="text" id="inpDate" placeholder="Ej: 14 de Febrero 2021" class="form-input">
@@ -612,10 +628,10 @@
                         </div>
                     </div>
                     
-                    <div id="msgGratisRestriccion" style="display:none; text-align:center; padding:20px; background:rgba(255,0,50,0.1); border-radius:10px; border:1px solid rgba(255,0,50,0.3); color:#ff5e7e; margin-top:15px;">
-                        <i class="fa-solid fa-lock" style="font-size:1.5rem; margin-bottom:10px;"></i>
-                        <p><strong>Edición de Textos Bloqueada</strong></p>
-                        <p style="font-size:0.85rem;">Has elegido el Plan Gratuito (Demo). Los textos se entregarán tal cual como viste en la Plantilla Original sin modificaciones.</p>
+                    <div id="msgGratisRestriccion" style="display:none; text-align:center; padding:18px; background:rgba(16,185,129,0.10); border-radius:12px; border:1px solid rgba(16,185,129,0.35); color:#b9f6d2; margin-top:15px;">
+                        <i class="fa-solid fa-gift" style="font-size:1.5rem; margin-bottom:8px;"></i>
+                        <p><strong>¡Tu regalo gratuito también se puede personalizar!</strong></p>
+                        <p style="font-size:0.85rem;">Edita los textos de la experiencia. El regalo gratis dura 24 horas y no incluye fotos flotantes ni música personalizada.</p>
                     </div>
                 </div>
 
@@ -889,6 +905,20 @@
 
             <p style="font-size: 0.85rem; margin-bottom: 25px;">Guarda este código privado: lo necesitarás para consultar tu pedido y recuperar tu regalo. No lo compartas.</p>
             
+            <section id="freeGiftSharePanel" aria-labelledby="freeGiftShareTitle" hidden style="display:none;text-align:left;margin:0 0 22px;padding:18px;border:1px solid rgba(16,185,129,.45);border-radius:16px;background:rgba(16,185,129,.08);">
+                <h4 id="freeGiftShareTitle" style="margin:0 0 7px;color:#a7f3d0;text-align:center;">¡Tu regalo está listo para compartir!</h4>
+                <p style="margin:0 0 12px;color:var(--color-dim);font-size:.84rem;text-align:center;">Envía este enlace a tu persona especial. El código privado de seguimiento no se comparte.</p>
+                <label for="freeGiftShareUrl" style="display:block;margin-bottom:6px;font-size:.82rem;">Enlace de tu regalo</label>
+                <input id="freeGiftShareUrl" class="form-input" type="url" readonly aria-label="Enlace público para compartir el regalo" style="width:100%;margin-bottom:10px;">
+                <div id="freeGiftQr" aria-label="Código QR del regalo para compartir" style="display:grid;place-items:center;padding:14px;background:#fff;border-radius:12px;min-height:168px;margin-bottom:10px;"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+                    <button type="button" id="btnCopyFreeGift" class="btn-secondary" style="justify-content:center;"><i class="fa-solid fa-copy"></i> Copiar enlace</button>
+                    <button type="button" id="btnDownloadFreeGiftQr" class="btn-secondary" style="justify-content:center;"><i class="fa-solid fa-download"></i> Descargar QR</button>
+                </div>
+                <button type="button" id="btnWhatsAppFreeGift" class="btn-whatsapp" style="width:100%;justify-content:center;margin-top:9px;"><i class="fa-brands fa-whatsapp"></i> Compartir por WhatsApp</button>
+                <p id="freeGiftShareStatus" role="status" aria-live="polite" style="min-height:1.2em;margin:8px 0 0;text-align:center;color:#a7f3d0;font-size:.78rem;"></p>
+            </section>
+
             <!-- SPACING WRAPPER PARA EL BOTÓN O BOTONES -->
             <div id="successButtonsContainer" style="display:flex; flex-direction:column; gap:15px; padding-top: 10px;">
                 <button class="btn-whatsapp" id="btnGoToWA" style="width: 100%; justify-content: center; font-size: 1rem; padding: 15px;">
