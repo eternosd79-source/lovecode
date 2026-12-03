@@ -1015,7 +1015,7 @@
                 const { error } = await client.from('promo_codes').insert(rows);
                 if (statusEl) {
                     if (error) {
-                        statusEl.innerHTML = `<span style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo guardar en BD: ${error.message}. Asegúrate de haber actualizado Supabase con las columnas template_id y plan_name.</span>`;
+                        statusEl.innerHTML = `<span style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo guardar en BD: ${escapeAdminHtml(error.message)}. Asegúrate de haber actualizado Supabase con las columnas template_id y plan_name.</span>`;
                     } else {
                         statusEl.innerHTML = '<span style="color:#34d399;"><i class="fa-solid fa-circle-check"></i> Guardados y activos en la plataforma.</span>';
                     }
