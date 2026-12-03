@@ -25,7 +25,7 @@ Para una instalación nueva, ejecuta el archivo completo `supabase_schema.sql`, 
 
 ## 2. Crear el restaurante
 
-En Supabase SQL Editor, conectado como propietario del proyecto, crea el registro:
+La forma recomendada es entrar al panel global de administrador y abrir **Gestionar restaurantes** (`/restaurant-admin.html`). Desde esa pantalla puedes crear el local y asignar color/contacto. También puedes usar SQL Editor, conectado como propietario del proyecto:
 
 ```sql
 INSERT INTO public.restaurants (
@@ -51,7 +51,7 @@ Guarda el UUID devuelto; lo utilizarás al asociar el gerente y crear los QR. El
 
 ## 3. Crear un QR por mesa o campaña
 
-Utiliza el UUID del restaurante:
+En `restaurant-admin.html`, selecciona el restaurante, introduce la mesa o campaña y pulsa **Crear código QR**. El panel muestra el enlace, permite copiarlo y descargar el PNG. Alternativamente, utiliza el UUID del restaurante en SQL:
 
 ```sql
 INSERT INTO public.restaurant_qr_codes (
