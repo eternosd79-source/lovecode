@@ -204,38 +204,32 @@ function renderOrderStatus(order) {
     const safePlanName = escapeHtml(order.plan_name || '');
     const safeTargetName = escapeHtml(order.target_name || 'N/A');
 
-    let fullLink = order.final_link || "";
-    // Reconstruir el link en caso de que no se haya guardado
-    if (!fullLink && order.template_name && typeof catalogData !== 'undefined') {
+    let fullLink = '';
+    const giftToken = String(order.gift_token || '').trim().toLowerCase();
+
+    // Always build a share URL with the separate gift capability. Never put
+    // the private tracking token or the order UUID into the public gift URL.
+    if (giftToken && typeof catalogData !== 'undefined') {
         const tpl = catalogData.find(c => c.name === order.template_name);
         if (tpl && tpl.path) {
-            let p = tpl.path.replace('./', '');
-            if (window.SITE_BASE_URL) {
-                fullLink = window.SITE_BASE_URL + p;
-            } else {
-                fullLink = window.location.origin + window.location.pathname.replace('index.html','') + p;
-            }
+            const relativePath = tpl.path.replace(/^\.\//, '');
+            const baseUrl = window.SITE_BASE_URL ||
+                window.location.origin + window.location.pathname.replace('index.html', '');
+            const giftBase = new URL(relativePath, baseUrl).href;
+            const giftUrl = new URL(giftBase);
+            giftUrl.searchParams.set('giftToken', giftToken);
+            const friendlyName = String(order.target_name || '')
+                .trim()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, '-')
+                .replace(/[^a-z0-9-]/g, '');
+            if (friendlyName) giftUrl.searchParams.set('para', friendlyName);
+            fullLink = giftUrl.href;
         }
     }
-
-    if (fullLink) {
-        const separator = fullLink.includes('?') ? '&' : '?';
-        // Usar URL amigable: ?para=nombre (sin el UUID largo)
-        const rawName = (order.target_name || '').trim();
-        // Normalizar: minusculas, sin acentos, sin espacios
-        const friendlyName = rawName
-            .toLowerCase()
-            .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quitar acentos
-            .replace(/\s+/g, '-')                             // espacios -> guion
-            .replace(/[^a-z0-9-]/g, '');                      // solo alfanumérico
-        if (friendlyName) {
-            fullLink += `${separator}para=${encodeURIComponent(friendlyName)}`;
-        } else {
-            // Fallback al orderId si no hay nombre
-            fullLink += `${separator}orderId=${order.id}`;
-        }
-    }
-    const safeFullLink = sanitizeUrl(fullLink) || '#';
+    const safeFullLink = sanitizeUrl(fullLink) || '';
 
     const waComprobante = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(
         `Hola CorazónCódigo! Te envío el comprobante de pago de mi pedido #${displayId}. ¡Gracias!`
@@ -301,20 +295,22 @@ function renderOrderStatus(order) {
                     <i class="fa-solid fa-file-zipper"></i> Descargar Código Fuente (.zip)
                 </a>`
                 : '<p class="status-msg">El archivo todavía no está disponible. Contacta a soporte.</p>';
-        } else {
+        } else if (safeFullLink) {
             ultraBlock = `
                 <div class="final-link-box" style="margin-bottom: 14px; border-color:var(--accent-cyan);">
                     <input type="text" readonly value="${escapeHtml(safeFullLink)}" id="finalLink" style="font-size:0.8rem;">
-                    <button onclick="copyLink()" title="Copiar"><i class="fa-solid fa-copy"></i></button>
+                    <button type="button" id="btnCopyGiftLink" title="Copiar"><i class="fa-solid fa-copy"></i></button>
                 </div>
                 <div class="card-actions" style="display:flex; gap:10px; margin-bottom: 12px;">
                     <a class="btn-primary" href="${escapeHtml(safeFullLink)}" target="_blank" rel="noopener noreferrer" style="flex:1; justify-content:center;">
-                        <i class="fa-solid fa-eye"></i> Abrir Link
+                        <i class="fa-solid fa-eye"></i> Abrir Regalo
                     </a>
                     <button type="button" class="btn-secondary" data-qr-url="${escapeHtml(safeFullLink)}" style="width:50px; padding:0; justify-content:center; flex-shrink:0;" title="Ver Código QR">
                         <i class="fa-solid fa-qrcode"></i>
                     </button>
                 </div>`;
+        } else {
+            ultraBlock = '<p class="status-msg">No pudimos generar el enlace compartible. Contacta a soporte para revisar tu pedido.</p>';
         }
 
         statusHTML = `
@@ -336,6 +332,21 @@ function renderOrderStatus(order) {
     orderStatusResult.innerHTML = statusHTML;
     const qrButton = orderStatusResult.querySelector('[data-qr-url]');
     if (qrButton) qrButton.addEventListener('click', () => openQRModal(qrButton.dataset.qrUrl));
+
+    const copyGiftButton = orderStatusResult.querySelector('#btnCopyGiftLink');
+    if (copyGiftButton) copyGiftButton.addEventListener('click', async () => {
+        const linkInput = orderStatusResult.querySelector('#finalLink');
+        if (!linkInput) return;
+        try {
+            await navigator.clipboard.writeText(linkInput.value);
+            if (typeof showToast === 'function') showToast('Enlace copiado', 'Comparte este enlace con la persona especial.');
+            else alert('Enlace del regalo copiado.');
+        } catch {
+            linkInput.focus();
+            linkInput.select();
+            document.execCommand('copy');
+        }
+    });
 
     // Pintar canvas thumbnail
     if (isPaid && order.template_id) {
