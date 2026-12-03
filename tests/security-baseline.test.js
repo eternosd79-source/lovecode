@@ -89,6 +89,12 @@ test("sensitive tables are admin-only", () => {
   assert.ok(migration.includes("ON public.audit_log FOR SELECT TO authenticated"));
 });
 
+test("order audit trigger is defined with valid SQL function delimiters", () => {
+  assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.log_order_changes()"));
+  assert.ok(migration.includes("AS $"));
+  assert.ok(migration.includes("CREATE TRIGGER orders_audit_trigger"));
+});
+
 test("database migration seeds the complete public template catalog", () => {
   const catalogSource = read("js/catalog.js");
   const catalogEntries = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)"/g)];
