@@ -213,6 +213,33 @@ $test_tracking_projection$;
 
 RESET ROLE;
 
+-- Legacy counters, views and trigger helpers are not public RPCs.
+DO $test_legacy_privileges$
+BEGIN
+  IF has_function_privilege('anon', 'public.get_total_paid_orders()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute get_total_paid_orders';
+  END IF;
+  IF has_function_privilege('anon', 'public.get_paid_orders_count()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute get_paid_orders_count';
+  END IF;
+  IF has_function_privilege('anon', 'public.expire_old_orders()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute expire_old_orders';
+  END IF;
+  IF has_function_privilege('anon', 'public.log_order_changes()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute log_order_changes';
+  END IF;
+  IF has_function_privilege('anon', 'public.set_expires_at_on_paid()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.set_expires_at_on_payment()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.set_expires_at_on_insert()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon can execute trigger-only functions';
+  END IF;
+  IF has_table_privilege('anon', 'public.affiliate_summary', 'SELECT')
+     OR has_table_privilege('anon', 'public.orders_with_time_left', 'SELECT') THEN
+    RAISE EXCEPTION 'anon can select from a legacy sensitive view';
+  END IF;
+END;
+$test_legacy_privileges$;
+
 -- The SECURITY DEFINER trigger records all three orders even though anon cannot read audit_log.
 DO $test_audit_trigger$
 BEGIN
