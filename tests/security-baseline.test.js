@@ -91,7 +91,7 @@ test("sensitive tables are admin-only", () => {
 
 test("order audit trigger is defined with valid SQL function delimiters", () => {
   assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.log_order_changes()"));
-  assert.ok(migration.includes("AS $"));
+  assert.ok(migration.includes("AS $$\nBEGIN"));
   assert.ok(migration.includes("CREATE TRIGGER orders_audit_trigger"));
 });
 
