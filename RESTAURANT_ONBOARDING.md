@@ -142,7 +142,7 @@ Antes de imprimir o distribuir QR, acuerda por escrito:
 
 - El dashboard es de solo lectura; la activación de pagos y la entrega de ZIP Ultra siguen en el panel administrativo global.
 - No hay todavía facturación, contratos, liquidación automática de comisiones ni multi-local por una misma cuenta.
-- El bucket de fotografías sigue siendo público temporalmente por compatibilidad. No solicites fotos sensibles durante el piloto hasta migrar a almacenamiento privado y URLs firmadas.
+- Las fotos nuevas se guardan en `gift_photos_private` y se entregan con URLs firmadas por `get-gift-content`. `user_uploads` permanece público solo para regalos históricos; queda pendiente definir retención/limpieza.
 - El módulo de afiliados está pausado mientras se construye su backend autorizado.
 - La función de correo no se reactiva desde el navegador.
 - El QR no confirma un pago ni acredita que una venta fue cobrada; solo registra la atribución del pedido.
