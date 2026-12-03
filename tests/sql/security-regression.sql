@@ -534,5 +534,44 @@ BEGIN
 END;
 $test_delete_audit$;
 
+-- An administrator pauses the restaurant; the same printed QR must stop working.
+UPDATE public.restaurants
+SET status = 'paused'
+WHERE id = '11111111-1111-4111-8111-111111111111';
+
+DO $test_paused_restaurant$
+BEGIN
+  IF (SELECT count(*) FROM public.get_restaurant_context(
+    '22222222-2222-4222-8222-222222222222'
+  )) <> 0 THEN
+    RAISE EXCEPTION 'paused restaurant QR still resolves public context';
+  END IF;
+
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Cliente QR Pausado',
+      'Ana',
+      'Básico ($1.50, 2 semanas)',
+      'arbol',
+      'Árbol Flores Doradas',
+      (SELECT id FROM public.templates WHERE slug = 'arbol'),
+      NULL,
+      'Pedido con QR pausado',
+      ARRAY[]::text[],
+      NULL,
+      0,
+      30,
+      '{"title":"Para Ana","message":"Pedido pausado","restaurant_qr_token":"22222222-2222-4222-8222-222222222222"}'::jsonb,
+      NULL
+    );
+    RAISE EXCEPTION 'paused restaurant QR unexpectedly created an order';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'Este código QR de restaurante no está activo' THEN
+      RAISE;
+    END IF;
+  END;
+END;
+$test_paused_restaurant$;
+
 RESET ROLE;
 ROLLBACK;
