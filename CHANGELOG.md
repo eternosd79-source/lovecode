@@ -1,3 +1,14 @@
+## [5.0.0-qr-campaign-entry]
+
+- Añadida `regalo-gratis.html`, landing B2C que presenta las experiencias gratuitas y conserva los parámetros UTM al continuar al catálogo.
+- Añadido `cartel-qr-restaurante.html`, cartel imprimible A5 con QR de campaña y descarga del código PNG.
+- El catálogo acepta `?categoria=gratis` para abrir el filtro gratuito; el inicializador también lee correctamente los botones `data-cat`.
+- Retirada de la portada la propuesta B2B que presentaba a restaurantes como clientes de software; el restaurante queda definido como punto de publicidad y captación.
+- Añadidas comprobaciones smoke para la landing, el cartel, los parámetros UTM y el filtro por URL.
+- GitHub Actions amplía el disparador `push` a ramas `marketing/**`. Evidencia de CI pendiente de la ejecución del commit de esta etapa.
+
+---
+
 ## [4.9.0-admin-output-and-plan-smoke-hardening]
 
 - El panel administrativo escapa el mensaje de error remoto del generador de cupones antes de insertarlo en HTML.
