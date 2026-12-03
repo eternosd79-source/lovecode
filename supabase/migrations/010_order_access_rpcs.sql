@@ -165,10 +165,29 @@ BEGIN
     RAISE EXCEPTION 'El hosting extendido solo está disponible para el plan Ultra';
   END IF;
 
-  IF p_zip_url IS NOT NULL THEN
-    IF length(p_zip_url) > 2048 OR p_zip_url !~* '^https://' THEN
-      RAISE EXCEPTION 'El enlace ZIP debe ser una URL HTTPS válida';
+  IF v_order.price = 4.50 THEN
+    IF (p_hosting_nine_months IS TRUE
+        AND coalesce(v_order.dynamic_texts ->> 'ultra_benefit', 'zip') <> 'hosting')
+       OR (p_hosting_nine_months IS FALSE
+        AND coalesce(v_order.dynamic_texts ->> 'ultra_benefit', 'zip') <> 'zip') THEN
+      RAISE EXCEPTION 'La opción Ultra seleccionada no coincide con el tipo de activación';
     END IF;
+
+    IF p_hosting_nine_months IS FALSE
+       AND nullif(trim(coalesce(p_zip_url, '')), '') IS NULL THEN
+      RAISE EXCEPTION 'Se requiere un enlace ZIP HTTPS para activar el beneficio de código fuente';
+    END IF;
+
+    IF p_hosting_nine_months IS TRUE AND p_zip_url IS NOT NULL THEN
+      RAISE EXCEPTION 'El plan con hosting extendido no necesita un enlace ZIP';
+    END IF;
+  ELSIF p_zip_url IS NOT NULL THEN
+    RAISE EXCEPTION 'El enlace ZIP solo se configura para el plan Ultra';
+  END IF;
+
+  IF p_zip_url IS NOT NULL
+     AND (length(p_zip_url) > 2048 OR p_zip_url !~* '^https://') THEN
+    RAISE EXCEPTION 'El enlace ZIP debe ser una URL HTTPS válida';
   END IF;
 
   CASE v_order.price
