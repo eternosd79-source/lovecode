@@ -237,6 +237,25 @@ SELECT 'restaurant', public.create_order_secure(
   NULL
 );
 
+-- A second QR creates a real order in the other restaurant tenant.
+INSERT INTO test_orders(kind, payload)
+SELECT 'other_restaurant', public.create_order_secure(
+  'Cliente QR B',
+  'Pedro',
+  'Básico ($1.50, 2 semanas)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Celebración en Bistró del Parque',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para Pedro","message":"Celebración en Bistró del Parque","restaurant_qr_token":"55555555-5555-4555-8555-555555555555"}'::jsonb,
+  NULL
+);
+
 INSERT INTO test_orders(kind, payload)
 SELECT 'promo', public.create_order_secure(
   'Cliente CI',
@@ -337,7 +356,7 @@ $test_legacy_privileges$;
 -- The SECURITY DEFINER trigger records all three orders even though anon cannot read audit_log.
 DO $test_audit_trigger$
 BEGIN
-  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') < 4 THEN
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') < 5 THEN
     RAISE EXCEPTION 'order audit trigger did not record all created orders';
   END IF;
 END;
@@ -452,10 +471,10 @@ BEGIN
   IF NOT public.is_app_admin() THEN
     RAISE EXCEPTION 'admin claim was not recognized';
   END IF;
-  IF (SELECT count(*) FROM public.orders) <> 4 THEN
+  IF (SELECT count(*) FROM public.orders) <> 5 THEN
     RAISE EXCEPTION 'admin cannot read all orders';
   END IF;
-  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 4 THEN
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 5 THEN
     RAISE EXCEPTION 'order insert audit entries missing or not visible to admin';
   END IF;
 END;
