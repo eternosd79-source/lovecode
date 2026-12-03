@@ -91,3 +91,10 @@ En staging, además, completa:
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI no equivale a pruebas E2E ni a pentesting.
 - La preparación comercial para restaurantes (QR por local, multi-tenant, atribución, métricas y comisiones) aún no está implementada.
+
+
+## 8. Piloto de restaurantes (migración 009)
+
+Después de validar la migración 008 en staging, ejecuta `supabase/migrations/009_restaurant_partners.sql` y sigue los pasos de `RESTAURANT_ONBOARDING.md` para crear un local, generar un QR por mesa y asignar un gerente. Comprueba con dos usuarios de prueba que cada gerente consulta solo su propio restaurante, sus QR y sus pedidos. El dashboard de gerente no aprueba pagos ni altera pedidos.
+
+No actives ningún piloto en producción hasta completar esa prueba y acordar con el comercio datos, comisiones, soporte y tratamiento de fotos/música.
