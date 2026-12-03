@@ -205,6 +205,13 @@ test("server template seed matches the public catalog exactly", () => {
   assert.deepEqual(seededSlugs, catalogIds, "server template slugs must follow the same order and values as the storefront catalog");
 });
 
+test("obsolete Hub membership is not offered or routed as a checkout plan", () => {
+  assert.doesNotMatch(indexHtml, /Membresía Hub|\$2\.50/);
+  assert.doesNotMatch(checkout, /Membresía Hub|\$2\.50|\bhub\b/i);
+  assert.doesNotMatch(admin, /\$2\.50|\bhub\b/i);
+  assert.match(checkout, /selectedTier === 'unknown'/);
+});
+
 test("all customer order entry points use secure server creation", () => {
   assert.match(checkout, /\.rpc\(['"]create_order_secure['"]/);
   assert.match(botFlow, /\.rpc\(['"]create_order_secure['"]/);
