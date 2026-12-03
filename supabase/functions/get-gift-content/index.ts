@@ -37,6 +37,68 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PRIVATE_ASSET_PATTERN =
   /^storage:\/\/gift_photos_private\/(gift_photo_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp|gif))$/i;
+const MAX_REQUEST_BYTES = 2048;
+
+class RequestTooLargeError extends Error {
+  constructor() {
+    super("Request too large");
+    this.name = "RequestTooLargeError";
+  }
+}
+
+async function parseJsonObject(req: Request): Promise<Record<string, unknown>> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0) {
+      throw new Error("Invalid content length");
+    }
+    if (parsedLength > MAX_REQUEST_BYTES) {
+      throw new RequestTooLargeError();
+    }
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) {
+    throw new Error("Missing request body");
+  }
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        throw new RequestTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("Invalid JSON body");
+  }
+
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("JSON body must be an object");
+  }
+  return parsed as Record<string, unknown>;
+}
 
 serve(async (req) => {
   const origin = req.headers.get("origin") || "";
@@ -53,15 +115,13 @@ serve(async (req) => {
     return json({ error: "Method not allowed" }, 405, origin);
   }
 
-  const contentLength = Number(req.headers.get("content-length") || "0");
-  if (contentLength > 2048) {
-    return json({ error: "Request too large" }, 413, origin);
-  }
-
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
-  } catch {
+    body = await parseJsonObject(req);
+  } catch (error) {
+    if (error instanceof RequestTooLargeError) {
+      return json({ error: "Request too large" }, 413, origin);
+    }
     return json({ error: "Invalid JSON body" }, 400, origin);
   }
 
