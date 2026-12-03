@@ -1301,9 +1301,6 @@ CREATE POLICY restaurant_qr_admin_manage
   WITH CHECK (public.is_app_admin());
 
 DROP POLICY IF EXISTS restaurant_qr_manager_read ON public.restaurant_qr_codes;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurants, public.restaurant_qr_codes TO authenticated;
-GRANT SELECT ON public.orders TO authenticated;
-
 CREATE POLICY restaurant_qr_manager_read
   ON public.restaurant_qr_codes FOR SELECT TO authenticated
   USING (public.is_restaurant_manager(restaurant_id));
@@ -1405,8 +1402,6 @@ CREATE TRIGGER orders_attach_restaurant_qr
 -- The attribution function is trigger-only; it must not be exposed as an RPC.
 REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, anon, authenticated;
 
-REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC;
-
 -- ADMIN SETUP (run as project owner after creating the restaurant manager user):
 -- 1. Create the restaurant:
 -- INSERT INTO public.restaurants (slug, business_name, status)
@@ -1432,3 +1427,4 @@ REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC;
 -- The manager signs out and signs in again to refresh their JWT.
 
 COMMIT;
+
