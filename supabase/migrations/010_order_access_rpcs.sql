@@ -70,7 +70,10 @@ BEGIN
     o.status,
     o.template_name,
     o.template_id,
-    o.dynamic_texts,
+    CASE WHEN o.dynamic_texts ? 'ultra_benefit'
+      THEN jsonb_build_object('ultra_benefit', o.dynamic_texts -> 'ultra_benefit')
+      ELSE '{}'::jsonb
+    END,
     o.expires_at,
     o.tracking_token,
     o.restaurant_id,
@@ -93,7 +96,6 @@ CREATE OR REPLACE FUNCTION public.get_restaurant_orders(p_restaurant_id uuid)
 RETURNS TABLE (
   id uuid,
   created_at timestamptz,
-  customer_name text,
   plan_name text,
   price numeric,
   status text,
@@ -113,7 +115,6 @@ BEGIN
   SELECT
     o.id,
     o.created_at,
-    o.customer_name,
     o.plan_name,
     o.price,
     o.status,
