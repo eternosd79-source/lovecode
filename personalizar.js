@@ -46,8 +46,26 @@
 
         // Cargar datos
         const data = await Core.loadData();
-        window.ccData = data; 
+        window.ccData = data;
         window.loveCodeData = data; // Doble compatibilidad
+
+        if (data?.giftUnavailable) {
+            Core.hideLoader();
+            const notice = document.createElement('main');
+            notice.setAttribute('role', 'alert');
+            notice.style.cssText = 'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;background:#09060c;color:#fff;text-align:center;font-family:Inter,sans-serif;';
+            const message = document.createElement('div');
+            message.style.cssText = 'max-width:480px;padding:32px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.05);';
+            const heading = document.createElement('h1');
+            heading.textContent = 'Este regalo no está disponible';
+            const detail = document.createElement('p');
+            detail.textContent = 'El enlace puede estar incompleto o el pedido todavía no ha sido activado. Pide a quien te lo compartió que revise el enlace.';
+            detail.style.cssText = 'line-height:1.6;color:rgba(255,255,255,.75);';
+            message.append(heading, detail);
+            notice.appendChild(message);
+            document.body.appendChild(notice);
+            return;
+        }
 
         // --- Mapeo de Datos a UI ---
         _applyTexts(data);
