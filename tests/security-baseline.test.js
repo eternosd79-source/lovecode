@@ -408,6 +408,16 @@ test("Ultra approval requires the benefit selected by the customer and a ZIP lin
   assert.ok(approval.includes("p_zip_url !~* '^https://'"));
 });
 
+test("admin can fulfill prepaid Ultra ZIP orders without exposing download URLs", () => {
+  assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_set_order_zip/);
+  assert.match(orderAccessMigration, /zip_ready boolean/);
+  assert.match(restaurantAdminHtml, /noindex, nofollow/);
+  assert.match(admin, /attachOrderZip/);
+  assert.ok(sqlFixture.includes("PROMOULTRA1"));
+  assert.ok(sqlFixture.includes("plan_name = 'ultra'"));
+});
+
+
 test("order access is role-checked and returns minimized projections", () => {
   assert.match(orderAccessMigration, /REVOKE ALL ON TABLE public\.orders FROM PUBLIC, anon, authenticated/);
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_list_orders/);
