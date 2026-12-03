@@ -93,6 +93,22 @@ test("sensitive tables are admin-only", () => {
   assert.ok(migration.includes("ON public.audit_log FOR SELECT TO authenticated"));
 });
 
+test("legacy privileged routines are explicitly revoked", () => {
+  for (const fn of [
+    "get_total_paid_orders()",
+    "get_paid_orders_count()",
+    "expire_old_orders()",
+    "log_order_changes()",
+    "set_expires_at_on_paid()",
+    "set_expires_at_on_payment()",
+    "set_expires_at_on_insert()"
+  ]) {
+    assert.ok(migration.includes("REVOKE ALL ON FUNCTION public." + fn + " FROM PUBLIC, anon, authenticated"), fn);
+  }
+  assert.ok(migration.includes("REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated"));
+  assert.ok(migration.includes("REVOKE ALL ON TABLE public.orders_with_time_left FROM PUBLIC, anon, authenticated"));
+});
+
 test("order audit trigger is defined with valid SQL function delimiters", () => {
   assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.log_order_changes()"));
   assert.ok(migration.includes("AS $$\nBEGIN"));
