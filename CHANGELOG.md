@@ -1,3 +1,21 @@
+## [4.3.0-expiry-and-catalog-consistency] — 3 de diciembre de 2026
+
+### Consistencia del producto y expiración
+- Endurecidas las rutinas de expiración heredadas de las migraciones 002 y del esquema histórico: `search_path` fijo, ejecución de trigger como invoker y cron como función privilegiada solo para el propietario.
+- Los triggers antiguos ya no sobrescriben fechas `expires_at` elegidas por las RPCs seguras; se añadió una regresión que prueba la duración de hosting Ultra de nueve meses.
+- Retiradas las RPC antiguas de consulta completa de pedidos y contadores duplicados.
+- Eliminada la Membresía Hub de $2.50 del selector, redirección a WhatsApp y panel de duraciones; el frontend ofrece únicamente los planes que el servidor permite.
+- El checkout rechaza etiquetas de plan desconocidas antes de avanzar; el backend mantiene la lista blanca como autoridad final.
+
+### Evidencia CI
+- 62 archivos JavaScript pasan `node --check`.
+- 10 scripts inline pasan sintaxis en 47 HTML.
+- 41 de 41 pruebas Node pasan.
+- Migraciones 008, 009 y 010 y regresiones de seguridad pasan en PostgreSQL 16 efímero.
+
+> Esto sigue siendo una rama de preparación. No se ha ejecutado la migración en Supabase real ni desplegado a producción.
+
+---
 ## [4.2.0-order-data-minimization]
 
 ### Privacidad de pedidos y paneles
