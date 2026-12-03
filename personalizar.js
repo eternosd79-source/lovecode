@@ -163,7 +163,7 @@
             Array.from(classMatches).forEach(el => {
                 el.textContent = params[key];
             });
-        });;
+        });
     }
 
     function _applyMultimedia(data) {
