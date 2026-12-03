@@ -19,7 +19,7 @@
 - **Seguridad 88%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
 - **Backend 76%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; las RPCs de gerentes devuelven solo referencias/estados/mesa/campaña, sin importes ni datos personales. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
 - **Frontend 79%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes con recuentos operativos (no cifra ingresos); faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
-- **Pruebas 95%:** sintaxis de 62 archivos JS, 10 scripts inline en 47 HTML, 46 pruebas Node y regresiones PostgreSQL 008–010 de RLS, pedidos, QR, auditoría, proyección mínima y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
+- **Pruebas 95%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 47 pruebas Node y regresiones PostgreSQL 008–010 de RLS, pedidos, QR, auditoría, proyección mínima y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
 - **Rendimiento 55%:** Service Worker v4.1 con caché sincronizada, CSS versionado, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 66%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
@@ -81,8 +81,8 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 4 — Pruebas
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
 - [x] Verificación automática de sintaxis JavaScript añadida.
-- [x] GitHub Actions ejecuta `npm test` y las regresiones PostgreSQL de migraciones 008/009/010.
-- [x] CI verde en GitHub: 62 archivos JavaScript, 10 scripts inline en 47 páginas HTML, 46 pruebas Node y migraciones 008/009/010 con 26 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
+- [x] GitHub Actions ejecuta sintaxis JS, scripts inline, validación de recursos PWA, regresiones Node y PostgreSQL de migraciones 008/009/010.
+- [x] CI verde en GitHub: 62 archivos JavaScript, 10 scripts inline en 47 páginas HTML, 47 pruebas Node y migraciones 008/009/010 con 26 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
 - [ ] Pentest controlado y revisión de hallazgos.
@@ -132,8 +132,7 @@ Requiere Node.js 20 o superior:
 npm test
 ```
 
-El control automático verifica sintaxis JavaScript y un conjunto de invariantes de
-seguridad. No sustituye pruebas de integración, revisión manual ni pentesting.
+El control automático verifica sintaxis JavaScript, scripts inline, archivos locales declarados por PWA/Service Worker e invariantes de seguridad. No sustituye pruebas E2E, integración contra Supabase staging, revisión manual ni pentesting.
 
 ## Política de publicación
 
