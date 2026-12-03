@@ -18,6 +18,9 @@ CREATE TEMP TABLE test_gift_payload (
 );
 GRANT SELECT, INSERT ON test_gift_payload TO anon, authenticated;
 
+-- Test-only table grants let the fixture verify row-level filters rather than permission denial.
+GRANT SELECT ON public.restaurants, public.restaurant_qr_codes TO anon;
+
 -- Seed one active restaurant and its public QR token for tenant-isolation tests.
 INSERT INTO public.restaurants (id, slug, business_name, status)
 VALUES (
