@@ -28,7 +28,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y el endurecimiento 008 al final. No detengas el script antes de ese bloque. Alternativamente, instala la cadena de migraciones en orden. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008 y 009 al final. No detengas el script antes de ambos bloques. Alternativamente, instala la cadena de migraciones en orden: 008 y luego 009. No ejecutes ambas rutas sin verificar la base de datos.
 
 La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
 
