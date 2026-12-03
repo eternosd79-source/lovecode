@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y la migración Supabase 008 no se ha validado en staging. No uses este documento como autorización para publicar directamente.
+**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008 y 009 no se han validado en staging. No uses este documento como autorización para publicar directamente.
 
 ## 1. Plataforma y publicación estática
 
@@ -30,7 +30,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008 y 009 al final. No detengas el script antes de ambos bloques. Alternativamente, instala la cadena de migraciones en orden: 008 y luego 009. No ejecutes ambas rutas sin verificar la base de datos.
 
-La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
+Las migraciones 008 y 009 incorporan tokens privados/compartibles, RLS y atribución QR por restaurante. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
 
 ## 3. Variables y secretos
 
