@@ -90,7 +90,8 @@ test("privileged email function requires a server-only secret", () => {
   assert.ok(emailFunction.includes("if (!edgeSecret)"));
   assert.match(emailFunction, /constantTimeEqual\(incomingSecret, edgeSecret\)/);
   assert.match(emailFunction, /function escapeHtml/);
-  assert.ok(emailFunction.includes("status: 503"));
+  assert.ok(emailFunction.includes("Server notification is not configured"));
+  assert.match(emailFunction, /jsonResponse\(\{ error: "Server notification is not configured" \}, 503, origin\)/);
 });
 
 test("personalizer restricts external media to HTTPS", () => {
