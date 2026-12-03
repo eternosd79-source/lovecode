@@ -76,6 +76,7 @@ test("order audit records insert, update and delete operations", () => {
   assert.match(migration, /CREATE POLICY audit_log_admin_read[\s\S]*?public\.is_app_admin\(\)/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.log_order_changes/);
   assert.match(migration, /AFTER INSERT OR UPDATE OR DELETE ON public\.orders/);
+  assert.match(migration, /old_values, new_values/);
   assert.match(migration, /auth\.uid\(\)::text/);
 });
 
