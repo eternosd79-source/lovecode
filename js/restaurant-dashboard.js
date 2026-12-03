@@ -116,7 +116,37 @@
         }
       });
 
-      info.append(heading, campaign, input, copy);
+      const download = document.createElement('button');
+      download.type = 'button';
+      download.className = 'btn-secondary partner-copy';
+      download.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i> Descargar QR PNG';
+      download.addEventListener('click', () => {
+        try {
+          const canvas = target.querySelector('canvas');
+          const image = target.querySelector('img');
+          const dataUrl = canvas
+            ? canvas.toDataURL('image/png')
+            : (image && image.src.startsWith('data:image/') ? image.src : '');
+          if (!dataUrl) throw new Error('El QR todavía no está listo');
+
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          const safeLabel = String(code.table_label || 'restaurante')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9_-]/gi, '-')
+            .replace(/-+/g, '-')
+            .slice(0, 40);
+          link.download = 'corazoncodigo-qr-' + safeLabel + '.png';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        } catch (error) {
+          alert(error.message || 'No se pudo descargar el QR.');
+        }
+      });
+
+      info.append(heading, campaign, input, copy, download);
       card.append(qr, info);
       qrList.appendChild(card);
 
