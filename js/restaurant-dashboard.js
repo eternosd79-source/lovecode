@@ -147,13 +147,16 @@
     const [restaurantResult, ordersResult, qrResult] = await Promise.all([
       client.from('restaurants')
         .select('id, business_name, slug, logo_url, primary_color')
+        .eq('id', restaurantId)
         .maybeSingle(),
       client.from('orders')
         .select('id, customer_name, plan_name, price, status, created_at, restaurant_table_label')
+        .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false })
         .limit(100),
       client.from('restaurant_qr_codes')
         .select('id, qr_token, table_label, campaign_label, active')
+        .eq('restaurant_id', restaurantId)
         .order('created_at', { ascending: false })
     ]);
 
