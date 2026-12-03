@@ -305,6 +305,25 @@ BEGIN
 END;
 $test_admin$;
 
+-- An administrator updates one test order; old and new values must be captured.
+UPDATE public.orders
+SET customer_name = 'Cliente CI actualizado'
+WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending');
+
+DO $test_update_audit$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.audit_log
+    WHERE table_name = 'orders' AND action = 'UPDATE'
+      AND record_id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
+      AND old_values ->> 'customer_name' = 'Cliente CI'
+      AND new_values ->> 'customer_name' = 'Cliente CI actualizado'
+  ) THEN
+    RAISE EXCEPTION 'order update audit entry missing or incomplete';
+  END IF;
+END;
+$test_update_audit$;
+
 -- An administrator deletes one test order; the trigger must record the deletion.
 DELETE FROM public.orders
 WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending');
