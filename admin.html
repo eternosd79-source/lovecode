@@ -417,6 +417,15 @@
         document.getElementById('adminPass').value = '';
     }
 
+    function escapeAdminHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function showAdminPanel(user) {
         if (!user || user.app_metadata?.role !== 'admin') {
             document.getElementById('adminContent').style.display = 'none';
@@ -545,7 +554,7 @@
 
         } catch (err) {
             tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#ef4444;padding:20px;">
-                <i class="fa-solid fa-circle-exclamation"></i> Error al cargar: ${err.message}
+                <i class="fa-solid fa-circle-exclamation"></i> Error al cargar: ${escapeAdminHtml(err?.message || 'Error desconocido')}
             </td></tr>`;
         }
     }
@@ -585,13 +594,14 @@
         tbody.innerHTML = orders.map(order => {
             const shortId   = order.id.substring(0, 8).toUpperCase();
             const createdAt = new Date(order.created_at).toLocaleDateString('es-EC', { day:'2-digit', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit' });
-            const statusClass = order.status || 'pending';
+            const allowedStatuses = ['pending', 'paid', 'expired', 'cancelled'];
+            const statusClass = allowedStatuses.includes(order.status) ? order.status : 'pending';
             const statusLabel = {
                 pending:   '⏳ Pendiente',
                 paid:      '✅ Activo',
                 expired:   '❌ Expirado',
                 cancelled: '🚫 Cancelado',
-            }[order.status] || order.status;
+            }[statusClass];
 
             const timeHTML   = buildTimeChip(order);
             const planInfo   = getPlanInfo(order.plan_name);
@@ -618,11 +628,11 @@
             return `
                 <tr>
                     <td><code style="font-size:0.8rem;color:var(--accent-cyan);">#${shortId}</code></td>
-                    <td>${window.Sanitizer ? window.Sanitizer.html(order.customer_name || 'N/A') : (order.customer_name || 'N/A')}</td>
-                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${window.Sanitizer ? window.Sanitizer.html(order.template_name || '—') : (order.template_name || '—')}</td>
+                    <td>${escapeAdminHtml(order.customer_name || 'N/A')}</td>
+                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${escapeAdminHtml(order.template_name || '—')}</td>
                     <td>
                         <span style="font-size:0.8rem;color:${planInfo.color};font-weight:600;">${planInfo.label}</span><br>
-                        <span style="font-size:0.72rem;color:var(--color-dim);">${(order.plan_name || '').split('(')[0].trim()}</span>
+                        <span style="font-size:0.72rem;color:var(--color-dim);">${escapeAdminHtml((order.plan_name || '').split('(')[0].trim())}</span>
                         ${(order.plan_name || '').includes('$4.50') || (order.plan_name || '').toLowerCase().includes('ultra') ? `<br><span style="font-size:0.7rem;padding:2px 6px;border-radius:8px;background:rgba(6,182,212,0.15);color:var(--accent-cyan);">${((order.dynamic_texts && order.dynamic_texts.ultra_benefit) === 'hosting') ? '⏳ +3 Meses' : '📦 ZIP'}</span>` : ''}
                     </td>
                     <td><span class="status-pill ${statusClass}">${statusLabel}</span></td>
@@ -663,7 +673,17 @@
                     btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
                     return;
                 }
-                if (zipUrl.trim()) updateData.zip_url = zipUrl.trim();
+                if (zipUrl.trim()) {
+                    let parsedZipUrl;
+                    try { parsedZipUrl = new URL(zipUrl.trim()); } catch { parsedZipUrl = null; }
+                    if (!parsedZipUrl || parsedZipUrl.protocol !== 'https:') {
+                        alert('El enlace ZIP debe ser una URL HTTPS válida.');
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
+                        return;
+                    }
+                    updateData.zip_url = parsedZipUrl.href;
+                }
             }
         }
 
