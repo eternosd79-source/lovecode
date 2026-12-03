@@ -1,3 +1,13 @@
+## [4.5.0-pwa-and-partner-metrics]
+
+- Service Worker v4.1 invalida la caché anterior y precarga solo CSS actual y logo vectorial.
+- Cabecera, pie y favicon usan `logo-mark.svg`; PNG original se conserva para Open Graph y respaldo.
+- Añadido `preconnect` para Google Fonts; QR de pago y logo del pie se cargan de forma diferida.
+- Panel de restaurante elimina importes: el estado `paid` puede incluir demos/cupones y no se muestra como facturación.
+- El gerente ve pedidos atribuidos, experiencias activadas y pendientes de aprobación.
+- CI: 62 JavaScript, 10 bloques inline/47 HTML, 43 tests Node y migraciones 008–010 con regresiones PostgreSQL aprobadas.
+
+---
 ## [4.4.0-partner-dashboard-data-minimization]
 
 - La función `get_restaurant_orders` ya no devuelve el precio de cada pedido al gerente.
