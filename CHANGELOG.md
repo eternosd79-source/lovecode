@@ -1,3 +1,11 @@
+## [4.9.0-admin-output-and-plan-smoke-hardening]
+
+- El panel administrativo escapa el mensaje de error remoto del generador de cupones antes de insertarlo en HTML.
+- Los smoke tests de clasificación de planes forman parte de `npm test`; la antigua membresía Hub ya no se considera un plan válido.
+- CI confirmada en el commit `7916d2011e831102a84153f1fefccc8b7dcdb6ce`: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos locales PWA, 52/52 pruebas Node, smoke tests, chequeo Deno y migraciones 008–011 con regresiones PostgreSQL superadas.
+
+---
+
 ## [4.8.0-gift-request-bounds]
 
 - La función `get-gift-content` limita el cuerpo HTTP real a 2 KB, incluso cuando no se envía `Content-Length`, y rechaza JSON nulo, arrays y valores que no sean objetos.
