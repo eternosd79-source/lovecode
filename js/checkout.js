@@ -122,12 +122,23 @@ function openCheckoutWizard(templateName) {
         });
     }
 
+    const isFreeTemplate = Boolean(activeTemplateInfo && String(activeTemplateInfo.badge || '').includes('Gratis'));
     const optGratis = document.getElementById('optGratis');
-    if (activeTemplateInfo && activeTemplateInfo.badge.includes('Gratis')) {
+    const freeRadio = document.querySelector('input[name="planType"][value^="Gratis"]');
+    const basicRadio = document.querySelector('input[name="planType"][value*="Básico"]');
+    const recipientGroup = document.getElementById('grpRecipientName');
+    const recipientInput = document.getElementById('inpRecipientName');
+
+    dataForm.recipientName = '';
+    dataForm.targetName = '';
+    if (recipientInput) recipientInput.value = '';
+    if (recipientGroup) recipientGroup.style.display = isFreeTemplate ? 'block' : 'none';
+
+    if (isFreeTemplate) {
         if (optGratis) optGratis.style.display = 'block';
+        if (freeRadio) freeRadio.checked = true;
     } else {
         if (optGratis) optGratis.style.display = 'none';
-        const basicRadio = document.querySelector('input[name="planType"][value*="Básico"]');
         if (basicRadio) basicRadio.checked = true;
     }
 
@@ -273,7 +284,8 @@ if (btnNext) {
                 return;
             }
             if (selectedTier === 'free') {
-                if (grpTextosBase) grpTextosBase.style.display = 'none';
+                // El regalo gratuito es personalizable en texto; no incluye fotos ni música.
+                if (grpTextosBase) grpTextosBase.style.display = 'block';
                 if (grpFloatToggle) grpFloatToggle.style.display = 'none';
                 if (msgGratis)     msgGratis.style.display = 'block';
             } else if (selectedTier === 'basic') {
@@ -302,9 +314,24 @@ if (btnNext) {
             const finalTarget = document.getElementById('inpDestino') ? document.getElementById('inpDestino').value : "";
             const msg   = document.getElementById('inpMessage') ? document.getElementById('inpMessage').value : "";
             const dateVal = document.getElementById('inpDate')   ? document.getElementById('inpDate').value   : "";
+            const recipientInput = document.getElementById('inpRecipientName');
+            const recipientName = recipientInput ? recipientInput.value.trim() : "";
+            const selectedTier = getPlanTier(dataForm.plan);
 
-            // Guardar datos Base
+            if (selectedTier === 'free' && (recipientName.length < 2 || recipientName.length > 80)) {
+                alert('Escribe el nombre de la persona que recibirá el regalo (entre 2 y 80 caracteres).');
+                if (recipientInput) {
+                    recipientInput.focus();
+                    recipientInput.setAttribute('aria-invalid', 'true');
+                }
+                return;
+            }
+            if (recipientInput) recipientInput.removeAttribute('aria-invalid');
+
+            // Guardar los datos de la persona destinataria por separado del tipo de relación.
             dataForm.destino = finalTarget;
+            dataForm.recipientName = recipientName;
+            dataForm.targetName = recipientName || finalTarget;
             dataForm.date    = dateVal;
             dataForm.message = msg;
             
@@ -549,7 +576,7 @@ if (btnFinishOrder) {
 
         const { data: createdOrder, error: createError } = await window.db.rpc('create_order_secure', {
             p_customer_name: dataForm.destino || 'Cliente Web',
-            p_target_name: dataForm.destino || 'N/A',
+            p_target_name: dataForm.targetName || dataForm.destino || 'N/A',
             p_plan_name: dataForm.plan || '',
             p_template_slug: activeTemplateInfo.id,
             p_template_name: activeTemplateInfo.name,
@@ -567,6 +594,10 @@ if (btnFinishOrder) {
         if (createError) throw createError;
         if (!createdOrder?.id || !createdOrder?.tracking_token) {
             throw new Error('El servidor no devolvió un pedido válido.');
+        }
+        if (getPlanTier(dataForm.plan) === 'free' &&
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(createdOrder.gift_token || ''))) {
+            throw new Error('El servidor no generó el enlace seguro de tu regalo gratuito. Contacta con soporte antes de compartirlo.');
         }
 
         if (typeof window.logOrderEvent === 'function') {
