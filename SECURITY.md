@@ -70,3 +70,8 @@ La suite verifica sintaxis JavaScript e invariantes estáticas. No reemplaza pru
 La migración `supabase/migrations/009_restaurant_partners.sql` añade locales, códigos QR por mesa/campaña, atribución server-side y lectura multi-tenant. El rol firmado en `app_metadata` asigna cada gerente a un único `restaurant_id`. La tabla de pedidos y el dashboard siguen siendo read-only para el gerente; aprobar pagos queda reservado al administrador global.
 
 Consulta `RESTAURANT_ONBOARDING.md` para el procedimiento de alta. Aplica 009 en staging después de 008 y verifica que dos cuentas de gerente no puedan verse los pedidos ni QR entre sí.
+
+
+## Acceso a pedidos — migración 010
+
+La migración `supabase/migrations/010_order_access_rpcs.sql` revoca SELECT/INSERT/UPDATE/DELETE directos sobre `public.orders` para `anon` y `authenticated` y sustituye las consultas por RPCs de proyección limitada: `admin_list_orders`, `get_restaurant_orders`, `admin_approve_order`, `admin_revoke_order` y `admin_delete_order`. El contador público utiliza `get_public_paid_order_count`, que devuelve un agregado y no registros de pedidos. Aplica 010 después de 009 y valida en staging.
