@@ -128,6 +128,8 @@ let dataForm = {
     template: "",
     plan: "",
     destino: "",
+    recipientName: "",
+    targetName: "",
     date: "",
     message: "",
     photosUrl: "",
