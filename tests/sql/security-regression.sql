@@ -61,6 +61,37 @@ INSERT INTO public.restaurant_qr_codes (
   true
 );
 
+-- A known private object lets the anonymous-role regression prove it is unreadable.
+INSERT INTO storage.objects (bucket_id, name)
+VALUES (
+  'gift_photos_private',
+  'gift_photo_aaaaaaaa-aaaa-4aa8-8aaa-aaaaaaaaaaaa.jpg'
+);
+
+DO $test_private_bucket_config$
+BEGIN
+  IF (SELECT public FROM storage.buckets WHERE id = 'gift_photos_private') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'new customer photo bucket must be private';
+  END IF;
+  IF (SELECT file_size_limit FROM storage.buckets WHERE id = 'gift_photos_private') <> 5242880 THEN
+    RAISE EXCEPTION 'private photo bucket must enforce a 5 MB limit';
+  END IF;
+  IF NOT (SELECT allowed_mime_types @> ARRAY['image/jpeg','image/png','image/webp','image/gif']
+          FROM storage.buckets WHERE id = 'gift_photos_private') THEN
+    RAISE EXCEPTION 'private photo bucket MIME allow-list is incomplete';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage'
+      AND tablename = 'objects'
+      AND cmd IN ('SELECT', 'ALL')
+      AND (qual IS NULL OR qual ILIKE '%gift_photos_private%')
+  ) THEN
+    RAISE EXCEPTION 'private photos must not have anonymous object read policies';
+  END IF;
+END;
+$test_private_bucket_config$;
+
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
@@ -97,11 +128,34 @@ BEGIN
   IF (SELECT count(*) FROM public.restaurants) <> 0 THEN
     RAISE EXCEPTION 'anon can read restaurant records directly';
   END IF;
+  IF (SELECT count(*) FROM storage.objects WHERE bucket_id = 'gift_photos_private') <> 0 THEN
+    RAISE EXCEPTION 'anon can read private customer photos';
+  END IF;
   IF (SELECT count(*) FROM public.restaurant_qr_codes) <> 0 THEN
     RAISE EXCEPTION 'anon can read restaurant QR records directly';
   END IF;
 END;
 $test_anon_reads$;
+
+DO $test_private_photo_upload$
+BEGIN
+  -- Valid randomly named image uploads are permitted, but not readable.
+  INSERT INTO storage.objects (bucket_id, name)
+  VALUES ('gift_photos_private', 'gift_photo_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.webp');
+
+  BEGIN
+    INSERT INTO storage.objects (bucket_id, name)
+    VALUES ('gift_photos_private', 'private-photo.jpg');
+    RAISE EXCEPTION 'arbitrary private photo path unexpectedly accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  IF (SELECT count(*) FROM storage.objects WHERE bucket_id = 'gift_photos_private') <> 0 THEN
+    RAISE EXCEPTION 'anonymous upload role can read private photo objects';
+  END IF;
+END;
+$test_private_photo_upload$;
 
 -- The public resolver returns only display-safe context for a valid QR.
 DO $test_restaurant_public_context$
@@ -192,7 +246,7 @@ SELECT 'free', public.create_order_secure(
   NULL,
   0,
   30,
-  '{"title":"Para Ana","message":"Feliz aniversario"}'::jsonb,
+  '{"title":"Para Ana","message":"Feliz aniversario","flImgStorage":"storage://gift_photos_private/gift_photo_aaaaaaaa-aaaa-4aa8-8aaa-aaaaaaaaaaaa.jpg"}'::jsonb,
   NULL
 );
 
@@ -411,6 +465,11 @@ BEGIN
 
   IF (SELECT count(*) FROM public.get_gift_by_token(free_gift)) <> 1 THEN
     RAISE EXCEPTION 'paid demo gift token should return one gift';
+  END IF;
+  IF (SELECT dynamic_texts ->> 'flImgStorage'
+      FROM public.get_gift_by_token(free_gift))
+     <> 'storage://gift_photos_private/gift_photo_aaaaaaaa-aaaa-4aa8-8aaa-aaaaaaaaaaaa.jpg' THEN
+    RAISE EXCEPTION 'gift projection did not preserve the private object reference for Edge signing';
   END IF;
 END;
 $test_token_separation$;
