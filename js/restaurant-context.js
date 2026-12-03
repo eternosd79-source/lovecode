@@ -9,6 +9,7 @@
     const banner = document.getElementById('restaurantContextBanner');
     const nameNode = document.getElementById('restaurantContextName');
     const tableNode = document.getElementById('restaurantContextTable');
+    const campaignNode = document.getElementById('restaurantContextCampaign');
     if (!banner || !nameNode || !tableNode) return;
 
     const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -60,6 +61,7 @@
         }
         nameNode.textContent = 'Una experiencia de ' + context.restaurant_name;
         tableNode.textContent = context.table_label ? ' · ' + context.table_label : '';
+        if (campaignNode) campaignNode.textContent = context.campaign_label ? ' · ' + context.campaign_label : '';
         if (/^#[0-9a-f]{6}$/i.test(context.primary_color || '')) {
             banner.style.borderColor = context.primary_color;
         }
