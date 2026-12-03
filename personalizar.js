@@ -147,12 +147,23 @@
         // Parámetros dinámicos txt_ desde URL (prioridad máxima para pruebas rápidas)
         const params = Core.getParams();
         Object.keys(params).forEach(key => {
-            if (key.startsWith('txt_')) {
-                const targetId = key.replace('txt_', '');
-                const el = document.getElementById(targetId) || document.querySelector(`.${targetId}`);
-                if (el) el.innerText = params[key];
+            if (!key.startsWith('txt_')) return;
+
+            const targetId = key.slice(4);
+            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(targetId)) return;
+
+            // URL parameter names are untrusted: avoid selector parsing.
+            const byId = document.getElementById(targetId);
+            if (byId) {
+                byId.textContent = params[key];
+                return;
             }
-        });
+
+            const classMatches = document.getElementsByClassName(targetId);
+            Array.from(classMatches).forEach(el => {
+                el.textContent = params[key];
+            });
+        });;
     }
 
     function _applyMultimedia(data) {
