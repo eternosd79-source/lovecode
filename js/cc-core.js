@@ -96,12 +96,12 @@ window.CC_Core = (function() {
             }
 
             try {
-                const { data, error } = await db.rpc('get_gift_by_token', {
-                    p_gift_token: giftToken
+                const { data, error } = await db.functions.invoke('get-gift-content', {
+                    body: { gift_token: giftToken }
                 });
                 if (error) throw error;
-                if (Array.isArray(data) && data.length > 0) {
-                    return data[0];
+                if (data && typeof data === 'object' && !data.error) {
+                    return data;
                 }
                 return { giftUnavailable: true };
             } catch (error) {
