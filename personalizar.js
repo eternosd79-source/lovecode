@@ -95,18 +95,15 @@
                 if (!/^[a-zA-Z0-9_-]{1,80}$/.test(key)) return;
                 const val = String(rawValue);
 
-                // Buscar por ID o Clase usando únicamente claves con formato seguro.
-                const els = document.querySelectorAll(`#${key}, .${key}`);
+                // Insertar contenido del cliente como texto, nunca como HTML.
+                // Los saltos de línea se conservan mediante white-space: pre-line.
+                const els = [];
+                const byId = document.getElementById(key);
+                if (byId) els.push(byId);
+                els.push(...Array.from(document.getElementsByClassName(key)));
                 els.forEach(el => {
-                    // Usamos innerHTML para permitir que el usuario meta <br> si lo desea (o por compatibilidad)
-                    // Intentamos usar Sanitizer del parent o aplicar escape básico manual permitiendo solo <br>
-                    const sanitizer = window.Sanitizer || window.parent?.Sanitizer || window.top?.Sanitizer;
-                    if (sanitizer && sanitizer.html) {
-                        el.innerHTML = sanitizer.html(val);
-                    } else {
-                        const escaped = val.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;br\s*\/?[^>]*&gt;/gi, "<br>");
-                        el.innerHTML = escaped;
-                    }
+                    el.textContent = val;
+                    el.style.whiteSpace = 'pre-line';
                 });
             });
         }
