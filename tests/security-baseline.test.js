@@ -202,6 +202,13 @@ test("admin UI checks trusted app_metadata role before showing admin content", (
   assert.match(admin, /app_metadata\?\.role\s*===\s*['"]admin['"]/);
 });
 
+test("checkout does not persist full internal order UUIDs in local storage", () => {
+  assert.match(checkout, /localStorage\.setItem\('lastOrderReference', internalOrderReference\)/);
+  assert.doesNotMatch(checkout, /localStorage\.setItem\(['"]lastOrderId['"]/);
+  assert.match(pasarela, /localStorage\.getItem\('lastOrderReference'\)/);
+  assert.doesNotMatch(pasarela, /localStorage\.getItem\(['"]lastOrderId['"]/);
+});
+
 test("legacy payment page cannot mark an order as paid from the browser", () => {
   assert.doesNotMatch(payment, /\.from\(['"]orders['"]\)[\s\S]{0,180}\.update\(\s*\{\s*status:\s*['"]paid['"]/i);
   assert.ok(payment.includes("Payment is NOT marked as paid from the browser"));
