@@ -331,61 +331,21 @@ async function initPasarela() {
     }
 
     // Lógica de Cupón
+    // Coupon redemption is handled atomically during secure order creation.
+    // This legacy payment page must never update promo_codes or orders directly.
     const btnApplyPromo = document.getElementById('btnApplyPromo');
     const inpPromoCode = document.getElementById('inpPromoCode');
     const promoCodeMsg = document.getElementById('promoCodeMsg');
 
     if (btnApplyPromo && inpPromoCode) {
-        btnApplyPromo.onclick = async () => {
-            // Limpiar el código
-            let code = inpPromoCode.value.trim().toUpperCase();
-            if (code.includes('\n')) code = code.split('\n').pop().trim();
-            
-            const client = window.db || db;
-            if (!code || !client) {
-                console.error("CC_Pasarela: No hay código o no hay conexión a DB");
-                return;
-            }
-
-            btnApplyPromo.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-            try {
-                // Seleccionar solo columnas existentes para evitar error 400
-                const { data: promo, error: err } = await client
-                    .from('promo_codes')
-                    .select('code, is_used, template_id, plan_name')
-                    .eq('code', code)
-                    .maybeSingle();
-
-                if (err) throw err;
-
-                if (!promo) {
-                    promoCodeMsg.style.display = 'block';
-                    promoCodeMsg.style.color = '#ff5e7e';
-                    promoCodeMsg.innerText = '❌ El código no existe.';
-                } else if (promo.is_used) {
-                    promoCodeMsg.style.display = 'block';
-                    promoCodeMsg.style.color = '#facc15';
-                    promoCodeMsg.innerText = '⚠️ Este código ya fue utilizado.';
-                } else {
-                    promoCodeMsg.style.display = 'block';
-                    promoCodeMsg.style.color = '#10b981';
-                    promoCodeMsg.innerText = '✅ ¡Código válido! Activando...';
-                    
-                    // Actualizar la orden y el cupón
-                    await client.from('orders').update({ status: 'paid', payment_method: `CUPÓN: ${code}` }).eq('id', orderId);
-                    await client.from('promo_codes').update({ is_used: true, used_by: orderId }).eq('code', code);
-                    
-                    // Obtener el nombre para la URL amigable
-                    const nameParam = urlParams.get('name') || 'regalo';
-                    setTimeout(() => window.location.href = `index.html?orderId=${orderId}&name=${encodeURIComponent(nameParam)}#mis-pedidos`, 1500);
-                }
-            } catch (e) { 
-                console.error("CC_Pasarela: Error validando:", e);
-                promoCodeMsg.innerText = '❌ Error de conexión con el servidor.';
+        btnApplyPromo.addEventListener('click', () => {
+            if (promoCodeMsg) {
                 promoCodeMsg.style.display = 'block';
+                promoCodeMsg.style.color = '#facc15';
+                promoCodeMsg.textContent = 'Los cupones deben validarse en el checkout antes de crear el pedido. Vuelve al catálogo para aplicarlo.';
             }
-            btnApplyPromo.innerHTML = 'Validar';
-        };
+            btnApplyPromo.disabled = true;
+        });
     }
 
     // Inicializar estado visual por defecto
@@ -416,15 +376,8 @@ async function confirmPayment(method) {
     
     console.log("CC_Pasarela: Datos para WhatsApp:", { orderId, plan, method, waNumber });
 
-    // Actualizar estado en base de datos si es posible
-    if (db && orderId) {
-        try {
-            await db.from('orders').update({ status: 'paid', payment_method: method }).eq('id', orderId);
-            console.log("CC_Pasarela: Estado actualizado en base de datos");
-        } catch (error) {
-            console.warn("CC_Pasarela: Error actualizando base de datos:", error);
-        }
-    }
+    // Payment is NOT marked as paid from the browser. An administrator must
+    // verify the bank/PayPhone receipt and approve the order in the secured panel.
 
     // Construir mensaje
     const msg = `Hola CorazónCódigo! Ya hice el pago de mi pedido.\n\nID: ${orderId || 'N/A'}\nPlan: ${decodeURIComponent(plan)}\nMétodo: ${method}\n\nTe envío el comprobante. 💖`;
