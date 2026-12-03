@@ -484,6 +484,7 @@ CREATE TRIGGER orders_audit_trigger
 -- ============================================================
 -- ============================================================
 -- ============================================================
+-- ============================================================
 -- CORAZONCODIGO / LOVECODE — MIGRATION 008
 -- Least-privilege RLS, secure order creation, private tracking,
 -- and a separate shareable gift token.
@@ -679,6 +680,33 @@ CREATE POLICY frontend_errors_admin_read
 CREATE POLICY audit_log_admin_read
   ON public.audit_log FOR SELECT TO authenticated
   USING (public.is_app_admin());
+
+-- Capture inserts, updates and deletions using a server-owned trigger.
+CREATE OR REPLACE FUNCTION public.log_order_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+BEGIN
+  INSERT INTO public.audit_log (
+    action, table_name, record_id, old_values, new_values, user_id
+  ) VALUES (
+    TG_OP,
+    TG_TABLE_NAME,
+    COALESCE(NEW.id, OLD.id),
+    CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD) ELSE NULL END,
+    CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW) ELSE NULL END,
+    auth.uid()::text
+  );
+  RETURN COALESCE(NEW, OLD);
+END;
+$;
+
+DROP TRIGGER IF EXISTS orders_audit_trigger ON public.orders;
+CREATE TRIGGER orders_audit_trigger
+  AFTER INSERT OR UPDATE OR DELETE ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public.log_order_changes();
 
 -- 4) Server-priced atomic order creation and optional coupon consumption.
 -- The browser cannot set price, payment status, or either token.
