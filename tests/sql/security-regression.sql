@@ -692,7 +692,7 @@ DECLARE
   v_expiry timestamptz;
 BEGIN
   SELECT expires_at INTO v_expiry
-    FROM public.orders
+    FROM public.admin_list_orders()
    WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'ultra');
   IF v_expiry < now() + interval '270 days'
      OR v_expiry > now() + interval '276 days' THEN
