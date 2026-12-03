@@ -392,6 +392,9 @@ BEGIN
   IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'promo')) IS NULL THEN
     RAISE EXCEPTION 'pre-paid coupon order must receive expires_at on creation';
   END IF;
+  IF public.get_public_paid_order_count() <> 2 THEN
+    RAISE EXCEPTION 'public aggregate should count activated gifts without reading order rows';
+  END IF;
 END;
 $test_coupon_consumption$;
 
