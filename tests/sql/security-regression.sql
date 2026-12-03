@@ -993,5 +993,35 @@ BEGIN
 END;
 $test_paused_restaurant$;
 
+-- Gift links must be rejected by the resolver immediately after their expiry,
+-- even when the scheduled status-expiration job has not run yet.
+DO $test_gift_expiration_guard$
+DECLARE
+  free_order_id uuid;
+  free_gift_token text;
+BEGIN
+  SELECT (payload ->> 'id')::uuid, payload ->> 'gift_token'
+    INTO free_order_id, free_gift_token
+  FROM test_orders
+  WHERE kind = 'free';
+
+  UPDATE public.orders
+     SET expires_at = now() - interval '1 hour'
+   WHERE id = free_order_id;
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(free_gift_token)) <> 0 THEN
+    RAISE EXCEPTION 'expired gift token remained readable before scheduled expiry job';
+  END IF;
+
+  UPDATE public.orders
+     SET expires_at = now() + interval '24 hours'
+   WHERE id = free_order_id;
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(free_gift_token)) <> 1 THEN
+    RAISE EXCEPTION 'active free gift token stopped resolving after expiry guard test';
+  END IF;
+END;
+$test_gift_expiration_guard$;
+
 RESET ROLE;
 ROLLBACK;
