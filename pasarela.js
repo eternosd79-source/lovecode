@@ -245,10 +245,9 @@ async function initPasarela() {
 
     // Si no hay orderId, intentar obtenerlo del localStorage
     if (!orderId && lblOrderId) {
-        const lastOrderId = localStorage.getItem('lastOrderId');
-        if (lastOrderId) {
-            lblOrderId.textContent = lastOrderId.substring(0, 8).toUpperCase();
-            console.log("CC_Pasarela: ID Order obtenido del localStorage:", lastOrderId);
+        const lastOrderReference = localStorage.getItem('lastOrderReference');
+        if (lastOrderReference && /^[A-F0-9]{8}$/i.test(lastOrderReference)) {
+            lblOrderId.textContent = lastOrderReference.toUpperCase();
         }
     }
 
@@ -362,7 +361,7 @@ async function confirmPayment(method) {
     
     // Si no hay orderId en URL, intentar obtenerlo del localStorage o del DOM
     if (!orderId) {
-        orderId = localStorage.getItem('lastOrderId');
+        orderId = localStorage.getItem('lastOrderReference');
         if (!orderId) {
             const lblOrderId = document.getElementById('lblOrderId');
             if (lblOrderId && lblOrderId.textContent !== '...' && lblOrderId.textContent !== 'CARGANDO...' && lblOrderId.textContent !== 'N/A') {
