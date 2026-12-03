@@ -622,6 +622,132 @@ if (btnFinishOrder) {
     });
 }
 
+function buildFreeGiftShareUrl(order) {
+    const giftToken = String(order?.gift_token || '').trim().toLowerCase();
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidPattern.test(giftToken)) {
+        throw new Error('El servidor no devolvió un token público válido para compartir.');
+    }
+
+    const template = activeTemplateInfo || catalogData?.find(item => item.id === order.template_slug || item.name === order.template_name);
+    if (!template?.path) {
+        throw new Error('No se encontró la ruta de la experiencia que acabas de crear.');
+    }
+
+    const relativePath = String(template.path).replace(/^(?:\.\.\/|\.\/)+/, '');
+    const baseUrl = window.SITE_BASE_URL ||
+        window.location.origin + window.location.pathname.replace(/index\.html(?:\?.*)?$/, '');
+    const giftUrl = new URL(relativePath, baseUrl);
+    giftUrl.searchParams.set('giftToken', giftToken);
+
+    const recipientName = String(dataForm.recipientName || dataForm.targetName || '').trim();
+    const friendlyName = recipientName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80);
+    if (friendlyName) giftUrl.searchParams.set('para', friendlyName);
+
+    return giftUrl.href;
+}
+
+function setupFreeGiftShare(order) {
+    const panel = document.getElementById('freeGiftSharePanel');
+    const urlInput = document.getElementById('freeGiftShareUrl');
+    const qrContainer = document.getElementById('freeGiftQr');
+    const status = document.getElementById('freeGiftShareStatus');
+    const copyButton = document.getElementById('btnCopyFreeGift');
+    const whatsappButton = document.getElementById('btnWhatsAppFreeGift');
+    const downloadButton = document.getElementById('btnDownloadFreeGiftQr');
+
+    if (panel) {
+        panel.hidden = true;
+        panel.style.display = 'none';
+    }
+    if (getPlanTier(dataForm.plan) !== 'free' || order?.status !== 'paid') return;
+
+    try {
+        const shareUrl = buildFreeGiftShareUrl(order);
+        if (!panel || !urlInput || !qrContainer) {
+            throw new Error('No se encontró el panel de entrega del regalo.');
+        }
+
+        urlInput.value = shareUrl;
+        qrContainer.replaceChildren();
+        if (typeof QRCode !== 'function') {
+            throw new Error('No se pudo cargar el generador de códigos QR.');
+        }
+        new QRCode(qrContainer, {
+            text: shareUrl,
+            width: 220,
+            height: 220,
+            colorDark: '#160711',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        panel.hidden = false;
+        panel.style.display = 'block';
+        if (status) status.textContent = 'Tu enlace y tu QR ya están listos.';
+
+        if (copyButton) {
+            copyButton.onclick = async () => {
+                try {
+                    await navigator.clipboard.writeText(shareUrl);
+                    if (status) status.textContent = 'Enlace copiado. Ya puedes enviarlo.';
+                } catch {
+                    urlInput.focus();
+                    urlInput.select();
+                    const copied = document.execCommand('copy');
+                    if (status) status.textContent = copied
+                        ? 'Enlace copiado. Ya puedes enviarlo.'
+                        : 'Selecciona y copia el enlace manualmente.';
+                }
+            };
+        }
+
+        if (whatsappButton) {
+            whatsappButton.onclick = () => {
+                const message = 'Te preparé un regalo digital especial. Ábrelo aquí: ' + shareUrl;
+                window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+            };
+        }
+
+        if (downloadButton) {
+            downloadButton.onclick = () => {
+                const canvas = qrContainer.querySelector('canvas');
+                const image = qrContainer.querySelector('img');
+                let dataUrl = '';
+                if (canvas) {
+                    dataUrl = canvas.toDataURL('image/png');
+                } else if (image?.src?.startsWith('data:image/')) {
+                    dataUrl = image.src;
+                }
+                if (!dataUrl) {
+                    if (status) status.textContent = 'No se pudo preparar el QR para descargar.';
+                    return;
+                }
+                const link = document.createElement('a');
+                link.href = dataUrl;
+                link.download = 'corazoncodigo-regalo-' + (dataForm.recipientName || 'especial').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                if (status) status.textContent = 'Código QR descargado.';
+            };
+        }
+    } catch (error) {
+        console.error('[Checkout] No se pudo preparar el regalo gratis:', error);
+        if (status) status.textContent = 'El regalo se creó, pero no se pudo preparar el enlace. Contacta con soporte y conserva tu código privado.';
+        if (panel) {
+            panel.hidden = false;
+            panel.style.display = 'block';
+        }
+    }
+}
+
 function processFinalOrder(order, isOffline = false) {
     // Fix: manejar correctamente UUIDs (online) vs tempIds como "LC-XXXXXX" (offline)
     // The private tracking capability is unguessable and is the only
@@ -675,12 +801,12 @@ function processFinalOrder(order, isOffline = false) {
 
             if (smTitle) {
                 smTitle.textContent = isFreeDemo
-                    ? '¡Tu demo está activa!'
+                    ? '¡Tu regalo gratuito está listo!'
                     : '¡Tu pedido está activado!';
             }
             if (smText) {
                 smText.textContent = isFreeDemo
-                    ? 'Tu experiencia de prueba está lista. Guarda el código privado para volver a consultar tu pedido.'
+                    ? 'Tu experiencia personalizada estará disponible durante 24 horas. Comparte el enlace o el QR con tu persona especial y guarda tu código privado de seguimiento.'
                     : isPromoActivation
                         ? 'Tu código promocional se aplicó y tu pedido está activado. Guarda el código privado para consultarlo.'
                         : 'Tu pedido está activado. Guarda el código privado para consultar y compartir tu regalo.';
@@ -699,6 +825,7 @@ function processFinalOrder(order, isOffline = false) {
                 };
             }
         }
+        setupFreeGiftShare(order);
         successModal.classList.add('active');
     }
     const checkoutModal = document.getElementById('checkoutModal');
