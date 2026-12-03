@@ -76,73 +76,56 @@ function openQRModal(linkStr) {
 
 if (btnTrackOrder) {
     btnTrackOrder.addEventListener('click', async () => {
-        const id = inpOrderId.value.trim();
-        if (!id) return alert("Por favor ingresa un ID válido.");
-        if (!db)  return alert("Error de conexión con la base de datos. Intenta de nuevo.");
+        const trackingToken = (inpOrderId?.value || '').trim().toLowerCase();
+        const validToken = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-        // 1. Buscar en promo_codes (válido o ya usado)
-        const { data: promoData } = await db
-            .from('promo_codes')
-            .select('*')
-            .eq('code', id.toUpperCase())
-            .maybeSingle();
-
-        if (promoData) {
-            if (!promoData.is_used) {
-                // Código válido sin usar → redirigir al catálogo para comprar
-                window.location.href = `index.html?coupon=${encodeURIComponent(id)}&tpl=${encodeURIComponent(promoData.template_id || '')}`;
-                return;
-            } else if (promoData.used_by) {
-                // Código ya canjeado → buscar y mostrar la orden asociada
-                let { data: orderData } = await db.rpc('get_order_safe', { p_id: promoData.used_by });
-                const order = orderData && orderData.length > 0 ? orderData[0] : null;
-                if (order && orderStatusResult) {
-                    orderStatusResult.style.display = 'block';
-                    orderStatusResult.scrollIntoView({ behavior: 'smooth' });
-                    renderOrderStatus(order);
-                    return;
-                }
-            }
+        if (!validToken.test(trackingToken)) {
+            alert('Ingresa el código privado completo que recibiste al crear tu pedido.');
+            return;
+        }
+        if (!window.db) {
+            alert('No hay conexión con el servicio de pedidos. Inténtalo nuevamente.');
+            return;
         }
 
-        // 2. Si no es un código de regalo, buscar como orden normal
-        let { data: orderData, error } = await db.rpc('search_order_by_id', { search_term: id });
-        let order = orderData && orderData.length > 0 ? orderData[0] : null;
+        btnTrackOrder.disabled = true;
+        const originalButtonText = btnTrackOrder.innerHTML;
+        btnTrackOrder.textContent = 'Consultando…';
 
-        // Fallback extra si no encontró nada con el RPC (puede pasar por diferencias de ID corto)
-        if (!order) {
-            const normalized = id.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-            if (normalized.length >= 6) {
-                const fallback = await db
-                    .from('orders')
-                    .select('*')
-                    .ilike('id', `${normalized}%`)
-                    .limit(1);
-                if (fallback && fallback.data && fallback.data.length > 0) {
-                    order = fallback.data[0];
-                }
-            }
-        }
+        try {
+            const { data, error } = await window.db.rpc('search_order_by_id', {
+                p_tracking_token: trackingToken
+            });
+            if (error) throw error;
 
-        if (orderStatusResult) {
-            orderStatusResult.style.display = 'block';
-            orderStatusResult.scrollIntoView({ behavior: 'smooth' });
-            if (order) {
+            const order = Array.isArray(data) ? data[0] : null;
+            if (order && orderStatusResult) {
+                orderStatusResult.style.display = 'block';
+                orderStatusResult.scrollIntoView({ behavior: 'smooth' });
                 renderOrderStatus(order);
-            } else {
-                console.error("Error o no encontrado:", error);
+            } else if (orderStatusResult) {
+                orderStatusResult.style.display = 'block';
                 orderStatusResult.innerHTML = `
                     <div class="status-card error">
                         <i class="fa-solid fa-circle-exclamation"></i>
-                        <h4>Orden no encontrada</h4>
-                        <p>Verifica que el ID sea correcto o contacta a soporte por WhatsApp.</p>
-                        <a href="https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent('Hola CorazónCódigo! Necesito ayuda para ubicar mi pedido. Mi ID aproximado es: ' + escapeHtml(id))}"
-                           target="_blank" class="btn-whatsapp" style="display:inline-flex; margin-top:15px; text-decoration:none;">
+                        <h4>No encontramos ese pedido</h4>
+                        <p>Revisa el código privado o contacta a soporte por WhatsApp.</p>
+                        <a href="https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent('Hola CorazónCódigo. Necesito ayuda para ubicar mi pedido.')}"
+                           target="_blank" rel="noopener noreferrer" class="btn-whatsapp"
+                           style="display:inline-flex;margin-top:15px;text-decoration:none;">
                            <i class="fa-brands fa-whatsapp"></i> Contactar Soporte
                         </a>
-                    </div>
-                `;
+                    </div>`;
             }
+        } catch (error) {
+            console.error('[Tracking] No se pudo consultar el pedido:', error);
+            if (orderStatusResult) {
+                orderStatusResult.style.display = 'block';
+                orderStatusResult.textContent = 'No fue posible consultar el pedido. Inténtalo más tarde.';
+            }
+        } finally {
+            btnTrackOrder.disabled = false;
+            btnTrackOrder.innerHTML = originalButtonText;
         }
     });
 }
@@ -312,10 +295,12 @@ function renderOrderStatus(order) {
                     <p style="margin:2px 0;font-size:0.8rem;color:var(--color-dim);">Tu regalo estar\u00e1 en l\u00ednea durante 9 meses 💜</p>
                 </div>`;
         } else if (isUltra) {
-            ultraBlock = `
-                <button class="btn-primary" onclick="window.open('${sanitizeUrl(order.zip_url) || '#'}')" style="width:100%; justify-content:center; margin-bottom:14px;">
-                    <i class="fa-solid fa-file-zipper"></i> Descargar C\u00f3digo Fuente (.zip)
-                </button>`;
+            const zipUrl = sanitizeUrl(order.zip_url);
+            ultraBlock = zipUrl
+                ? `<a class="btn-primary" href="${escapeHtml(zipUrl)}" target="_blank" rel="noopener noreferrer" style="width:100%; justify-content:center; margin-bottom:14px;">
+                    <i class="fa-solid fa-file-zipper"></i> Descargar Código Fuente (.zip)
+                </a>`
+                : '<p class="status-msg">El archivo todavía no está disponible. Contacta a soporte.</p>';
         } else {
             ultraBlock = `
                 <div class="final-link-box" style="margin-bottom: 14px; border-color:var(--accent-cyan);">
@@ -323,10 +308,10 @@ function renderOrderStatus(order) {
                     <button onclick="copyLink()" title="Copiar"><i class="fa-solid fa-copy"></i></button>
                 </div>
                 <div class="card-actions" style="display:flex; gap:10px; margin-bottom: 12px;">
-                    <button class="btn-primary" onclick="window.open('${safeFullLink}','_blank')" style="flex:1; justify-content:center;">
+                    <a class="btn-primary" href="${escapeHtml(safeFullLink)}" target="_blank" rel="noopener noreferrer" style="flex:1; justify-content:center;">
                         <i class="fa-solid fa-eye"></i> Abrir Link
-                    </button>
-                    <button class="btn-secondary" onclick="openQRModal('${safeFullLink}')" style="width:50px; padding:0; justify-content:center; flex-shrink:0;" title="Ver C\u00f3digo QR">
+                    </a>
+                    <button type="button" class="btn-secondary" data-qr-url="${escapeHtml(safeFullLink)}" style="width:50px; padding:0; justify-content:center; flex-shrink:0;" title="Ver Código QR">
                         <i class="fa-solid fa-qrcode"></i>
                     </button>
                 </div>`;
@@ -349,6 +334,8 @@ function renderOrderStatus(order) {
     }
 
     orderStatusResult.innerHTML = statusHTML;
+    const qrButton = orderStatusResult.querySelector('[data-qr-url]');
+    if (qrButton) qrButton.addEventListener('click', () => openQRModal(qrButton.dataset.qrUrl));
 
     // Pintar canvas thumbnail
     if (isPaid && order.template_id) {
@@ -364,12 +351,7 @@ function renderOrderStatus(order) {
         }, 100);
     }
 
-    // Dashboard afiliado si es Membresía Hub activa
-    if (isPaid && isHub && typeof renderAffiliateDashboard === 'function') {
-        renderAffiliateDashboard(order.id).then(dashboardHTML => {
-            if (dashboardHTML) orderStatusResult.insertAdjacentHTML('beforeend', dashboardHTML);
-        });
-    }
+    // Affiliate dashboard is paused until private token-scoped RPCs are available.
 }
 
 function copyLink() {
