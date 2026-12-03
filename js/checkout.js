@@ -555,7 +555,6 @@ if (btnFinishOrder) {
                 window.logFrontendError('checkout_insert_error', error?.message || 'Error creating order');
             }
             alert(error?.message || 'No se pudo crear el pedido. Inténtalo nuevamente.');
-        }
         } finally {
             btnFinishOrder.dataset.processing = 'false';
         }
