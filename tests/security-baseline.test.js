@@ -16,6 +16,7 @@ const headers = read("_headers");
 const restaurantContext = read("js/restaurant-context.js");
 const bootstrapSchema = read("supabase_schema.sql");
 const checkout = read("js/checkout.js");
+const catalog = read("js/catalog.js");
 const botFlow = read("js/bot-flow.js");
 const tracking = read("js/tracking.js");
 const admin = read("admin.html");
@@ -170,6 +171,13 @@ test("public gift sharing uses a separate, limited gift token", () => {
 test("security migration has one transaction boundary", () => {
   assert.equal((migration.match(/\bBEGIN;/g) || []).length, 1);
   assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1);
+});
+
+test("server template seed matches the public catalog exactly", () => {
+  const catalogIds = [...catalog.matchAll(/^        id: "([^"]+)",?\s*$/gm)].map(match => match[1]);
+  const seededSlugs = [...migration.matchAll(/^  \('([^']+)',\s*'/gm)].map(match => match[1]);
+  assert.equal(catalogIds.length, 31, "expected 31 catalog templates");
+  assert.deepEqual(seededSlugs, catalogIds, "server template slugs must follow the same order and values as the storefront catalog");
 });
 
 test("all customer order entry points use secure server creation", () => {
