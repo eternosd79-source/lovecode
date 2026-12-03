@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -z "${DATABASE_URL:-}" ]]; then
+  echo "DATABASE_URL is required for the migration regression test." >&2
+  exit 1
+fi
+
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/supabase-fixture.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/008_security_hardening.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/security-regression.sql
+
+echo "Supabase-like PostgreSQL security migration checks passed."
