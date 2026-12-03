@@ -2,26 +2,26 @@
 
 ## Avance medido de esta rama — 2 de diciembre de 2026
 
-**Avance global estimado: 64%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
+**Avance global estimado: 71%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
 
 | Etapa | Peso | Avance | Aporte al total |
 |---|---:|---:|---:|
-| 1. Seguridad | 25% | 75% | 18.75% |
-| 2. Backend | 20% | 60% | 12.00% |
-| 3. Frontend | 15% | 70% | 10.50% |
-| 4. Pruebas | 15% | 75% | 11.25% |
+| 1. Seguridad | 25% | 80% | 20.00% |
+| 2. Backend | 20% | 65% | 13.00% |
+| 3. Frontend | 15% | 75% | 11.25% |
+| 4. Pruebas | 15% | 85% | 12.75% |
 | 5. Rendimiento | 10% | 45% | 4.50% |
-| 6. Comercialización | 15% | 45% | 6.75% |
-| **Total ponderado** | **100%** | | **63.75% ≈ 64%** |
+| 6. Comercialización | 15% | 60% | 9.00% |
+| **Total ponderado** | **100%** | | **70.50% ≈ 71%** |
 
 ### Qué significa cada porcentaje
 
-- **Seguridad 75%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
-- **Backend 60%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
-- **Frontend 70%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes; faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
-- **Pruebas 75%:** sintaxis JS, regresiones estáticas y harness PostgreSQL en CI; faltan pruebas E2E multi-navegador, Lighthouse y pentest.
+- **Seguridad 80%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
+- **Backend 65%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
+- **Frontend 75%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes; faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
+- **Pruebas 85%:** sintaxis JS, regresiones estáticas y harness PostgreSQL en CI; faltan pruebas E2E multi-navegador, Lighthouse y pentest.
 - **Rendimiento 45%:** caché sensible corregida, headers y retoques de accesibilidad; faltan mediciones Lighthouse y optimización con datos reales.
-- **Comercialización 45%:** QR por mesa/campaña, atribución en servidor y aislamiento por restaurante con panel de lectura están implementados en código; faltan onboarding operativo, prueba con un comercio y despliegue.
+- **Comercialización 60%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
 ## Objetivo
 
@@ -63,6 +63,7 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 2 — Backend
 - [x] Pedido creado con precio calculado en servidor y estado controlado.
 - [x] Cupón se valida y consume en la misma transacción del pedido.
+- [x] Atribución QR y asignación del comercio aplicadas desde un trigger server-side.
 - [ ] Confirmación de PayPhone mediante webhook firmado o conciliación verificable.
 - [ ] Reimplementar afiliados y comisiones con RPCs de servidor.
 - [ ] Limitar abuso del plan demo y validación de cupones.
@@ -71,6 +72,7 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 3 — Frontend
 - [x] Código privado explicado y copiable en la confirmación.
 - [x] Campo de rastreo solicita el token privado completo.
+- [x] Banner de contexto QR y dashboard de gerente con consultas explícitas por comercio.
 - [ ] Prueba visual en móviles reales y tablets.
 - [ ] Revisión WCAG de contraste, teclado, etiquetas y foco.
 - [ ] Revisión de formularios, mensajes de error y estados de carga.
@@ -79,9 +81,10 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 4 — Pruebas
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
 - [x] Verificación automática de sintaxis JavaScript añadida.
-- [x] GitHub Actions configurado para ejecutar `npm test`.
+- [x] GitHub Actions ejecuta `npm test` y las regresiones PostgreSQL de migraciones 008/009.
+- [x] CI verde en el commit verificado: 60 archivos JavaScript, 28 pruebas Node y pruebas RLS/tenant isolation.
 - [x] Ejecutar CI en GitHub y corregir los primeros fallos de sintaxis/regresión detectados.
-- [ ] Obtener una ejecución CI verde para el commit final de esta rama.
+- [x] CI verde: 60 archivos JavaScript, 28 pruebas Node y migraciones 008/009 con regresiones PostgreSQL.
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
 - [ ] Pentest controlado y revisión de hallazgos.
@@ -106,8 +109,8 @@ una rama separada; no se despliegan automáticamente a producción.
 
 ## Riesgos y requisitos para el despliegue
 
-1. Hacer backup de la base de datos antes de aplicar la migración 008.
-2. Aplicar primero todas las migraciones anteriores en una instancia de staging.
+1. Hacer backup de la base de datos antes de aplicar las migraciones 008 y 009.
+2. Aplicar las migraciones base y 002–007 en staging; después aplicar 008 y 009 en ese orden.
 3. Revisar los permisos y tablas existentes: la migración 008 presupone que se aplicaron
    el esquema base y las migraciones 002–007.
 4. Asignar el rol mediante `auth.users.raw_app_meta_data` desde SQL Editor como propietario
