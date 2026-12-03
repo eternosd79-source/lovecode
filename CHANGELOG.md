@@ -1,3 +1,36 @@
+# CorazónCódigo — Registro de mejoras 2026-12
+
+## [4.0.0-security-hardening] — 2 de diciembre de 2026
+
+### Seguridad y backend
+- Nueva migración `008_security_hardening.sql` con RLS por rol administrativo y eliminación de políticas anónimas amplias en tablas sensibles.
+- Creación de pedidos en una RPC server-side que calcula el precio, limita campos y consume cupones de forma atómica.
+- Separación de token privado de seguimiento y token público compartible del regalo.
+- RPC de seguimiento por token privado y RPC de regalo que devuelve solo el contenido necesario cuando el pedido está pagado.
+- El panel exige `app_metadata.role = admin`; el navegador ya no puede marcar pedidos como pagados.
+- El personalizador ya no busca pedidos por UUID ni por nombre del destinatario.
+- La función de correo exige un secreto de servidor y escapa el contenido HTML. El envío automático desde el checkout permanece desactivado hasta conectarlo a un evento server-side.
+
+### Frontend, calidad y PWA
+- Checkout principal y asistente rápido migrados a la creación segura de pedidos.
+- Nuevo código privado copiable en el modal de confirmación y en el panel administrativo.
+- Mensajes específicos para demo gratuita, cupón y pedido activado.
+- Service Worker actualizado para no cachear respuestas de Supabase ni documentos dinámicos.
+- Validación HTTPS de medios personalizados y mensajes `postMessage` del editor.
+- Mejoras de accesibilidad de teclado, movimiento reducido y diseño móvil.
+- Manifiesto PWA corregido para retirar una captura inexistente y metadatos sociales dirigidos a un recurso existente.
+- Añadidos tests de regresión, análisis de sintaxis JavaScript y workflow de GitHub Actions.
+
+### Pendiente antes de producción
+- Ejecutar y validar la migración 008 en Supabase staging y después en producción con respaldo.
+- Migrar el bucket de fotografías a almacenamiento privado con URLs firmadas.
+- Reimplementar afiliados y notificaciones mediante funciones de servidor.
+- Configurar confirmación verificable de pagos PayPhone o mantener aprobación manual explícita.
+- Ejecutar pruebas E2E, pruebas de dispositivos, Lighthouse y pentest controlado.
+
+> Estos cambios están en la rama `security/hardening-2026-12`. No han sido desplegados a producción. Los tests automatizados son estáticos y no sustituyen pruebas de integración contra Supabase.
+
+---
 ## 📋 CHANGELOG — CorazónCódigo v3.0 → v3.1 (Mejoras Integrales)
 
 ### Fecha: 30 de Abril de 2026
