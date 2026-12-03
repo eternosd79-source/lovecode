@@ -21,7 +21,7 @@ function escapeHtml(value) {
 function sanitizeUrl(value) {
     if (typeof value !== 'string') return '';
     const trimmed = value.trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (/^https:\/\//i.test(trimmed)) return trimmed;
     return '';
 }
 
@@ -284,7 +284,7 @@ function renderOrderStatus(order) {
     } else {
         // Tarjeta VIP para pedidos pagados y activos
         const isUltra  = order.plan_name && order.plan_name.includes('$4.50');
-        const benefit  = (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip';
+        const benefit  = order.ultra_benefit || 'zip';
 
         let ultraBlock = '';
         if (isUltra && benefit === 'hosting') {
