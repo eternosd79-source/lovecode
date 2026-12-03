@@ -81,3 +81,7 @@ La migración `supabase/migrations/010_order_access_rpcs.sql` revoca SELECT/INSE
 La migración 008 fija el `search_path` de la tarea programada `expire_old_orders()` y mantiene sus permisos solo para el propietario/rol de tarea. Los triggers heredados de expiración pasan a ejecutarse como invoker y respetan un `expires_at` ya asignado por las RPCs seguras. La prueba PostgreSQL comprueba la aprobación Ultra con hosting extendido de nueve meses.
 
 El producto heredado "Membresía Hub" de USD 2.50 se retiró del selector, del redireccionamiento a WhatsApp y del panel de duraciones. Los planes actualmente ofrecidos son demo gratuita, básico, con fotos y Ultra Premium. El servidor mantiene la lista blanca y no acepta planes inventados o retirados.
+
+## Entrega de código fuente Ultra
+
+La migración 010 incluye `admin_set_order_zip` para completar pedidos Ultra prepagados que hayan seleccionado ZIP. El listado administrativo expone solo un indicador booleano `zip_ready`, nunca la URL del archivo. La RPC verifica `app_metadata.role = admin`, que el pedido esté activo y que el beneficio registrado sea ZIP. Los gerentes de restaurante no reciben ni pueden modificar enlaces de descarga.
