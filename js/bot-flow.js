@@ -159,6 +159,7 @@ if (btnBotComprar) {
             }
         }
 
+        try {
         // Normalize the simplified wizard labels to the server-approved plan catalog.
         const planMap = {
             'Demo Gratis ($0)': 'Gratis ($0, Solo demo 24h)',
