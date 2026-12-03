@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008, 009 y 010 no se han validado en staging. No uses este documento como autorización para publicar directamente.
+**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008, 009, 010 y 011 no se han validado en staging. No uses este documento como autorización para publicar directamente.
 
 ## 1. Plataforma y publicación estática
 
@@ -28,9 +28,9 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009 y 010 al final. No detengas el script antes de completar las tres migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009 y 010. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010 y 011. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, atribución QR por restaurante, permisos por RPC y entrega administrativa de ZIP. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
+Las migraciones 008–011 incorporan tokens privados/compartibles, RLS, atribución QR por restaurante, permisos por RPC y entrega administrativa de ZIP. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
 
 ## 3. Variables y secretos
 
@@ -87,7 +87,7 @@ En staging, además, completa:
 
 ## 7. Limitaciones conocidas
 
-- El bucket `user_uploads` sigue siendo público por compatibilidad; no subir fotografías sensibles hasta migrar a almacenamiento privado.
+- El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. Despliega `get-gift-content` para emitir URLs firmadas de una hora a partir de un token de regalo válido.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI no equivale a pruebas E2E ni a pentesting.
 - La infraestructura base de QR, atribución y aislamiento multi-tenant está en la rama de mejora; falta validarla en staging, activar un comercio piloto y acordar operación/comisiones.
@@ -111,3 +111,12 @@ Los pedidos Ultra con opción ZIP deben cumplir uno de estos flujos:
 - Cupón prepagado: el pedido se activa inmediatamente; el administrador utiliza la acción **Adjuntar ZIP** del panel para completar la entrega.
 
 La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra y beneficio ZIP. El listado administrativo devuelve solamente `zip_ready`, no la URL privada del archivo. No compartas el enlace ZIP desde el panel del restaurante.
+
+## 9. Almacenamiento privado y entrega de regalos (migración 011)
+
+1. Aplica `supabase/migrations/011_private_gift_photos.sql` después de 010.
+2. Despliega la Edge Function: `supabase functions deploy get-gift-content`.
+3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. Nunca las copies a Netlify ni al navegador.
+4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función valida ese token contra `get_gift_by_token`, que solo entrega regalos activos; luego firma las fotos privadas durante una hora.
+5. Prueba una foto nueva en staging: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados y URL firmada funcionando solo desde un enlace válido.
+6. Los archivos antiguos de `user_uploads` permanecen públicos para no romper regalos ya compartidos. No muevas ni borres esos objetos hasta completar un procedimiento separado de migración y comprobar los enlaces históricos.
