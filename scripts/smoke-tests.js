@@ -11,7 +11,6 @@ function getPlanTier(planLabel) {
   const price = parsePlanPrice(planLabel);
   if (price === 0 || /gratis|demo/.test(plan)) return 'free';
   if (price === 1.5 || /básico|basico/.test(plan)) return 'basic';
-  if (price === 2.5 || /hub|membres/.test(plan)) return 'hub';
   if (price === 3 || /personalizado|fotograf/.test(plan)) return 'personalized';
   if (price === 4.5 || /ultra/.test(plan)) return 'ultra';
   return 'unknown';
@@ -28,7 +27,7 @@ function run() {
   assertEqual(parsePlanPrice('Ultra ($4,50)'), 4.5, 'price comma decimal');
   assertEqual(parsePlanPrice('Demo Gratis ($0)'), 0, 'price free');
   assertEqual(getPlanTier('Básico ($1.50)'), 'basic', 'tier basic');
-  assertEqual(getPlanTier('Membresía Hub ($2.50)'), 'hub', 'tier hub');
+  assertEqual(getPlanTier('Membresía Hub ($2.50)'), 'unknown', 'retired Hub plan');
   assertEqual(getPlanTier('Personalizado ($3)'), 'personalized', 'tier personalized');
   assertEqual(getPlanTier('Ultra Premium ($4.50)'), 'ultra', 'tier ultra');
   assertEqual(getPlanTier('Demo Gratis ($0)'), 'free', 'tier free');
