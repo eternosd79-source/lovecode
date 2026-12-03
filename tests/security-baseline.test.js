@@ -78,6 +78,10 @@ test("homepage uses only the public aggregate counter", () => {
   assert.ok(orderAccessMigration.includes("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count"));
 });
 
+test("personalizer uses a single clean statement terminator after URL text processing", () => {
+  assert.doesNotMatch(personalizer, /\}\);;/);
+});
+
 test("new customer gift photos are private and signed only after gift-token validation", () => {
   assert.match(privatePhotoMigration, /gift_photos_private[\s\S]*?public,[\s\S]*?false/);
   assert.match(privatePhotoMigration, /file_size_limit[\s\S]*?5242880/);
