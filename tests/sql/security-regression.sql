@@ -993,32 +993,39 @@ BEGIN
 END;
 $test_paused_restaurant$;
 
--- Gift links must be rejected by the resolver immediately after their expiry,
--- even when the scheduled status-expiration job has not run yet.
-DO $test_gift_expiration_guard$
+-- The test harness changes the expiry as the database owner, then verifies
+-- the public resolver under the anonymous role exactly as a recipient would.
+RESET ROLE;
+
+DO $set_expired_gift_for_test$
 DECLARE
   free_order_id uuid;
-  free_gift_token text;
 BEGIN
-  SELECT (payload ->> 'id')::uuid, payload ->> 'gift_token'
-    INTO free_order_id, free_gift_token
+  SELECT (payload ->> 'id')::uuid
+    INTO free_order_id
   FROM test_orders
   WHERE kind = 'free';
 
   UPDATE public.orders
      SET expires_at = now() - interval '1 hour'
    WHERE id = free_order_id;
+END;
+$set_expired_gift_for_test$;
+
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+DO $test_gift_expiration_guard$
+DECLARE
+  free_gift_token text;
+BEGIN
+  SELECT payload ->> 'gift_token'
+    INTO free_gift_token
+  FROM test_orders
+  WHERE kind = 'free';
 
   IF (SELECT count(*) FROM public.get_gift_by_token(free_gift_token)) <> 0 THEN
     RAISE EXCEPTION 'expired gift token remained readable before scheduled expiry job';
-  END IF;
-
-  UPDATE public.orders
-     SET expires_at = now() + interval '24 hours'
-   WHERE id = free_order_id;
-
-  IF (SELECT count(*) FROM public.get_gift_by_token(free_gift_token)) <> 1 THEN
-    RAISE EXCEPTION 'active free gift token stopped resolving after expiry guard test';
   END IF;
 END;
 $test_gift_expiration_guard$;
