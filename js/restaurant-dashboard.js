@@ -203,11 +203,11 @@
     }
 
     const orders = ordersResult.data || [];
-    const paid = orders.filter(order => order.status === 'paid');
-    const total = paid.reduce((sum, order) => sum + (Number(order.price) || 0), 0);
+    const activated = orders.filter(order => order.status === 'paid');
+    const pending = orders.filter(order => order.status === 'pending');
     document.getElementById('partnerTotalOrders').textContent = String(orders.length);
-    document.getElementById('partnerPaidOrders').textContent = String(paid.length);
-    document.getElementById('partnerTotalSales').textContent = '$' + total.toFixed(2);
+    document.getElementById('partnerPaidOrders').textContent = String(activated.length);
+    document.getElementById('partnerPendingOrders').textContent = String(pending.length);
 
     renderOrders(orders);
     renderQrCodes(qrResult.data || []);
