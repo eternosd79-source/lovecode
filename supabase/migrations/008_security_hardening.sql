@@ -106,6 +106,44 @@ CREATE POLICY templates_admin_manage
   USING (public.is_app_admin())
   WITH CHECK (public.is_app_admin());
 
+-- Keep the database catalog aligned with the public catalog shipped to clients.
+INSERT INTO public.templates (slug, name)
+VALUES
+  ('arbol', 'Árbol Flores Doradas'),
+  ('agencia', 'Agencia de Osos'),
+  ('burbujas', 'Razones en Burbujas'),
+  ('boulevard', 'Boulevard Pareja'),
+  ('matrix', 'Lluvia Matrix'),
+  ('latido', 'Corazón Latido Ruby'),
+  ('osos', 'Osito Tirador'),
+  ('unidos', 'Corazones Unidos'),
+  ('libro', 'Libro 3D'),
+  ('carta', 'Carta Digital'),
+  ('arcade', 'Corazón Galáctico'),
+  ('codeheart', 'Código de Amor'),
+  ('cometa', 'Estrella Fugaz'),
+  ('corazon', 'Corazón Partículas'),
+  ('corazon3d', 'Corazón 3D Giratorio'),
+  ('cristal', 'Cristal Mágico'),
+  ('cupido', 'Flecha de Cupido'),
+  ('espacio', 'Viaje Espacial'),
+  ('estrellas', 'Cielo Estrellado'),
+  ('flores', 'Ramo de Flores'),
+  ('formando', 'Formando el Corazón'),
+  ('galaxia', 'Galaxia Solar'),
+  ('gatos', 'Gatos Románticos'),
+  ('hacker', 'Hacker de Amor'),
+  ('jardin', 'Jardín de Luces'),
+  ('monitor', 'Monitor Cardíaco'),
+  ('neon', 'Letrero Neón'),
+  ('poema', 'Poema Escrito'),
+  ('ruleta', 'Ruleta de Citas'),
+  ('ventana', 'Ventana al Cielo'),
+  ('vibrante', 'Corazón Fuego')
+ON CONFLICT (slug) DO UPDATE
+SET name = EXCLUDED.name;
+
+
 -- No direct anonymous access to orders. Public flows use narrow RPCs.
 CREATE POLICY orders_admin_manage
   ON public.orders FOR ALL TO authenticated
@@ -186,6 +224,7 @@ DECLARE
   v_status text := 'pending';
   v_expires_at timestamptz;
   v_promo public.promo_codes%ROWTYPE;
+  v_template public.templates%ROWTYPE;
   v_order public.orders%ROWTYPE;
   v_photo_url text;
 BEGIN
@@ -204,13 +243,22 @@ BEGIN
     RAISE EXCEPTION 'Plantilla inválida';
   END IF;
 
-  IF p_template_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1
+  SELECT *
+    INTO v_template
     FROM public.templates AS t
-    WHERE t.id = p_template_id
-      AND lower(t.slug) = lower(p_template_slug)
-  ) THEN
+    WHERE lower(t.slug) = lower(p_template_slug)
+    LIMIT 1;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'La plantilla seleccionada no existe en el catálogo';
+  END IF;
+
+  IF p_template_id IS NOT NULL AND p_template_id <> v_template.id THEN
     RAISE EXCEPTION 'La plantilla seleccionada no coincide con el catálogo';
+  END IF;
+
+  IF lower(trim(p_template_name)) <> lower(v_template.name) THEN
+    RAISE EXCEPTION 'El nombre de plantilla no coincide con el catálogo';
   END IF;
 
   -- Exact labels currently emitted by the main and quick checkout UIs.
@@ -347,8 +395,8 @@ BEGIN
     trim(p_target_name),
     trim(p_plan_name),
     v_price,
-    p_template_id,
-    trim(p_template_name),
+    v_template.id,
+    v_template.name,
     nullif(trim(coalesce(p_custom_date, '')), ''),
     nullif(trim(coalesce(p_custom_message, '')), ''),
     coalesce(p_photo_urls, ARRAY[]::text[]),
