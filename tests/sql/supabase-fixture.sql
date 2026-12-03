@@ -227,9 +227,9 @@ CREATE POLICY frontend_errors_insert_public
   ON public.frontend_errors FOR INSERT TO anon WITH CHECK (true);
 CREATE POLICY audit_log_select_admin
   ON public.audit_log FOR SELECT TO authenticated USING (true);
-CREATE POLICY upload_user_photos
+CREATE POLICY Permitir subida publica a user_uploads
   ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'user_uploads');
-CREATE POLICY read_user_photos
+CREATE POLICY Permitir lectura publica a user_uploads
   ON storage.objects FOR SELECT TO anon USING (bucket_id = 'user_uploads');
 
 INSERT INTO public.templates (slug, name)
