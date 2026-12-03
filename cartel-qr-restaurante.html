@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cartel QR de regalo gratuito | CorazónCódigo</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#240817">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 16px; min-height: 100vh; color: #fff6fa; background: #170812; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .toolbar { display: flex; justify-content: center; gap: 12px; margin: 0 auto 20px; }
+    .toolbar button, .toolbar a { appearance: none; border: 1px solid #694156; border-radius: 10px; padding: 11px 16px; color: #fff6fa; background: #301125; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .poster { width: min(100%, 620px); min-height: 820px; margin: auto; padding: 48px 42px; overflow: hidden; position: relative; text-align: center; border: 1px solid rgba(255, 183, 211, .35); border-radius: 28px; background: radial-gradient(circle at 50% 0%, #5b1c42 0, #2b1024 38%, #1c0a16 80%); box-shadow: 0 20px 80px rgba(0,0,0,.35); }
+    .brand { display: inline-flex; align-items: center; gap: 9px; color: #fff6fa; font-weight: 850; font-size: 1.15rem; letter-spacing: -.04em; }
+    .brand img { width: 34px; height: 34px; }
+    .eyebrow { margin: 38px 0 12px; color: #f7d88b; font-size: .78rem; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 0 auto 15px; max-width: 500px; font-size: clamp(2.15rem, 7vw, 3.6rem); line-height: 1.03; letter-spacing: -.065em; }
+    h1 span { color: #ff9dbd; }
+    .intro { max-width: 430px; margin: 0 auto 27px; color: #e6c9d7; font-size: 1.05rem; }
+    .qr-shell { width: 286px; min-height: 286px; max-width: 100%; margin: 0 auto 20px; padding: 14px; display: grid; place-items: center; border-radius: 22px; background: #fff; box-shadow: 0 16px 38px rgba(0,0,0,.28); }
+    #qrcode { display: grid; place-items: center; width: 100%; min-height: 258px; }
+    #qrcode img, #qrcode canvas { display: block; width: 258px !important; height: 258px !important; max-width: 100%; image-rendering: pixelated; }
+    .scan { margin: 0; color: #f7d88b; font-size: 1.2rem; font-weight: 900; letter-spacing: .04em; }
+    .support { margin: 8px 0 0; color: #d9bac9; font-size: .82rem; }
+    .url { overflow-wrap: anywhere; margin: 22px 0 0; color: #f5dbe6; font-size: .72rem; opacity: .82; }
+    .footer { margin: 28px 0 0; color: #d9bac9; font-size: .8rem; }
+    .error { color: #ffd5d5; font-size: .9rem; }
+    @media (max-width: 480px) { .poster { padding: 36px 22px; min-height: 0; } .eyebrow { margin-top: 28px; } .qr-shell { width: 260px; min-height: 260px; } #qrcode { min-height: 232px; } #qrcode img, #qrcode canvas { width: 232px !important; height: 232px !important; } }
+    @media print {
+      @page { size: A5 portrait; margin: 0; }
+      body { padding: 0; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .toolbar { display: none !important; }
+      .poster { width: 148mm; height: 210mm; min-height: 210mm; margin: 0; padding: 12mm 10mm; border: 0; border-radius: 0; box-shadow: none; }
+      .eyebrow { margin-top: 10mm; }
+      .qr-shell { width: 75mm; min-height: 75mm; padding: 3mm; }
+      #qrcode { min-height: 69mm; }
+      #qrcode img, #qrcode canvas { width: 69mm !important; height: 69mm !important; }
+      .url { font-size: 7pt; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar" aria-label="Controles del cartel">
+    <button id="printButton" type="button">Imprimir cartel / Guardar PDF</button>
+    <button id="downloadButton" type="button">Descargar QR PNG</button>
+    <a href="regalo-gratis.html" target="_blank" rel="noopener noreferrer">Ver landing page</a>
+  </div>
+
+  <main class="poster">
+    <div class="brand"><img src="logo-mark.svg" alt=""> Corazón<strong style="color:#ff9dbd">Código</strong></div>
+    <p class="eyebrow">Una sorpresa empieza aquí</p>
+    <h1>¿Quieres dar un regalo <span>gratis</span> a tu pareja?</h1>
+    <p class="intro">Escanea este código y descubre una experiencia digital que puedes compartir con esa persona especial.</p>
+    <div class="qr-shell">
+      <div id="qrcode" role="img" aria-label="Código QR para abrir la promoción de regalo digital gratuito"></div>
+    </div>
+    <p class="scan">ESCANEA Y DESCUBRE TU REGALO</p>
+    <p class="support">Abre la cámara de tu teléfono y apunta al código.</p>
+    <p class="url" id="campaignUrl">https://corazoncodigo.me/regalo-gratis.html</p>
+    <p class="footer">CorazónCódigo · Código para amarte ♥</p>
+    <p class="error" id="qrError" hidden>No se pudo generar el QR. Comprueba que js/qrcode.min.js se haya cargado.</p>
+  </main>
+
+  <script src="js/qrcode.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const targetUrl = "https://corazoncodigo.me/regalo-gratis.html?utm_source=restaurante&utm_medium=qr&utm_campaign=regalo_bienvenida&utm_content=caja";
+      const container = document.getElementById("qrcode");
+      const urlLabel = document.getElementById("campaignUrl");
+      const error = document.getElementById("qrError");
+      if (urlLabel) urlLabel.textContent = "corazoncodigo.me/regalo-gratis.html";
+      try {
+        if (typeof QRCode !== "function") throw new Error("QRCode no está disponible");
+        new QRCode(container, {
+          text: targetUrl,
+          width: 360,
+          height: 360,
+          colorDark: "#170812",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } catch (err) {
+        if (error) error.hidden = false;
+      }
+
+      document.getElementById("printButton")?.addEventListener("click", function () {
+        window.print();
+      });
+      document.getElementById("downloadButton")?.addEventListener("click", function () {
+        const image = container.querySelector("img");
+        const canvas = container.querySelector("canvas");
+        const dataUrl = canvas ? canvas.toDataURL("image/png") : (image ? image.src : "");
+        if (!dataUrl || !dataUrl.startsWith("data:image/")) {
+          if (error) error.hidden = false;
+          return;
+        }
+        const link = document.createElement("a");
+        link.href = dataUrl;
+        link.download = "corazoncodigo-qr-regalo-gratis.png";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+    })();
+  </script>
+</body>
+</html>
