@@ -5,7 +5,7 @@
 - Los QR se validan dentro de la transacción de creación de pedidos y no son credenciales de acceso.
 - RLS y función de rol para separar gerentes por restaurante.
 - Página pública muestra identidad del restaurante al escanear un QR.
-- Dashboard de gerente de solo lectura con resumen de pedidos, estado y QR para compartir.
+- Dashboard de gerente de solo lectura con resumen de pedidos, estado, enlace para compartir y descarga PNG de los QR.
 - Guía de onboarding para staging, alta de restaurante, cuentas gerente, códigos QR y validación multi-tenant.
 
 ### Validación
