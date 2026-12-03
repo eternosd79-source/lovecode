@@ -177,24 +177,24 @@ AS $$ BEGIN RETURN NEW; END $$;
 CREATE OR REPLACE FUNCTION public.set_expires_at_on_insert()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
-AS $ BEGIN RETURN NEW; END $;
+AS $$ BEGIN RETURN NEW; END $$;
 
 CREATE OR REPLACE FUNCTION public.expire_old_orders()
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER
-AS $ BEGIN
+AS $$ BEGIN
   UPDATE public.orders SET status = 'expired'
   WHERE status = 'paid' AND expires_at < now();
-END $;
+END $$;
 
 CREATE OR REPLACE FUNCTION public.log_order_changes()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
-AS $ BEGIN
+AS $$ BEGIN
   INSERT INTO public.audit_log(action, table_name, record_id)
   VALUES (TG_OP, TG_TABLE_NAME, COALESCE(NEW.id, OLD.id));
   RETURN COALESCE(NEW, OLD);
-END $;
+END $$;
 
 CREATE SCHEMA IF NOT EXISTS storage;
 
