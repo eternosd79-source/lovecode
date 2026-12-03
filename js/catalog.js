@@ -591,10 +591,9 @@ function renderCatalog(filter = 'all') {
                 <div class="card-actions" style="display:flex; flex-direction:column; gap:10px;">
                     <button class="btn-secondary btn-preview" data-id="${item.id}" style="width:100%; border-color: rgba(6,182,212,0.5); color:#06b6d4;"><i class="fa-solid fa-eye"></i> Ver Vista Previa</button>
                     ${isGratis ? `
-                        <div style="display:flex; gap:10px;">
-                            <button class="btn-copiar-link" data-path="${item.path}" data-name="${item.name}" style="flex:1; display:flex; align-items:center; justify-content:center; background:#10b981; border:none; color:white; border-radius:8px; font-weight:600; font-size:0.85rem; cursor:pointer; padding:10px;"><i class="fa-solid fa-copy" style="margin-right:5px;"></i> Copiar Link</button>
-                            <button class="btn-qr-direct" data-id="${item.id}" data-name="${item.name}" style="background:white; color:black; border:none; padding:10px; border-radius:8px; cursor:pointer;"><i class="fa-solid fa-qrcode"></i></button>
-                        </div>
+                        <button type="button" class="btn-create-free" data-id="${item.id}" data-name="${item.name}" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(110deg,#10b981,#059669);border:none;color:white;border-radius:10px;font-weight:750;font-size:.9rem;cursor:pointer;padding:12px;">
+                            <i class="fa-solid fa-gift"></i> Crear mi regalo GRATIS
+                        </button>
                     ` : `
                         <a class="btn-comprar" href="personalizar.html?t=${item.id}" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Personalizar y Comprar</a>
                     `}
