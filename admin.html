@@ -615,9 +615,20 @@
                         <i class="fa-solid fa-trash"></i> Borrar
                    </button>`;
 
+            const isUltraOrder = Boolean(order.plan_name &&
+                (order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra')));
+            const ultraBenefit = isUltraOrder
+                ? (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip'
+                : 'zip';
+            const btnAttachZip = `<button class="btn-secondary" onclick="attachOrderZip('${order.id}')" style="margin-bottom:4px;width:100%;">
+                        <i class="fa-solid fa-file-zipper"></i> Adjuntar ZIP
+                   </button>`;
+
             let actionsBtns = '';
             if (order.status === 'pending') {
                 actionsBtns = btnAprobar + btnEliminar;
+            } else if (order.status === 'paid' && isUltraOrder && ultraBenefit === 'zip' && !order.zip_ready) {
+                actionsBtns = btnAttachZip + btnRevocar;
             } else if (order.status === 'paid') {
                 actionsBtns = btnRevocar;
             } else {
@@ -725,6 +736,45 @@
 
         if (error) alert('Error: ' + error.message);
         else loadOrders();
+    }
+
+    async function attachOrderZip(id) {
+        const order = allOrders.find(item => item.id === id);
+        if (!order || order.status !== 'paid' || order.zip_ready) {
+            alert('Este pedido no necesita un archivo ZIP o ya tiene uno adjunto.');
+            return;
+        }
+
+        const input = prompt('📦 Pega aquí el enlace HTTPS del archivo ZIP que corresponde a este pedido:');
+        if (input === null) return;
+
+        let zipUrl;
+        try {
+            const parsed = new URL(input.trim());
+            if (parsed.protocol !== 'https:') throw new Error('HTTPS requerido');
+            zipUrl = parsed.href;
+        } catch {
+            alert('El enlace ZIP debe ser una URL HTTPS válida.');
+            return;
+        }
+
+        const client = adminSupabase || window.db;
+        if (!client) {
+            alert('Sin conexión a la base de datos.');
+            return;
+        }
+
+        try {
+            const { error } = await client.rpc('admin_set_order_zip', {
+                p_order_id: id,
+                p_zip_url: zipUrl
+            });
+            if (error) throw error;
+            alert('Archivo ZIP asociado correctamente al pedido.');
+            await loadOrders();
+        } catch (error) {
+            alert('No se pudo adjuntar el archivo: ' + (error.message || 'Error desconocido'));
+        }
     }
 
     let orderToDelete = null;
