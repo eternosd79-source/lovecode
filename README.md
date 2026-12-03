@@ -2,7 +2,7 @@
 
 > **Experiencias web románticas personalizadas con tu música, tus fotos y tus palabras.**
 
-**31 experiencias temáticas inmersivas | Desde $1.50 USD | 5.0★ (128+ reseñas)**
+**31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
 ---
 
@@ -46,11 +46,11 @@
 ### Planes de Precios
 | Plan | Precio | Incluye |
 |------|--------|---------|
-| **Demo Gratis** | $0 | Link público, sin personalización |
-| **Básico** | $1.50 | Personalización completa |
-| **Hub** | $2.50 | Afiliación + 20% comisión |
-| **Personalizado** | $3.00 | Soporte prioritario |
-| **Ultra** | $4.50 | Código fuente (ZIP) |
+| **Demo Gratis** | $0 | Experiencia de prueba durante 24 horas |
+| **Básico** | $1.50 | Personalización, duración de 14 días |
+| **Con Fotos** | $3.00 | Personalización con fotografías, duración de 75 días |
+| **Ultra Premium** | $4.50 | Fotos, música y opción de ZIP o hosting extendido |
+
 
 ### Funcionalidades Principales
 - 🎯 Catálogo filtrable por categoría
@@ -60,7 +60,7 @@
 - 📤 Descarga de ZIP (código fuente)
 - 🤝 Sistema de afiliados con comisiones
 - 📱 PWA (Responsive + Offline)
-- 🔔 Notificaciones con Toast
+- 🔔 Mensajes de estado con Toast
 - 🎬 Previsualización en tiempo real
 
 ---
@@ -238,99 +238,31 @@ open http://localhost:8000
 
 ## 📦 Deploy
 
-### Opción 1: GitHub Pages (Gratis)
-```bash
-# 1. Push a GitHub
-git add .
-git commit -m "Mejoras integrales v3.1"
-git push origin main
+El proyecto es un sitio estático HTML/CSS/JavaScript alojado en Netlify. La rama de
+endurecimiento actual no está fusionada ni desplegada. El procedimiento vigente,
+incluyendo el orden de migraciones Supabase 008–010, está en
+[DEPLOYMENT.md](DEPLOYMENT.md).
 
-# 2. GitHub Actions ejecuta:
-#    - Inyecta variables de entorno (desde Secrets)
-#    - Deploya a gh-pages
-
-# 3. Sitio disponible en:
-# https://tuuser.github.io/lovecode/
-```
-
-### Opción 2: Vercel (Recomendado)
-```bash
-# 1. Conectar con Vercel (login con GitHub)
-vercel
-
-# 2. Configurar variables de entorno
-# Settings > Environment Variables
-
-# 3. Deploy automático en push
-```
-
-### Opción 3: Netlify
-```bash
-# 1. Conectar con Netlify (login con GitHub)
-netlify deploy
-
-# 2. Configurar variables
-# Settings > Build & deploy > Environment
-
-# 3. Deploy automático
-```
-
-### GitHub Secrets Requeridos
-```
-SUPABASE_URL          → https://qmnbcmioylgmcbzqrjiv.supabase.co
-SUPABASE_KEY          → sb_publishable_...
-PAYPHONE_LINK         → https://ppls.me/...
-WHATSAPP_NUMBER       → 593990480389
-```
+No configures despliegue automático directamente desde esta rama hacia producción.
+Primero ejecuta CI, valida Supabase staging y revisa el pull request.
 
 ---
 
 ## 🔒 Seguridad
 
-### Credenciales
-- ✅ Centralizadas en `env-config.js`
-- ✅ NO hardcodeadas en repositorio
-- ✅ Variables de entorno en prod
-- ✅ GitHub Secrets para CI/CD
+- La clave Supabase publishable del navegador es pública por diseño; nunca expongas
+  `service_role`, `sb_secret`, claves de Resend ni secretos de Edge Functions.
+- Los pedidos se crean y administran mediante RPCs con validación de rol.
+- El rol `authenticated` no tiene acceso directo a la tabla `orders`.
+- El seguimiento usa un token privado; el enlace público del regalo usa otro token distinto.
+- Los gerentes de restaurantes reciben únicamente una proyección operativa de su propio local.
+- El bucket de fotos sigue público temporalmente por compatibilidad; no subas fotografías
+  sensibles hasta migrar a almacenamiento privado con URLs firmadas.
+- Los pagos todavía requieren verificación y aprobación manual; no hay webhook firmado
+  activado en esta versión.
 
-### XSS Prevention
-- ✅ Sanitización global con `Sanitizer.js`
-- ✅ Escape HTML automático
-- ✅ Validación de URLs
-- ✅ Creación segura de DOM
-
-### RLS (Row Level Security)
-- ✅ Políticas en Supabase
-- ✅ Funciones RPC validadas
-- ✅ Constraints en BD
-- ✅ Audit log de cambios
-
-### Otros
-- ✅ HTTPS obligatorio
-- ✅ CORS habilitado en Supabase
-- ✅ Rate limiting en producción
-- ✅ Monitoreo con Sentry (en setup)
-
-Más detalles: [SECURITY.md](SECURITY.md)
-
----
-
-## 📊 Rendimiento
-
-### Web Vitals Actuales
-| Métrica | Antes | Después | Mejora |
-|---------|-------|---------|--------|
-| LCP | ~3.5s | ~1.2s | ⚡ -66% |
-| CLS | 0.2 | 0.08 | ⚡ -60% |
-| FID | ~200ms | ~80ms | ⚡ -60% |
-| Splash | 1600ms | 300ms | ⚡ -81% |
-
-### Optimizaciones
-- 🔴 Splash screen reducido (1600ms → 300ms)
-- 🔴 Lazy loading de imágenes
-- 🔴 Service Worker + caching
-- 🔴 Preload de fonts críticas
-- 🔴 DNS prefetch para CDNs
+Consulta [SECURITY.md](SECURITY.md) y [RESTAURANT_ONBOARDING.md](RESTAURANT_ONBOARDING.md)
+antes de usar el sistema con clientes o comercios reales.
 
 ---
 
