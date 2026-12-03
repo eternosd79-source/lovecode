@@ -424,7 +424,8 @@ RETURNS TABLE (
   zip_url text,
   created_at timestamptz,
   expires_at timestamptz,
-  template_id uuid
+  template_id uuid,
+  ultra_benefit text
 )
 LANGUAGE sql
 SECURITY DEFINER
@@ -440,7 +441,8 @@ AS $$
     CASE WHEN o.status = 'paid' THEN o.zip_url ELSE NULL END,
     o.created_at,
     o.expires_at,
-    o.template_id
+    o.template_id,
+    CASE WHEN o.status = 'paid' THEN o.dynamic_texts ->> 'ultra_benefit' ELSE NULL END
   FROM public.orders AS o
   WHERE o.tracking_token::text = lower(trim(coalesce(p_tracking_token, '')))
   LIMIT 1;
