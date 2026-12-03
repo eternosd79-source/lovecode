@@ -64,12 +64,15 @@ INSERT INTO public.restaurant_qr_codes (
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
--- Anonymous direct reads of sensitive tables must return no rows.
+-- Anonymous roles cannot access the orders table at all; they must use scoped RPCs.
 DO $test_anon_reads$
 BEGIN
-  IF (SELECT count(*) FROM public.orders) <> 0 THEN
-    RAISE EXCEPTION 'anon can read orders directly';
-  END IF;
+  BEGIN
+    PERFORM 1 FROM public.orders;
+    RAISE EXCEPTION 'anon direct read of orders unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
   IF (SELECT count(*) FROM public.affiliates) <> 0 THEN
     RAISE EXCEPTION 'anon can read affiliates directly';
   END IF;
@@ -383,7 +386,7 @@ BEGIN
 END;
 $test_coupon_consumption$;
 
--- Authenticated users without the admin claim must still see no orders.
+-- Authenticated non-admin users cannot query orders or call admin RPCs.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{}}', true);
 DO $test_non_admin$
@@ -391,13 +394,22 @@ BEGIN
   IF public.is_app_admin() THEN
     RAISE EXCEPTION 'non-admin authenticated user was treated as admin';
   END IF;
-  IF (SELECT count(*) FROM public.orders) <> 0 THEN
-    RAISE EXCEPTION 'non-admin authenticated user can read orders';
-  END IF;
+  BEGIN
+    PERFORM 1 FROM public.orders;
+    RAISE EXCEPTION 'non-admin direct order access unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM * FROM public.admin_list_orders();
+    RAISE EXCEPTION 'non-admin was allowed to call admin_list_orders';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'No autorizado' THEN RAISE; END IF;
+  END;
 END;
 $test_non_admin$;
 
--- A restaurant manager can read only the orders and QR codes for their tenant.
+-- A restaurant manager can call only its own limited order projection.
 SELECT set_config(
   'request.jwt.claims',
   '{"role":"authenticated","app_metadata":{"role":"restaurant_manager","restaurant_id":"11111111-1111-4111-8111-111111111111"}}',
@@ -406,6 +418,7 @@ SELECT set_config(
 DO $test_restaurant_manager$
 DECLARE
   v_order record;
+  v_order_json jsonb;
 BEGIN
   IF NOT public.is_restaurant_manager('11111111-1111-4111-8111-111111111111') THEN
     RAISE EXCEPTION 'restaurant manager claim was not recognized';
@@ -413,8 +426,10 @@ BEGIN
   IF public.is_restaurant_manager('99999999-9999-4999-8999-999999999999') THEN
     RAISE EXCEPTION 'restaurant manager can impersonate another tenant';
   END IF;
-  IF (SELECT count(*) FROM public.orders) <> 1 THEN
-    RAISE EXCEPTION 'restaurant manager does not see exactly its own order';
+  IF (SELECT count(*) FROM public.get_restaurant_orders(
+      '11111111-1111-4111-8111-111111111111'
+    )) <> 1 THEN
+    RAISE EXCEPTION 'restaurant manager does not receive exactly its own order';
   END IF;
   IF (SELECT count(*) FROM public.restaurants) <> 1 THEN
     RAISE EXCEPTION 'restaurant manager cannot read its restaurant profile';
@@ -422,31 +437,55 @@ BEGIN
   IF (SELECT count(*) FROM public.restaurant_qr_codes) <> 1 THEN
     RAISE EXCEPTION 'restaurant manager cannot read its own QR codes';
   END IF;
+
   SELECT * INTO v_order
-    FROM public.orders
-   WHERE source_channel = 'restaurant_qr'
+    FROM public.get_restaurant_orders('11111111-1111-4111-8111-111111111111')
    LIMIT 1;
-  IF v_order.restaurant_id <> '11111111-1111-4111-8111-111111111111'::uuid
-     OR v_order.restaurant_table_label <> 'Mesa 08'
+  v_order_json := to_jsonb(v_order);
+
+  IF v_order.restaurant_table_label <> 'Mesa 08'
      OR v_order.restaurant_campaign <> 'Aniversarios' THEN
     RAISE EXCEPTION 'restaurant order attribution was not stored correctly';
   END IF;
-  IF v_order.dynamic_texts ? 'restaurant_qr_token' THEN
-    RAISE EXCEPTION 'public gift JSON still contains the restaurant QR token';
+  IF v_order_json ? 'tracking_token'
+     OR v_order_json ? 'gift_token'
+     OR v_order_json ? 'custom_message'
+     OR v_order_json ? 'dynamic_texts'
+     OR v_order_json ? 'final_link'
+     OR v_order_json ? 'zip_url'
+     OR v_order_json ? 'photo_urls'
+     OR v_order_json ? 'music_url' THEN
+    RAISE EXCEPTION 'manager projection contains private order fields: %', v_order_json;
   END IF;
-  -- Managers may read their tenant but cannot edit it or create QR codes.
+
+  BEGIN
+    PERFORM * FROM public.get_restaurant_orders('99999999-9999-4999-8999-999999999999');
+    RAISE EXCEPTION 'manager RPC exposed another restaurant';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'No autorizado para este restaurante' THEN RAISE; END IF;
+  END;
+
+  -- The shared authenticated role has no direct SELECT/UPDATE/DELETE on orders.
+  BEGIN
+    PERFORM 1 FROM public.orders;
+    RAISE EXCEPTION 'manager direct order access unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    UPDATE public.orders SET status = 'paid'
+    WHERE restaurant_id = '11111111-1111-4111-8111-111111111111';
+    RAISE EXCEPTION 'manager unexpectedly approved an order directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  -- Managers may read their own business profile but cannot edit it or create QR codes.
   UPDATE public.restaurants
      SET business_name = 'Nombre manipulado'
    WHERE id = '11111111-1111-4111-8111-111111111111';
   IF FOUND THEN
     RAISE EXCEPTION 'restaurant manager unexpectedly updated restaurant profile';
-  END IF;
-
-  UPDATE public.orders
-     SET status = 'paid'
-   WHERE restaurant_id = '11111111-1111-4111-8111-111111111111';
-  IF FOUND THEN
-    RAISE EXCEPTION 'restaurant manager unexpectedly approved an order';
   END IF;
 
   BEGIN
@@ -477,20 +516,21 @@ BEGIN
 END;
 $test_restaurant_manager$;
 
--- Audit entries from anonymous order creation remain inaccessible to anon.
--- They are visible only after the trusted administrator claim is set.
--- A row is written for each insert performed through the secure RPC.
--- A delete is tested below after admin access is established.
-
--- A trusted app_metadata role grants administration access.
+-- A trusted app_metadata role grants administration access only through RPCs.
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{"role":"admin"}}', true);
 DO $test_admin$
 BEGIN
   IF NOT public.is_app_admin() THEN
     RAISE EXCEPTION 'admin claim was not recognized';
   END IF;
-  IF (SELECT count(*) FROM public.orders) <> 5 THEN
-    RAISE EXCEPTION 'admin cannot read all orders';
+  BEGIN
+    PERFORM 1 FROM public.orders;
+    RAISE EXCEPTION 'global admin direct order access unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  IF (SELECT count(*) FROM public.admin_list_orders()) <> 5 THEN
+    RAISE EXCEPTION 'admin RPC cannot read all orders';
   END IF;
   IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 5 THEN
     RAISE EXCEPTION 'order insert audit entries missing or not visible to admin';
@@ -498,10 +538,12 @@ BEGIN
 END;
 $test_admin$;
 
--- An administrator updates one test order; old and new values must be captured.
-UPDATE public.orders
-SET customer_name = 'Cliente CI actualizado'
-WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending');
+-- An administrator approves a pending order; server code sets its status and expiry.
+SELECT public.admin_approve_order(
+  (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending'),
+  NULL,
+  false
+);
 
 DO $test_update_audit$
 BEGIN
@@ -509,17 +551,22 @@ BEGIN
     SELECT 1 FROM public.audit_log
     WHERE table_name = 'orders' AND action = 'UPDATE'
       AND record_id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
-      AND old_values ->> 'customer_name' = 'Cliente CI'
-      AND new_values ->> 'customer_name' = 'Cliente CI actualizado'
+      AND old_values ->> 'status' = 'pending'
+      AND new_values ->> 'status' = 'paid'
   ) THEN
     RAISE EXCEPTION 'order update audit entry missing or incomplete';
+  END IF;
+  IF (SELECT expires_at FROM public.orders WHERE id =
+      (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')) IS NULL THEN
+    RAISE EXCEPTION 'admin approval did not assign expiration';
   END IF;
 END;
 $test_update_audit$;
 
--- An administrator deletes one test order; the trigger must record the deletion.
-DELETE FROM public.orders
-WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending');
+-- Deleting an order and releasing its coupon are one server-side transaction.
+SELECT public.admin_delete_order(
+  (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')
+);
 
 DO $test_delete_audit$
 BEGIN
@@ -533,6 +580,18 @@ BEGIN
   END IF;
 END;
 $test_delete_audit$;
+
+-- Deleting the prepaid test order releases its coupon atomically.
+SELECT public.admin_delete_order(
+  (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'promo')
+);
+DO $test_promo_release$
+BEGIN
+  IF (SELECT is_used FROM public.promo_codes WHERE code = 'PROMO1234') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'deleting order did not release its promo code';
+  END IF;
+END;
+$test_promo_release$;
 
 -- An administrator pauses the restaurant; the same printed QR must stop working.
 UPDATE public.restaurants
