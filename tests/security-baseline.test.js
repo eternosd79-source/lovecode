@@ -526,3 +526,8 @@ test("gift delivery bounds streamed request bodies and rejects non-object JSON",
   assert.match(giftContentFunction, /parsed === null \|\| typeof parsed !== "object" \|\| Array\.isArray\(parsed\)/);
   assert.match(giftContentFunction, /error instanceof RequestTooLargeError/);
 });
+
+test("admin promo error messages are escaped before entering HTML", () => {
+  assert.match(admin, /No se pudo guardar en BD: \$\{escapeAdminHtml\(error\.message\)\}/);
+  assert.match(admin, /function escapeAdminHtml\(value\)/);
+});
