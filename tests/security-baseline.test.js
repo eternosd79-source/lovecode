@@ -343,6 +343,14 @@ test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
   assert.doesNotMatch(aggregateFunction, /^AS \$/m);
 });
 
+test("restaurant order projection omits customer identity and gift/private fields", () => {
+  const fnStart = orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.get_restaurant_orders");
+  const fnEnd = orderAccessMigration.indexOf("REVOKE ALL ON FUNCTION public.get_restaurant_orders", fnStart);
+  const projection = orderAccessMigration.slice(fnStart, fnEnd);
+  assert.doesNotMatch(projection, /customer_name|tracking_token|gift_token|final_link|zip_url|custom_message|photo_urls|music_url/);
+  assert.match(restaurantDashboard, /'Pedido #' \+ String\(order\.id/);
+});
+
 test("order access is role-checked and returns minimized projections", () => {
   assert.match(orderAccessMigration, /REVOKE ALL ON TABLE public\.orders FROM PUBLIC, anon, authenticated/);
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_list_orders/);
