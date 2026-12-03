@@ -383,71 +383,48 @@ if (btnApplyPromo && inpPromoCode) {
         btnApplyPromo.disabled = true;
 
         try {
-            const { data, error } = await db.from('promo_codes').select('*').eq('code', code).eq('is_used', false).maybeSingle();
-            
-            if (error || !data) {
+            const { data, error } = await db.rpc('validate_promo_code', {
+                p_code: code,
+                p_template_slug: activeTemplateInfo?.id || '',
+                p_plan_name: dataForm.plan || ''
+            });
+
+            if (error) throw error;
+            if (!data?.valid) {
                 promoCodeMsg.style.display = 'block';
                 promoCodeMsg.style.color = '#ff5e7e';
-                promoCodeMsg.innerText = '❌ Código inválido o ya ha sido utilizado.';
-            } else {
-                // Validación de Plantilla (si el código tiene template_id)
-                if (data.template_id && activeTemplateInfo && data.template_id !== activeTemplateInfo.id) {
-                    promoCodeMsg.style.display = 'block';
-                    promoCodeMsg.style.color = '#ff5e7e';
-                    promoCodeMsg.innerText = `❌ Código válido solo para la plantilla: ${data.template_id.toUpperCase()}.`;
-                    btnApplyPromo.innerHTML = '<i class="fa-solid fa-check"></i> Canjear';
-                    btnApplyPromo.disabled = false;
-                    return;
-                }
-
-                // Validación de Plan (si el código tiene plan_name)
-                if (data.plan_name && dataForm.plan) {
-                    const requiredLow = data.plan_name.toLowerCase();
-                    const selectedTier = getPlanTier(dataForm.plan);
-                    let match = false;
-                    if (requiredLow === 'basico' && selectedTier === 'basic') match = true;
-                    if (requiredLow === 'personalizado' && selectedTier === 'personalized') match = true;
-                    if (requiredLow === 'ultra' && selectedTier === 'ultra') match = true;
-                    
-                    if (!match) {
-                        const planLabels = { 'basico': 'Básico ($1.50)', 'personalizado': 'Personalizado ($3.00)', 'ultra': 'Ultra Premium ($4.50)' };
-                        promoCodeMsg.style.display = 'block';
-                        promoCodeMsg.style.color = '#ff5e7e';
-                        promoCodeMsg.innerText = `❌ Código válido solo para el Plan ${planLabels[requiredLow] || data.plan_name}.`;
-                        btnApplyPromo.innerHTML = '<i class="fa-solid fa-check"></i> Canjear';
-                        btnApplyPromo.disabled = false;
-                        return;
-                    }
-                }
-
-                // Código Válido
-                promoCodeMsg.style.display = 'block';
-                promoCodeMsg.style.color = '#10b981';
-                promoCodeMsg.innerText = '✅ ¡Código aplicado con éxito! Tu regalo está pagado.';
-                
-                // Actualizar plan y precio
-                dataForm.usedPromo = data.code;
-                dataForm.plan = dataForm.plan + " (Pre-Pagado)";
-                const sumPlan = document.getElementById('sumPlan');
-                if (sumPlan) {
-                    sumPlan.textContent = dataForm.plan;
-                    const paidBadge = document.createElement('span');
-                    paidBadge.className = 'badge';
-                    paidBadge.style.background = '#10b981';
-                    paidBadge.textContent = 'PAGADO';
-                    sumPlan.append(' ', paidBadge);
-                }
-                
-                // Ocultar tabs de banco
-                const payEcuador = document.getElementById('payEcuador');
-                const paymentTabs = document.querySelector('.payment-tabs');
-                if (payEcuador) payEcuador.style.display = 'none';
-                if (paymentTabs) paymentTabs.style.display = 'none';
-                
-                inpPromoCode.disabled = true;
+                promoCodeMsg.textContent = data?.message || 'Código inválido o ya utilizado.';
+                return;
             }
+
+            // La validación es orientativa; el servidor vuelve a comprobar y
+            // consume el código atómicamente al crear el pedido.
+            promoCodeMsg.style.display = 'block';
+            promoCodeMsg.style.color = '#10b981';
+            promoCodeMsg.textContent = 'Código reconocido. Se confirmará al crear el pedido.';
+            dataForm.usedPromo = data.code;
+            dataForm.plan = dataForm.plan + ' (Pre-Pagado)';
+
+            const sumPlan = document.getElementById('sumPlan');
+            if (sumPlan) {
+                sumPlan.textContent = dataForm.plan;
+                const paidBadge = document.createElement('span');
+                paidBadge.className = 'badge';
+                paidBadge.style.background = '#10b981';
+                paidBadge.textContent = 'PENDIENTE DE CONFIRMACIÓN';
+                sumPlan.append(' ', paidBadge);
+            }
+
+            const payEcuador = document.getElementById('payEcuador');
+            const paymentTabs = document.querySelector('.payment-tabs');
+            if (payEcuador) payEcuador.style.display = 'none';
+            if (paymentTabs) paymentTabs.style.display = 'none';
+            inpPromoCode.disabled = true;
         } catch (e) {
-            console.error(e);
+            console.error('[Checkout] No se pudo validar el cupón:', e);
+            promoCodeMsg.style.display = 'block';
+            promoCodeMsg.style.color = '#ff5e7e';
+            promoCodeMsg.textContent = 'No se pudo validar el código. Inténtalo de nuevo.';
         }
 
         btnApplyPromo.innerHTML = '<i class="fa-solid fa-check"></i> Canjear';
@@ -510,127 +487,75 @@ if (btnFinishOrder) {
         }
 
         try {
-        // --- NUEVO: IP BLOCKING PARA FREE TIER ---
-        if (getPlanTier(dataForm.plan) === 'free') {
-            if (localStorage.getItem('free_code_used')) {
-                alert("Ya has utilizado tu código gratuito de 24 horas. Por favor, adquiere un plan para continuar apoyando el proyecto.");
-                return;
-            }
-            try {
-                const res = await fetch('https://api.ipify.org?format=json');
-                const ipData = await res.json();
-                const ip = ipData.ip;
-                
-                if (window.db) {
-                    const { data: ipCheck } = await window.db.from('free_tier_ips').select('ip_address').eq('ip_address', ip).maybeSingle();
-                    if (ipCheck) {
-                        localStorage.setItem('free_code_used', 'true');
-                        alert("Esta dirección IP ya ha generado un código gratuito previamente. Por favor, adquiere un plan premium.");
-                        return;
-                    }
-                    // Insertar la nueva IP
-                    await window.db.from('free_tier_ips').insert([{ ip_address: ip }]);
-                }
-                localStorage.setItem('free_code_used', 'true');
-            } catch (e) {
-                console.warn("No se pudo validar la IP, continuando de forma local...", e);
-                localStorage.setItem('free_code_used', 'true');
-            }
-        }
-        // --- FIN IP BLOCKING ---
-
-        const tempId = "LC-" + Math.random().toString(36).substr(2, 6).toUpperCase();
-        const price = parsePlanPrice(dataForm.plan);
-
-        if (db) {
-            try {
-                let templateUUID = null;
-                try {
-                    const { data: tData, error: tErr } = await db.from('templates')
-                        .select('id').eq('slug', activeTemplateInfo.id).maybeSingle();
-                    if (tData && !tErr) templateUUID = tData.id;
-                } catch(tEx) {
-                    console.warn('[Checkout] Tabla templates no encontrada, continuando sin FK:', tEx.message);
-                }
-
-                const dynamicTexts = {};
-                if (activeTemplateInfo.editableTexts) {
-                    activeTemplateInfo.editableTexts.forEach(field => {
-                        const el = document.getElementById(`dyn_${field.id}`);
-                        if (el) dynamicTexts[field.id] = el.value.trim();
-                        if (field.selector) {
-                            dynamicTexts[`__selector__${field.id}`] = field.selector;
-                        }
-                    });
-                }
-                if (dataForm.flImg) {
-                    dynamicTexts['flImg'] = dataForm.flImg;
-                    dynamicTexts['flS']   = dataForm.flS;
-                    dynamicTexts['flX']   = dataForm.flX;
-                    dynamicTexts['flY']   = dataForm.flY;
-                }
-
-                const photosInput = document.getElementById('inpPhotos') ? document.getElementById('inpPhotos').value : "";
-                const photoArray  = photosInput.split(/[\n, ]+/).filter(link => link.trim().startsWith('http'));
-
-                // Guardamos plan_duration_hours como referencia informativa.
-                // El campo expires_at real lo calcula el trigger de Supabase al aprobar.
-                const planHours = getPlanHours(dataForm.plan);
-
-                const orderData = {
-                    customer_name:   dataForm.destino || "Cliente Web",
-                    target_name:     dataForm.destino || "N/A",
-                    plan_name:       dataForm.plan,
-                    price:           price,
-                    template_id:     templateUUID,
-                    template_name:   activeTemplateInfo.name,
-                    custom_date:     dataForm.date     || "",
-                    custom_message:  dataForm.message  || "",
-                    photo_urls:      [],
-                    music_url:       dataForm.musicUrl || "",
-                    music_start:     parseInt(dataForm.musicStart)    || 0,
-                    music_duration:  parseInt(dataForm.musicDuration) || 30,
-                    dynamic_texts:   { ...dynamicTexts, ultra_benefit: dataForm.ultraBenefit || 'zip' },
-                    status:          'pending'
-                    // expires_at: lo establece el trigger en Supabase al cambiar status → 'paid'
-                };
-
-                const { data: insertData, error: insertError } = await db.from('orders').insert([orderData]).select();
-                if (insertError) throw insertError;
-                if (insertData && insertData.length > 0) {
-                    if (typeof window.logOrderEvent === 'function') {
-                        await window.logOrderEvent(insertData[0].id, 'order_created', {
-                            plan: dataForm.plan,
-                            template: activeTemplateInfo?.id || ''
-                        });
-                    }
-                    // Si usó un código promocional, lo marcamos como usado y marcamos la orden como 'paid'
-                    if (dataForm.usedPromo) {
-                        const { data: redeemResult, error: redeemErr } = await db.rpc('redeem_promo_code', {
-                            p_code: dataForm.usedPromo,
-                            p_order_id: insertData[0].id
-                        });
-                        if (redeemErr || !redeemResult) {
-                            throw new Error('No se pudo canjear el código promocional.');
-                        }
-                        await db.from('orders').update({ status: 'paid' }).eq('id', insertData[0].id);
-                        insertData[0].status = 'paid';
-                        if (typeof window.logOrderEvent === 'function') {
-                            await window.logOrderEvent(insertData[0].id, 'promo_redeemed', { promo: dataForm.usedPromo });
-                        }
-                    }
-                    processFinalOrder(insertData[0]);
-                    return;
-                }
-            } catch (e) {
-                console.warn("Error Supabase — modo contingencia activado:", e);
-                if (typeof window.logFrontendError === 'function') {
-                    window.logFrontendError('checkout_insert_error', e?.message || 'Error creating order');
-                }
-            }
+        // Do not emulate a successful order when Supabase is unavailable.
+        // An offline pseudo-ID cannot be tracked, paid or recovered safely.
+        if (!window.db) {
+            throw new Error('No hay conexión segura con el servicio de pedidos. Inténtalo nuevamente.');
         }
 
-        processFinalOrder({ id: tempId, customer_name: dataForm.destino || "Cliente", plan_name: dataForm.plan }, true);
+        const dynamicTexts = {};
+        if (activeTemplateInfo.editableTexts) {
+            activeTemplateInfo.editableTexts.forEach(field => {
+                const el = document.getElementById(`dyn_${field.id}`);
+                if (el) dynamicTexts[field.id] = el.value.trim();
+                if (field.selector) dynamicTexts[`__selector__${field.id}`] = field.selector;
+            });
+        }
+        if (dataForm.flImg) {
+            dynamicTexts.flImg = dataForm.flImg;
+            dynamicTexts.flS = dataForm.flS;
+            dynamicTexts.flX = dataForm.flX;
+            dynamicTexts.flY = dataForm.flY;
+        }
+
+        const templateQuery = await window.db.from('templates')
+            .select('id')
+            .eq('slug', activeTemplateInfo.id)
+            .maybeSingle();
+        if (templateQuery.error) throw templateQuery.error;
+
+        const promoInput = document.getElementById('inpPromoCode');
+        const promoCode = dataForm.usedPromo || (promoInput?.value.trim() || null);
+
+        const { data: createdOrder, error: createError } = await window.db.rpc('create_order_secure', {
+            p_customer_name: dataForm.destino || 'Cliente Web',
+            p_target_name: dataForm.destino || 'N/A',
+            p_plan_name: dataForm.plan || '',
+            p_template_slug: activeTemplateInfo.id,
+            p_template_name: activeTemplateInfo.name,
+            p_template_id: templateQuery.data?.id || null,
+            p_custom_date: dataForm.date || null,
+            p_custom_message: dataForm.message || null,
+            p_photo_urls: [],
+            p_music_url: dataForm.musicUrl || null,
+            p_music_start: Number.parseInt(dataForm.musicStart, 10) || 0,
+            p_music_duration: Number.parseInt(dataForm.musicDuration, 10) || 30,
+            p_dynamic_texts: { ...dynamicTexts, ultra_benefit: dataForm.ultraBenefit || 'zip' },
+            p_promo_code: promoCode
+        });
+
+        if (createError) throw createError;
+        if (!createdOrder?.id || !createdOrder?.tracking_token) {
+            throw new Error('El servidor no devolvió un pedido válido.');
+        }
+
+        if (typeof window.logOrderEvent === 'function') {
+            // Logging público deshabilitado temporalmente hasta publicar una RPC
+            // con campos permitidos y rate limiting.
+            window.logOrderEvent(createdOrder.id, 'order_created', {
+                plan: dataForm.plan,
+                template: activeTemplateInfo?.id || ''
+            });
+        }
+
+        processFinalOrder(createdOrder);
+        } catch (error) {
+            console.error('[Checkout] No se pudo crear el pedido:', error);
+            if (typeof window.logFrontendError === 'function') {
+                window.logFrontendError('checkout_insert_error', error?.message || 'Error creating order');
+            }
+            alert(error?.message || 'No se pudo crear el pedido. Inténtalo nuevamente.');
+        }
         } finally {
             btnFinishOrder.dataset.processing = 'false';
         }
@@ -639,13 +564,9 @@ if (btnFinishOrder) {
 
 function processFinalOrder(order, isOffline = false) {
     // Fix: manejar correctamente UUIDs (online) vs tempIds como "LC-XXXXXX" (offline)
-    let displayId;
-    if (isOffline) {
-        displayId = order.id; // "LC-XXXXXX" ya está en formato legible
-    } else {
-        // UUID de Supabase: tomar primeros 8 chars en mayúscula
-        displayId = (order.id || '').substring(0, 8).toUpperCase();
-    }
+    // The private tracking capability is unguessable and is the only
+    // public credential accepted by the order tracker.
+    const displayId = String(order.tracking_token || '').toUpperCase();
     const successModal = document.getElementById('successModal');
     const displayOrderId = document.getElementById('displayOrderId');
     const btnGoToWA    = document.getElementById('btnGoToWA');
@@ -666,6 +587,7 @@ function processFinalOrder(order, isOffline = false) {
     }
 
     localStorage.setItem('lastOrderId', order.id);
+    localStorage.setItem('lastTrackingToken', order.tracking_token);
     
     if (successModal) {
         if (order.status === 'paid') {
@@ -701,10 +623,8 @@ function processFinalOrder(order, isOffline = false) {
         detail: { orderId: order.id, price, plan: dataForm.plan }
     }));
 
-    // --- Tracking de afiliado (si vino por referido) ---
-    if (typeof trackReferral === 'function' && !isOffline) {
-        trackReferral(order.id, price);
-    }
+    // Affiliate attribution is intentionally paused until its public
+    // read/write path is replaced by token-scoped server RPCs.
 
     // --- Disparar Email Automático (Edge Function) ---
     if (window.db && !isOffline) {
@@ -713,10 +633,7 @@ function processFinalOrder(order, isOffline = false) {
         }).catch(err => console.warn('[Email] Error al disparar email:', err));
     }
 
-    // --- Crear cuenta de afiliado si compran Membresía Hub ($2.50) ---
-    if (getPlanTier(dataForm.plan) === 'hub' && typeof createOrGetAffiliate === 'function' && !isOffline) {
-        createOrGetAffiliate(order.id, order.customer_name || 'LC');
-    }
+    // Affiliate account creation will be re-enabled after server-side RPC migration.
 
     // --- Toast de confirmación ---
     if (typeof showToast === 'function') {
