@@ -1095,7 +1095,114 @@ $$;
 REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
 
--- 8) Retire other legacy privileged routines and views.
+-- 8) Secure the legacy expiry trigger chain and retire obsolete public RPCs.
+-- Migrations 002 and the historical bootstrap schema installed several expiry
+-- helpers. Their update trigger must not overwrite a server-selected expiry.
+
+CREATE OR REPLACE FUNCTION public.get_plan_duration_hours(plan_text text)
+RETURNS integer
+LANGUAGE plpgsql
+IMMUTABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF plan_text ILIKE '%$0%' OR plan_text ILIKE '%Gratis%' OR plan_text ILIKE '%Demo%' THEN
+    RETURN 24;
+  ELSIF plan_text ILIKE '%$4.50%' OR plan_text ILIKE '%Ultra%' OR plan_text ILIKE '%Premium%' THEN
+    RETURN 4320;
+  ELSIF plan_text ILIKE '%$3%' OR plan_text ILIKE '%Personalizado%' OR plan_text ILIKE '%Fotograf%' THEN
+    RETURN 1800;
+  ELSIF plan_text ILIKE '%$1.50%' OR plan_text ILIKE '%Básico%' OR plan_text ILIKE '%Basico%' THEN
+    RETURN 336;
+  ELSE
+    RETURN 336;
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_payment()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF NEW.status = 'paid'
+     AND OLD.status IS DISTINCT FROM 'paid'
+     AND NEW.expires_at IS NULL THEN
+    NEW.expires_at := now() + (public.get_plan_duration_hours(NEW.plan_name) * interval '1 hour');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF NEW.status = 'paid' AND NEW.expires_at IS NULL THEN
+    NEW.expires_at := now() + (public.get_plan_duration_hours(NEW.plan_name) * interval '1 hour');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Historical bootstrap also installed this trigger as SECURITY DEFINER.
+-- No elevated access is needed to set NEW.expires_at, so use INVOKER.
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_paid()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF NEW.status = 'paid' AND NEW.expires_at IS NULL THEN
+    NEW.expires_at := now() + (public.get_plan_duration_hours(NEW.plan_name) * interval '1 hour');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- The expiry job remains callable by its owner/pg_cron role, with a pinned path.
+CREATE OR REPLACE FUNCTION public.expire_old_orders()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+  expired_count integer;
+BEGIN
+  UPDATE public.orders
+     SET status = 'expired'
+   WHERE status = 'paid'
+     AND expires_at IS NOT NULL
+     AND expires_at < now();
+
+  GET DIAGNOSTICS expired_count = ROW_COUNT;
+  IF expired_count > 0 THEN
+    RAISE NOTICE 'CorazónCódigo: % orden(es) expiradas procesadas', expired_count;
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.expire_old_orders() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.log_order_changes() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_plan_duration_hours(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.set_expires_at_on_payment() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.set_expires_at_on_insert() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.set_expires_at_on_paid() FROM PUBLIC, anon, authenticated;
+
+-- Full-row status lookup and legacy counters have been replaced by narrow,
+-- capability-scoped tracking/gift RPCs and the public aggregate count.
+DROP FUNCTION IF EXISTS public.get_order_status_info(uuid);
+DROP FUNCTION IF EXISTS public.get_total_paid_orders();
+DROP FUNCTION IF EXISTS public.get_paid_orders_count();
+
 DO $retire_legacy$
 BEGIN
   IF to_regprocedure('public.insert_order_safe(text,text,text,numeric,uuid,text,text)') IS NOT NULL THEN
@@ -1106,31 +1213,6 @@ BEGIN
   END IF;
   IF to_regprocedure('public.get_order_by_target_name(text)') IS NOT NULL THEN
     EXECUTE 'DROP FUNCTION public.get_order_by_target_name(text)';
-  END IF;
-  IF to_regprocedure('public.expire_old_orders()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.expire_old_orders() FROM PUBLIC, anon, authenticated';
-  END IF;
-
-  -- Aggregate counters are not needed by the public frontend.
-  IF to_regprocedure('public.get_total_paid_orders()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.get_total_paid_orders() FROM PUBLIC, anon, authenticated';
-  END IF;
-  IF to_regprocedure('public.get_paid_orders_count()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.get_paid_orders_count() FROM PUBLIC, anon, authenticated';
-  END IF;
-
-  -- Trigger-only helpers must never be callable as public RPCs.
-  IF to_regprocedure('public.log_order_changes()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.log_order_changes() FROM PUBLIC, anon, authenticated';
-  END IF;
-  IF to_regprocedure('public.set_expires_at_on_paid()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.set_expires_at_on_paid() FROM PUBLIC, anon, authenticated';
-  END IF;
-  IF to_regprocedure('public.set_expires_at_on_payment()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.set_expires_at_on_payment() FROM PUBLIC, anon, authenticated';
-  END IF;
-  IF to_regprocedure('public.set_expires_at_on_insert()') IS NOT NULL THEN
-    EXECUTE 'REVOKE ALL ON FUNCTION public.set_expires_at_on_insert() FROM PUBLIC, anon, authenticated';
   END IF;
 
   IF to_regclass('public.affiliate_summary') IS NOT NULL THEN
