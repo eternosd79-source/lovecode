@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestión de restaurantes | CorazónCódigo</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0710">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fa/all.min.css">
+  <style>
+    body { min-height:100vh; padding:24px; background:#09060c; color:#fff; }
+    .ra-wrap { width:min(1100px,100%); margin:0 auto; }
+    .ra-top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:12px 0 26px; }
+    .ra-card { padding:clamp(18px,3vw,28px); background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.1); border-radius:18px; box-shadow:0 16px 50px rgba(0,0,0,.22); }
+    .ra-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:18px; }
+    .ra-card h1,.ra-card h2 { margin-top:0; }
+    .ra-muted { color:#b9a9ba; font-size:.84rem; line-height:1.6; }
+    .ra-field { display:grid; gap:6px; margin:12px 0; }
+    .ra-field label { color:#e8d7e8; font-size:.82rem; font-weight:700; }
+    .ra-field input,.ra-field select { width:100%; min-height:45px; padding:10px 12px; border:1px solid rgba(255,255,255,.14); border-radius:9px; color:#fff; background:#17101b; }
+    .ra-field input[type=color] { min-height:45px; padding:4px; }
+    .ra-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    .ra-error { color:#fecaca; background:rgba(127,29,29,.2); padding:11px 13px; border-radius:9px; margin:12px 0; }
+    .ra-success { color:#bbf7d0; background:rgba(21,128,61,.16); padding:11px 13px; border-radius:9px; margin:12px 0; }
+    .ra-code { display:block; width:100%; min-height:116px; margin-top:12px; padding:12px; color:#d8f3ff; background:#08080d; border:1px solid rgba(255,255,255,.12); border-radius:10px; font:12px/1.55 ui-monospace,monospace; resize:vertical; }
+    .ra-list { display:grid; gap:12px; }
+    .ra-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px; align-items:center; padding:14px; border:1px solid rgba(255,255,255,.08); border-radius:12px; background:rgba(255,255,255,.025); }
+    .ra-row h3 { margin:0 0 4px; font-size:.98rem; }
+    .ra-row p { margin:0; font-size:.78rem; color:#b9a9ba; }
+    .ra-token { font:11px ui-monospace,monospace; color:#c4b5fd; overflow-wrap:anywhere; }
+    .ra-code-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px; margin-top:16px; }
+    .ra-qr-card { display:grid; grid-template-columns:96px minmax(0,1fr); align-items:center; gap:12px; padding:13px; border:1px solid rgba(255,255,255,.08); border-radius:12px; background:rgba(255,255,255,.025); }
+    .ra-qr { min-height:94px; display:grid; place-items:center; padding:4px; border-radius:9px; background:#fff; }
+    .ra-qr canvas,.ra-qr img { max-width:100%; height:auto; }
+    .ra-qr-card h3 { margin:0 0 4px; font-size:.9rem; }
+    .ra-qr-card p { margin:0 0 6px; color:#b9a9ba; font-size:.75rem; }
+    .ra-link { min-width:0; width:100%; font:11px ui-monospace,monospace; padding:7px; border-radius:7px; background:#08080d; color:#d8f3ff; border:1px solid rgba(255,255,255,.12); }
+    .ra-small { padding:7px 9px!important; font-size:.72rem!important; }
+    @media(max-width:760px) { body{padding:12px}.ra-grid{grid-template-columns:1fr}.ra-row{grid-template-columns:1fr}.ra-actions>*{flex:1} }
+  </style>
+</head>
+<body>
+  <main class="ra-wrap">
+    <header class="ra-top">
+      <div>
+        <h1 style="margin:0 0 4px;">Gestión de restaurantes</h1>
+        <p class="ra-muted" style="margin:0;">Administración privada de locales, mesas y campañas QR</p>
+      </div>
+      <div class="ra-actions" style="margin:0;">
+        <a href="admin.html" class="btn-secondary"><i class="fa-solid fa-arrow-left"></i> Panel principal</a>
+        <button id="raSignOut" class="btn-secondary" type="button" hidden><i class="fa-solid fa-right-from-bracket"></i> Salir</button>
+      </div>
+    </header>
+
+    <section id="raLogin" class="ra-card" style="max-width:440px;margin:7vh auto;">
+      <h2>Acceso de administrador</h2>
+      <p class="ra-muted">Solo cuentas con el rol global `admin` pueden gestionar restaurantes y QR.</p>
+      <form id="raLoginForm">
+        <div class="ra-field"><label for="raEmail">Correo</label><input id="raEmail" type="email" autocomplete="username" required></div>
+        <div class="ra-field"><label for="raPassword">Contraseña</label><input id="raPassword" type="password" autocomplete="current-password" required></div>
+        <p id="raLoginError" class="ra-error" role="alert" hidden></p>
+        <button id="raLoginButton" type="submit" class="btn-primary" style="width:100%;justify-content:center;">Entrar</button>
+      </form>
+    </section>
+
+    <div id="raApp" hidden>
+      <section class="ra-grid">
+        <article class="ra-card">
+          <h2>Crear restaurante</h2>
+          <p class="ra-muted">El gerente asociado se provisiona en Supabase Auth; esta herramienta no utiliza ni expone service_role.</p>
+          <form id="raCreateRestaurant">
+            <div class="ra-field"><label for="raBusinessName">Nombre comercial</label><input id="raBusinessName" maxlength="120" required placeholder="Casa Romántica"></div>
+            <div class="ra-field"><label for="raSlug">Slug único</label><input id="raSlug" maxlength="49" pattern="[a-z0-9][a-z0-9-]{1,48}" required placeholder="casa-romantica"></div>
+            <div class="ra-field"><label for="raColor">Color principal</label><input id="raColor" type="color" value="#C026D3"></div>
+            <div class="ra-field"><label for="raContactName">Persona de contacto</label><input id="raContactName" maxlength="120"></div>
+            <div class="ra-field"><label for="raContactEmail">Correo del gerente (para preparar instrucciones)</label><input id="raContactEmail" type="email" maxlength="254"></div>
+            <p id="raRestaurantMessage" role="status" hidden></p>
+            <button id="raCreateRestaurantButton" class="btn-primary" type="submit" style="width:100%;justify-content:center;">Crear restaurante</button>
+          </form>
+          <div id="raManagerSqlWrap" hidden>
+            <h3 style="font-size:.92rem;margin:18px 0 5px;">SQL para asociar el gerente</h3>
+            <p class="ra-muted">Primero crea/invita al usuario desde Supabase Auth. Después ejecuta este SQL en el SQL Editor para asignar su restaurante.</p>
+            <textarea id="raManagerSql" class="ra-code" readonly></textarea>
+            <button id="raCopyManagerSql" type="button" class="btn-secondary ra-small" style="margin-top:8px;">Copiar SQL</button>
+          </div>
+        </article>
+
+        <article class="ra-card">
+          <h2>Generar QR de mesa o campaña</h2>
+          <p class="ra-muted">Cada código crea una referencia de atribución distinta. No es una clave de acceso al panel ni a los pedidos.</p>
+          <form id="raCreateQr">
+            <div class="ra-field"><label for="raRestaurantSelect">Restaurante</label><select id="raRestaurantSelect" required><option value="">Selecciona un restaurante</option></select></div>
+            <div class="ra-field"><label for="raTableLabel">Mesa / zona / soporte</label><input id="raTableLabel" maxlength="60" required placeholder="Mesa 01"></div>
+            <div class="ra-field"><label for="raCampaignLabel">Campaña</label><input id="raCampaignLabel" maxlength="80" placeholder="Aniversarios"></div>
+            <p id="raQrMessage" role="status" hidden></p>
+            <button id="raCreateQrButton" class="btn-primary" type="submit" style="width:100%;justify-content:center;">Crear código QR</button>
+          </form>
+        </article>
+      </section>
+
+      <section class="ra-card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div><h2 style="margin:0 0 4px;">Restaurantes registrados</h2><p class="ra-muted" style="margin:0;">Selecciona uno para consultar y administrar sus códigos QR.</p></div>
+          <button type="button" id="raRefresh" class="btn-secondary"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+        </div>
+        <div id="raRestaurantsList" class="ra-list" style="margin-top:14px;"><div class="ra-muted">Cargando…</div></div>
+      </section>
+
+      <section class="ra-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div><h2 id="raQrHeading" style="margin:0 0 4px;">Códigos QR</h2><p class="ra-muted" style="margin:0;">Descarga o copia los códigos de cada mesa.</p></div>
+          <a href="restaurant-dashboard.html" target="_blank" rel="noopener noreferrer" class="btn-secondary">Abrir portal de gerente <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+        </div>
+        <div id="raQrList" class="ra-code-list" style="margin-top:14px;"><div class="ra-muted">Selecciona un restaurante.</div></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/env-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/qrcode.min.js"></script>
+  <script src="js/restaurant-admin.js"></script>
+</body>
+</html>
