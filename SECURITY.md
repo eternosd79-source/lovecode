@@ -170,3 +170,36 @@ Si encuentras problemas:
 2. Verifica que `window.CC_ENV` esté definido
 3. Verifica que `window.Sanitizer` esté disponible
 4. Revisa logs de Supabase (Dashboard > Logs)
+
+---
+
+## Aviso de seguridad — migración 008
+
+Este documento contiene instrucciones históricas de las versiones anteriores. No debe
+interpretarse que las políticas de las migraciones 001–007 son suficientes para producción.
+
+La rama `security/hardening-2026-12` incorpora la migración
+`supabase/migrations/008_security_hardening.sql`, que sustituye las políticas públicas
+amplias, requiere `app_metadata.role = "admin"` para administración directa, crea pedidos
+con precio calculado en servidor y separa dos credenciales:
+
+- **Token privado de seguimiento:** se utiliza para consultar el estado del pedido.
+- **Token compartible del regalo:** se utiliza en el enlace público y solo devuelve el
+  contenido del regalo cuando el pedido está pagado.
+
+La migración todavía no se ha ejecutado en el proyecto Supabase de producción. Antes de
+aplicarla, crea un respaldo y prueba las migraciones 001–008 en un proyecto de staging.
+Debes verificar las tablas existentes y los permisos reales, asignar el rol administrativo
+desde un contexto confiable y realizar una compra de prueba de cada plan.
+
+El bucket `user_uploads` continúa público temporalmente para no romper regalos existentes.
+No lo utilices para almacenar fotografías sensibles hasta migrar a un bucket privado con
+URLs firmadas y probar la expiración de esas URLs.
+
+El checkout ya no invoca la función de email ni las operaciones de afiliados desde el
+navegador. Esas funciones permanecen deshabilitadas hasta disponer de RPCs o eventos
+server-to-server con autorización y controles de abuso adecuados.
+
+Los tests automatizados del repositorio son comprobaciones estáticas de sintaxis e
+invariantes de seguridad. No constituyen un pentest ni sustituyen pruebas de integración
+contra Supabase.
