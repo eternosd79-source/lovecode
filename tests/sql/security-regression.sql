@@ -38,6 +38,26 @@ INSERT INTO public.restaurant_qr_codes (
   true
 );
 
+-- A second tenant proves that manager reads are isolated by signed restaurant_id.
+INSERT INTO public.restaurants (id, slug, business_name, status)
+VALUES (
+  '99999999-9999-4999-8999-999999999999',
+  'bistro-del-parque',
+  'Bistró del Parque',
+  'active'
+);
+
+INSERT INTO public.restaurant_qr_codes (
+  id, restaurant_id, qr_token, table_label, campaign_label, active
+) VALUES (
+  '44444444-4444-4444-8444-444444444444',
+  '99999999-9999-4999-8999-999999999999',
+  '55555555-5555-4555-8555-555555555555',
+  'Mesa 02',
+  'Cumpleaños',
+  true
+);
+
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
@@ -380,6 +400,28 @@ BEGIN
   END IF;
   IF v_order.dynamic_texts ? 'restaurant_qr_token' THEN
     RAISE EXCEPTION 'public gift JSON still contains the restaurant QR token';
+  END IF;
+  -- Managers may read their tenant but cannot edit it or create QR codes.
+  UPDATE public.restaurants
+     SET business_name = 'Nombre manipulado'
+   WHERE id = '11111111-1111-4111-8111-111111111111';
+  IF FOUND THEN
+    RAISE EXCEPTION 'restaurant manager unexpectedly updated restaurant profile';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.restaurant_qr_codes (restaurant_id, table_label)
+    VALUES ('11111111-1111-4111-8111-111111111111', 'QR no autorizado');
+    RAISE EXCEPTION 'restaurant manager unexpectedly created a QR code';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  IF EXISTS (
+    SELECT 1 FROM public.restaurants
+    WHERE id = '99999999-9999-4999-8999-999999999999'
+  ) THEN
+    RAISE EXCEPTION 'restaurant manager can read another tenant profile';
   END IF;
 END;
 $test_restaurant_manager$;
