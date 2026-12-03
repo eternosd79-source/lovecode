@@ -615,8 +615,21 @@ function processFinalOrder(order, isOffline = false) {
         if (order.status === 'paid') {
             const smTitle = successModal.querySelector('h3');
             const smText = successModal.querySelector('p');
-            if (smTitle) smTitle.innerText = "¡Pedido Activado Exitosamente!";
-            if (smText) smText.innerHTML = `Tu código promocional ha sido validado. Ya puedes rastrear tu orden en el menú principal.`;
+            const isFreeDemo = getPlanTier(dataForm.plan) === 'free';
+            const isPromoActivation = Boolean(dataForm.usedPromo);
+
+            if (smTitle) {
+                smTitle.textContent = isFreeDemo
+                    ? '¡Tu demo está activa!'
+                    : '¡Tu pedido está activado!';
+            }
+            if (smText) {
+                smText.textContent = isFreeDemo
+                    ? 'Tu experiencia de prueba está lista. Guarda el código privado para volver a consultar tu pedido.'
+                    : isPromoActivation
+                        ? 'Tu código promocional se aplicó y tu pedido está activado. Guarda el código privado para consultarlo.'
+                        : 'Tu pedido está activado. Guarda el código privado para consultar y compartir tu regalo.';
+            }
             if (btnGoToWA) {
                 btnGoToWA.innerHTML = '<i class="fa-solid fa-truck-fast"></i> Ir al Rastreador';
                 btnGoToWA.onclick = () => {
