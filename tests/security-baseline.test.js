@@ -420,7 +420,8 @@ test("admin can fulfill prepaid Ultra ZIP orders without exposing download URLs"
   assert.match(restaurantAdminHtml, /noindex, nofollow/);
   assert.match(admin, /attachOrderZip/);
   assert.ok(sqlFixture.includes("PROMOULTRA1"));
-  assert.ok(sqlFixture.includes("plan_name = 'ultra'"));
+  assert.ok(sqlFixture.includes("PROMOULTRA1"));
+  assert.ok(sqlFixture.includes("'ultra', false"));
 });
 
 
