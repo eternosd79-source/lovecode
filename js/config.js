@@ -21,6 +21,23 @@ function getBaseAppUrl() {
 }
 window.SITE_BASE_URL = getBaseAppUrl();
 
+async function loadPublicPaidOrderCount() {
+    const target = document.getElementById('statActivatedGifts');
+    if (!target || !window.db) return;
+
+    try {
+        const { data, error } = await window.db.rpc('get_public_paid_order_count');
+        if (error) throw error;
+        const count = Number(data);
+        if (!Number.isSafeInteger(count) || count < 0) throw new Error('Aggregate counter returned an invalid value');
+        target.textContent = new Intl.NumberFormat('es-EC').format(count);
+    } catch (error) {
+        // A missing counter must not break the storefront or expose row data.
+        target.textContent = '—';
+        console.warn('[Storefront] Public aggregate counter unavailable:', error?.message || error);
+    }
+}
+
 // ============================================================
 // CORAZÓNCÓDIGO — CONFIG GLOBAL, SUPABASE & BIBLIOTECA DE MÚSICA
 // Credenciales desde env-config.js (window.CC_ENV)
@@ -43,6 +60,7 @@ function initSupabase() {
     // Evitar múltiples instancias (GoTrueClient warning)
     if (window.db) {
         console.log("✓ Supabase ya inicializado, reutilizando instancia.");
+        loadPublicPaidOrderCount();
         return;
     }
     // Se usa la función centralizada
@@ -55,6 +73,7 @@ function initSupabase() {
         if (lib) {
             window.db = lib.createClient(supabaseUrl, supabaseKey);
             console.log("✓ Supabase conectado correctamente.");
+            loadPublicPaidOrderCount();
         }
     } catch (e) {
         console.error("Error inicializando Supabase:", e);
