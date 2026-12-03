@@ -42,6 +42,22 @@ BEGIN
 END;
 $test_anon_reads$;
 
+-- Anonymous direct table insertion is denied; order creation must use the RPC.
+DO $test_direct_insert$
+BEGIN
+  BEGIN
+    INSERT INTO public.orders (
+      customer_name, target_name, plan_name, price, template_name, status
+    ) VALUES (
+      'Attack', 'Victim', 'Ultra Premium ($4.50)', 0.01, 'arbol', 'paid'
+    );
+    RAISE EXCEPTION 'anon direct order insert unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$test_direct_insert$;
+
 -- The public function can create a demo, but it cannot choose an arbitrary price.
 INSERT INTO test_orders(kind, payload)
 SELECT 'free', public.create_order_secure(
@@ -177,6 +193,12 @@ BEGIN
   END IF;
   IF (SELECT payload ->> 'status' FROM test_orders WHERE kind = 'pending') <> 'pending' THEN
     RAISE EXCEPTION 'normal paid order must remain pending';
+  END IF;
+  IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'free')) IS NULL THEN
+    RAISE EXCEPTION 'free demo must receive expires_at on creation';
+  END IF;
+  IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'promo')) IS NULL THEN
+    RAISE EXCEPTION 'pre-paid coupon order must receive expires_at on creation';
   END IF;
 END;
 $test_coupon_consumption$;
