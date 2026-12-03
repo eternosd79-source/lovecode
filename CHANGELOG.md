@@ -8,6 +8,7 @@
 - Separación de token privado de seguimiento y token público compartible del regalo.
 - RPC de seguimiento por token privado y RPC de regalo que devuelve solo el contenido necesario cuando el pedido está pagado.
 - El panel exige `app_metadata.role = admin`; el navegador ya no puede marcar pedidos como pagados.
+- Auditoría de pedidos para altas, cambios y eliminaciones, consultable solo por administradores.
 - El personalizador ya no busca pedidos por UUID ni por nombre del destinatario.
 - La función de correo exige un secreto de servidor y escapa el contenido HTML. El envío automático desde el checkout permanece desactivado hasta conectarlo a un evento server-side.
 
@@ -19,7 +20,9 @@
 - Validación HTTPS de medios personalizados y mensajes `postMessage` del editor.
 - Mejoras de accesibilidad de teclado, movimiento reducido y diseño móvil.
 - Manifiesto PWA corregido para retirar una captura inexistente y metadatos sociales dirigidos a un recurso existente.
-- Añadidos tests de regresión, análisis de sintaxis JavaScript y workflow de GitHub Actions.
+- Añadidos tests de regresión, análisis de sintaxis JavaScript, pruebas PostgreSQL con RLS y workflow de GitHub Actions.
+- Se retiraron trazas de build/estado local de Supabase CLI y se añadieron exclusiones al `.gitignore`.
+- Se añadió una sección comercial de captación para pilotos con restaurantes, distinguiéndola explícitamente de las funciones aún por implementar.
 
 ### Pendiente antes de producción
 - Ejecutar y validar la migración 008 en Supabase staging y después en producción con respaldo.
