@@ -122,18 +122,27 @@ test("sensitive tables are admin-only", () => {
   assert.ok(migration.includes("ON public.audit_log FOR SELECT TO authenticated"));
 });
 
-test("legacy privileged routines are explicitly revoked", () => {
+test("legacy privileged routines are removed or locked to trusted trigger/cron roles", () => {
   for (const fn of [
+    "get_order_status_info(uuid)",
     "get_total_paid_orders()",
-    "get_paid_orders_count()",
+    "get_paid_orders_count()"
+  ]) {
+    assert.ok(migration.includes("DROP FUNCTION IF EXISTS public." + fn), fn);
+  }
+  for (const fn of [
     "expire_old_orders()",
     "log_order_changes()",
+    "get_plan_duration_hours(text)",
     "set_expires_at_on_paid()",
     "set_expires_at_on_payment()",
     "set_expires_at_on_insert()"
   ]) {
     assert.ok(migration.includes("REVOKE ALL ON FUNCTION public." + fn + " FROM PUBLIC, anon, authenticated"), fn);
   }
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.expire_old_orders\(\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public, pg_temp/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.set_expires_at_on_paid\(\)[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = pg_catalog, public, pg_temp/);
+  assert.ok(migration.includes("AND NEW.expires_at IS NULL"));
   assert.ok(migration.includes("REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated"));
   assert.ok(migration.includes("REVOKE ALL ON TABLE public.orders_with_time_left FROM PUBLIC, anon, authenticated"));
 });
