@@ -285,6 +285,12 @@ test("global admin can manage restaurants and QR without browser service-role se
   assert.doesNotMatch(restaurantAdmin, /service_role|sb_secret|auth\.admin/);
 });
 
+test("global admin can pause and reactivate a restaurant", () => {
+  assert.match(restaurantAdmin, /restaurant\.status === 'active' \? 'paused' : 'active'/);
+  assert.match(restaurantAdmin, /\.update\(\{ status: nextStatus \}\)/);
+  assert.match(restaurantMigration, /r\.status = 'active'/);
+});
+
 test("restaurant managers can download QR images from their own dashboard", () => {
   assert.match(restaurantDashboard, /toDataURL\('image\/png'\)/);
   assert.match(restaurantDashboard, /link\.download = 'corazoncodigo-qr-/);
