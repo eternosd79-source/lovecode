@@ -34,11 +34,11 @@ WHERE email = 'admin@example.com';
 
 ### Instalación nueva
 
-Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando el endurecimiento 008. No detengas la ejecución antes del bloque final de seguridad. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
+Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–011. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
 
 ## Riesgos y funciones pendientes
 
-- **Fotografías:** el bucket `user_uploads` continúa público temporalmente para no romper regalos existentes. El límite de tamaño y MIME se valida en Storage, pero antes de comercializar debe migrarse a un bucket privado con URLs firmadas y retención definida.
+- **Fotografías:** las nuevas subidas utilizan el bucket privado `gift_photos_private`, con límite de 5 MB y MIME permitido. La Edge Function `get-gift-content` valida el token de regalo y emite URLs firmadas de una hora. `user_uploads` sigue público solo para enlaces históricos; no se utiliza para nuevas subidas. Falta definir retención y limpieza de objetos huérfanos.
 - **Historial de pedidos:** la migración genera nuevos tokens privados y de regalo para registros existentes. Los clientes antiguos necesitarán recibir sus nuevos códigos por un canal verificado.
 - **Pedidos B2B:** los gerentes solo reciben datos operativos de su propio local mediante `get_restaurant_orders`; no reciben tokens privados, mensajes, fotografías, música ni enlaces de regalos.
 - **Afiliados:** las operaciones de afiliados están pausadas en el cliente hasta que existan RPCs con autorización y validación server-side.
@@ -85,3 +85,13 @@ El producto heredado "Membresía Hub" de USD 2.50 se retiró del selector, del r
 ## Entrega de código fuente Ultra
 
 La migración 010 incluye `admin_set_order_zip` para completar pedidos Ultra prepagados que hayan seleccionado ZIP. El listado administrativo expone solo un indicador booleano `zip_ready`, nunca la URL del archivo. La RPC verifica `app_metadata.role = admin`, que el pedido esté activo y que el beneficio registrado sea ZIP. Los gerentes de restaurante no reciben ni pueden modificar enlaces de descarga.
+
+## Fotografías privadas — migración 011
+
+La migración `supabase/migrations/011_private_gift_photos.sql` crea `gift_photos_private` como bucket no público, limita tamaño y MIME, y permite únicamente INSERT de nombres UUID con extensiones permitidas. No crea ninguna política de lectura anónima.
+
+El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. Despliega la Edge Function después de aplicar la migración 011.
+
+La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
+
+`user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. Falta añadir retención automática/limpieza de fotos huérfanas y validar el ciclo completo en staging.
