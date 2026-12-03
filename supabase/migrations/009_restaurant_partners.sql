@@ -64,7 +64,6 @@ ALTER TABLE public.restaurant_qr_codes ENABLE ROW LEVEL SECURITY;
 -- RLS remains the authorization boundary. Anonymous users use the narrow RPC.
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurants TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurant_qr_codes TO authenticated;
-GRANT SELECT ON public.orders TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.is_restaurant_manager(p_restaurant_id uuid)
 RETURNS boolean
