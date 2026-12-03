@@ -11,6 +11,9 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const migration = read("supabase/migrations/008_security_hardening.sql");
 const restaurantMigration = read("supabase/migrations/009_restaurant_partners.sql");
 const orderAccessMigration = read("supabase/migrations/010_order_access_rpcs.sql");
+const privatePhotoMigration = read("supabase/migrations/011_private_gift_photos.sql");
+const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
+const supabaseFunctionConfig = read("supabase/config.toml");
 const restaurantDashboard = read("js/restaurant-dashboard.js");
 const restaurantAdmin = read("js/restaurant-admin.js");
 const restaurantAdminHtml = read("restaurant-admin.html");
@@ -26,6 +29,7 @@ const admin = read("admin.html");
 const payment = read("pasarela.js");
 const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
+const giftDeliveryCore = read("js/cc-core.js");
 const personalizer = read("personalizar.js");
 const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
@@ -74,6 +78,22 @@ test("homepage uses only the public aggregate counter", () => {
   assert.ok(orderAccessMigration.includes("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count"));
 });
 
+test("new customer gift photos are private and signed only after gift-token validation", () => {
+  assert.match(privatePhotoMigration, /gift_photos_private[\s\S]*?public,[\s\S]*?false/);
+  assert.match(privatePhotoMigration, /file_size_limit[\s\S]*?5242880/);
+  assert.match(privatePhotoMigration, /CREATE POLICY gift_photos_private_insert/);
+  assert.doesNotMatch(privatePhotoMigration, /CREATE POLICY gift_photos_private_(?:select|read)/i);
+  assert.match(checkout, /from\('gift_photos_private'\)/);
+  assert.match(checkout, /dynamicTexts\.flImgStorage = dataForm\.flImgStorageRef/);
+  assert.doesNotMatch(checkout, /from\('user_uploads'\)[\s\S]{0,250}\.upload\(/);
+  assert.match(giftDeliveryCore, /functions\.invoke\('get-gift-content'/);
+  assert.match(giftContentFunction, /get_gift_by_token/);
+  assert.match(giftContentFunction, /createSignedUrl/);
+  assert.match(giftContentFunction, /storage:\/\/gift_photos_private/);
+  assert.match(giftContentFunction, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(supabaseFunctionConfig, /\[functions\.get-gift-content\][\s\S]*?verify_jwt = false/);
+});
+
 test("PWA and Service Worker assets are checked automatically in CI", () => {
   const config = JSON.parse(packageConfig);
   assert.match(config.scripts.test, /check:public-assets/);
@@ -86,20 +106,24 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds migrations 008, 009 and 010 without drift", () => {
+test("bootstrap schema embeds migrations 008–011 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
+  const marker11 = "-- CORAZONCODIGO — MIGRATION 011";
   const i8 = bootstrapSchema.lastIndexOf(marker8);
   const i9 = bootstrapSchema.lastIndexOf(marker9);
   const i10 = bootstrapSchema.lastIndexOf(marker10);
+  const i11 = bootstrapSchema.lastIndexOf(marker11);
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9, "bootstrap schema contains migrations 008–010");
+  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10, "bootstrap schema contains migrations 008–011");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), restaurantMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10, h11).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11).trim(), privatePhotoMigration.trim());
 });
 
 test("orders require an admin role for direct table access", () => {
