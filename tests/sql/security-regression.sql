@@ -213,6 +213,15 @@ $test_tracking_projection$;
 
 RESET ROLE;
 
+-- The SECURITY DEFINER trigger records all three orders even though anon cannot read audit_log.
+DO $test_audit_trigger$
+BEGIN
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') < 3 THEN
+    RAISE EXCEPTION 'order audit trigger did not record all created orders';
+  END IF;
+END;
+$test_audit_trigger$;
+
 -- Public promo validation cannot expose a listing or the order linked to a code.
 DO $test_coupon_consumption$
 BEGIN
