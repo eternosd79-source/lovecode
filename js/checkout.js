@@ -566,16 +566,33 @@ function processFinalOrder(order, isOffline = false) {
     // The private tracking capability is unguessable and is the only
     // public credential accepted by the order tracker.
     const displayId = String(order.tracking_token || '').toUpperCase();
+    const internalOrderReference = String(order.id || '').substring(0, 8).toUpperCase();
     const successModal = document.getElementById('successModal');
     const displayOrderId = document.getElementById('displayOrderId');
     const btnGoToWA    = document.getElementById('btnGoToWA');
 
-    if (displayOrderId) displayOrderId.innerText = displayId;
+    if (displayOrderId) displayOrderId.textContent = displayId;
 
-    // Guardar ID globalmente para PayPal y otros módulos
+    const copyTrackingButton = document.getElementById('btnCopyTrackingToken');
+    if (copyTrackingButton) {
+        copyTrackingButton.onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(displayId);
+                if (typeof showToast === 'function') showToast('Código copiado', 'Guárdalo en un lugar privado.');
+            } catch {
+                const range = document.createRange();
+                range.selectNodeContents(displayOrderId);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+        };
+    }
+
+    // Guardar ID globalmente para PayPhone y otros módulos
     window._currentOrderId = order.id;
 
-    const waMsg  = CONFIG.paymentMsg(displayId, order.customer_name || "Cliente", dataForm.plan);
+    const waMsg  = CONFIG.paymentMsg(internalOrderReference, order.customer_name || "Cliente", dataForm.plan);
     const waLink = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(waMsg)}`;
 
     if (btnGoToWA) {
@@ -586,7 +603,6 @@ function processFinalOrder(order, isOffline = false) {
     }
 
     localStorage.setItem('lastOrderId', order.id);
-    localStorage.setItem('lastTrackingToken', order.tracking_token);
     
     if (successModal) {
         if (order.status === 'paid') {
@@ -625,12 +641,7 @@ function processFinalOrder(order, isOffline = false) {
     // Affiliate attribution is intentionally paused until its public
     // read/write path is replaced by token-scoped server RPCs.
 
-    // --- Disparar Email Automático (Edge Function) ---
-    if (window.db && !isOffline) {
-        window.db.functions.invoke('send-order-email', {
-            body: { orderId: order.id }
-        }).catch(err => console.warn('[Email] Error al disparar email:', err));
-    }
+    // Email notification is disabled until it is invoked by a trusted server-side event.
 
     // Affiliate account creation will be re-enabled after server-side RPC migration.
 
