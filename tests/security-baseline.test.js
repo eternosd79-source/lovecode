@@ -23,6 +23,7 @@ const manifest = read("manifest.json");
 const gitignore = read(".gitignore");
 const config = read("js/config.js");
 const errorHandler = read("js/error-handler.js");
+const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
 
 test("restaurant partner section is transparent about pilot readiness", () => {
@@ -203,6 +204,13 @@ test("browser no longer writes telemetry directly to protected tables", () => {
   assert.doesNotMatch(config, /from\(['"]order_events['"]\)/);
   assert.doesNotMatch(config, /from\(['"]frontend_errors['"]\)/);
   assert.doesNotMatch(errorHandler, /from\(['"]frontend_errors['"]\)/);
+});
+
+test("affiliate module no longer accesses protected tables from browser code", () => {
+  assert.doesNotMatch(affiliates, /\.from\(['"]affiliates['"]\)/);
+  assert.doesNotMatch(affiliates, /\.from\(['"]referrals['"]\)/);
+  assert.match(affiliates, /temporarily_disabled/);
+  assert.match(affiliates, /window\.renderAffiliateDashboard/);
 });
 
 test("personalizer restricts external media to HTTPS", () => {
