@@ -14,14 +14,15 @@
 
 ## 1. Aplicar migraciones en staging
 
-Para una instalación existente, realiza un backup y comprueba que la cadena 001–008 está aplicada. Luego ejecuta:
+Para una instalación existente, realiza un backup y comprueba que la cadena 001–008 está aplicada. Luego ejecuta, en este orden:
 
 ```sql
 -- Ejecutar el contenido completo de:
 -- supabase/migrations/009_restaurant_partners.sql
+-- supabase/migrations/010_order_access_rpcs.sql
 ```
 
-Para una instalación nueva, ejecuta el archivo completo `supabase_schema.sql`, que incorpora las migraciones 008 y 009 al final. No ejecutes ambas rutas a la vez sin revisar primero el historial de migraciones.
+Para una instalación nueva, ejecuta el archivo completo `supabase_schema.sql`, que incorpora las migraciones 008, 009 y 010 al final. No ejecutes ambas rutas a la vez sin revisar primero el historial de migraciones.
 
 ## 2. Crear el restaurante
 
