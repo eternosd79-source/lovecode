@@ -5,7 +5,7 @@
 - El catálogo acepta `?categoria=gratis` para abrir el filtro gratuito; el inicializador también lee correctamente los botones `data-cat`.
 - Retirada de la portada la propuesta B2B que presentaba a restaurantes como clientes de software; el restaurante queda definido como punto de publicidad y captación.
 - Añadidas comprobaciones smoke para la landing, el cartel, los parámetros UTM y el filtro por URL.
-- GitHub Actions amplía el disparador `push` a ramas `marketing/**`. Evidencia de CI pendiente de la ejecución del commit de esta etapa.
+- GitHub Actions amplía el disparador `push` a ramas `marketing/**`. CI aprobada en `47113470047` (commit `1146b369c867017071e7607994ba2c8ff5271f1b`): 63 archivos JS, 12 scripts inline en 49 HTML, 3 recursos PWA, 52/52 pruebas Node, Deno check y regresiones PostgreSQL 008–011.
 
 ---
 
