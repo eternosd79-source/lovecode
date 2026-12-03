@@ -11,6 +11,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/008_security_hard
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/009_restaurant_partners.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/010_order_access_rpcs.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/011_private_gift_photos.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/012_gift_expiry_guard.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/security-regression.sql
 
 echo "Supabase-like PostgreSQL security migration checks passed."
