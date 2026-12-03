@@ -12,6 +12,7 @@ const migration = read("supabase/migrations/008_security_hardening.sql");
 const restaurantMigration = read("supabase/migrations/009_restaurant_partners.sql");
 const orderAccessMigration = read("supabase/migrations/010_order_access_rpcs.sql");
 const privatePhotoMigration = read("supabase/migrations/011_private_gift_photos.sql");
+const giftExpiryMigration = read("supabase/migrations/012_gift_expiry_guard.sql");
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
 const supabaseFunctionConfig = read("supabase/config.toml");
 const restaurantDashboard = read("js/restaurant-dashboard.js");
@@ -22,6 +23,7 @@ const headers = read("_headers");
 const restaurantContext = read("js/restaurant-context.js");
 const bootstrapSchema = read("supabase_schema.sql");
 const checkout = read("js/checkout.js");
+const preview = read("js/preview.js");
 const catalog = read("js/catalog.js");
 const botFlow = read("js/bot-flow.js");
 const tracking = read("js/tracking.js");
@@ -118,24 +120,58 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds migrations 008–011 without drift", () => {
-  const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
-  const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
-  const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
-  const marker11 = "-- CORAZONCODIGO — MIGRATION 011";
-  const i8 = bootstrapSchema.lastIndexOf(marker8);
-  const i9 = bootstrapSchema.lastIndexOf(marker9);
-  const i10 = bootstrapSchema.lastIndexOf(marker10);
-  const i11 = bootstrapSchema.lastIndexOf(marker11);
-  const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
-  const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
-  const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10, "bootstrap schema contains migrations 008–011");
-  assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
-  assert.equal(bootstrapSchema.slice(h9, h10).trim(), restaurantMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10, h11).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h11).trim(), privatePhotoMigration.trim());
+test("bootstrap schema embeds migrations 008–012 without drift", () => {
+  const markers = [
+    "-- CORAZONCODIGO / LOVECODE — MIGRATION 008",
+    "-- CORAZONCODIGO — MIGRATION 009",
+    "-- CORAZONCODIGO — MIGRATION 010",
+    "-- CORAZONCODIGO — MIGRATION 011",
+    "-- CORAZONCODIGO — MIGRATION 012"
+  ];
+  const indexes = markers.map(marker => bootstrapSchema.lastIndexOf(marker));
+  const headers = indexes.map(index => bootstrapSchema.lastIndexOf("-- ============================================================", index));
+  assert.ok(indexes.every((index, position) => index >= 0 && (position === 0 || index > indexes[position - 1])),
+    "bootstrap schema contains migrations 008–012");
+  const sections = [migration, restaurantMigration, orderAccessMigration, privatePhotoMigration, giftExpiryMigration];
+  for (let position = 0; position < sections.length; position += 1) {
+    const endIndex = position + 1 < headers.length ? headers[position + 1] : bootstrapSchema.length;
+    assert.equal(bootstrapSchema.slice(headers[position], endIndex).trim(), sections[position].trim());
+  }
+});
+test("free catalog experiences create personalized orders instead of static template links", () => {
+  assert.match(catalog, /class="btn-create-free"/);
+  assert.doesNotMatch(catalog, /class="btn-copiar-link"/);
+  assert.doesNotMatch(catalog, /class="btn-qr-direct"/);
+  assert.ok(preview.includes("document.querySelectorAll('.btn-create-free')"));
+  assert.ok(preview.includes("activeTemplateInfo = activePreviewModel"));
+  assert.ok(checkout.includes("freeRadio.checked = true"));
+  assert.ok(checkout.includes("grpTextosBase.style.display = 'block'"));
+  assert.ok(checkout.includes("recipientName.length < 2"));
+  assert.ok(checkout.includes("p_target_name: dataForm.targetName"));
+  assert.ok(indexHtml.includes('id="inpRecipientName"'));
+});
+
+test("free gift success delivers a separate public gift token and a share QR", () => {
+  assert.ok(checkout.includes("order?.gift_token"));
+  assert.ok(checkout.includes("giftUrl.searchParams.set('giftToken', giftToken)"));
+  assert.ok(checkout.includes("btnWhatsAppFreeGift"));
+  assert.ok(checkout.includes("btnDownloadFreeGiftQr"));
+  assert.ok(checkout.includes("setupFreeGiftShare(order)"));
+  assert.ok(indexHtml.includes('id="freeGiftSharePanel"'));
+  assert.ok(indexHtml.includes('id="freeGiftQr"'));
+  assert.ok(checkout.includes("tracking_token"));
+  assert.ok(checkout.includes("gift_token"));
+});
+
+test("gift token resolver denies links after their stored expiry timestamp", () => {
+  assert.match(giftExpiryMigration, /o\.status = 'paid'/);
+  assert.match(giftExpiryMigration, /o\.expires_at IS NULL OR o\.expires_at > now\(\)/);
+  assert.match(giftExpiryMigration, /SECURITY DEFINER/);
+  assert.ok(giftExpiryMigration.includes("GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated"));
+  const migrationScript = read("scripts/test-sql-migration.sh");
+  const sqlRegression = read("tests/sql/security-regression.sql");
+  assert.ok(migrationScript.includes("supabase/migrations/012_gift_expiry_guard.sql"));
+  assert.ok(sqlRegression.includes("test_gift_expiration_guard"));
 });
 
 test("orders require an admin role for direct table access", () => {
