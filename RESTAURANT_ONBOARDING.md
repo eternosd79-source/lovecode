@@ -69,7 +69,7 @@ VALUES (
 RETURNING id, qr_token, table_label, campaign_label;
 ```
 
-Repite para las mesas, salones o campañas que quieras medir. Cada fila produce un token QR diferente.
+Repite para las mesas, salones o campañas que quieras medir. Cada fila produce un token QR diferente. El gerente podrá descargar el PNG de cada código desde su panel para imprimirlo.
 
 La URL para imprimir es:
 
