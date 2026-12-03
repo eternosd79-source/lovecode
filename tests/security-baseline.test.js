@@ -256,7 +256,7 @@ test("storefront uses compact SVG logo for critical branding", () => {
 test("service worker cache version and precache list match current critical assets", () => {
   assert.ok(serviceWorker.includes("cc-v4.1.0"));
   assert.ok(serviceWorker.includes("/style.css?v=7"));
-  assert.ok(serviceWorker.includes("/logo.png"));
+  assert.ok(serviceWorker.includes("/logo-mark.svg"));
   assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
   assert.match(indexHtml, /style\.css\?v=7/);
   assert.match(indexHtml, /fonts\.gstatic\.com/);
