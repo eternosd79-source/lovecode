@@ -240,7 +240,7 @@ open http://localhost:8000
 
 El proyecto es un sitio estático HTML/CSS/JavaScript alojado en Netlify. La rama de
 endurecimiento actual no está fusionada ni desplegada. El procedimiento vigente,
-incluyendo el orden de migraciones Supabase 008–010, está en
+incluyendo el orden de migraciones Supabase 008–011, está en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
