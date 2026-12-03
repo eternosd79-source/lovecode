@@ -23,7 +23,13 @@ La auditoría anterior fijó una **base estimada del 58%** para el alcance B2C y
 
 **Etapa 1 — estado: 100% completada en la rama `marketing/stage-1-qr-landing` (implementación y CI).** Evidencia: ejecución GitHub Actions `47113470047` aprobada el 3 de diciembre de 2026; 52/52 pruebas Node, 63 archivos JS, 12 scripts inline en 49 HTML, 3 recursos PWA, Deno check y regresiones SQL PostgreSQL. No está publicada en producción.
 
-**Avance estimado tras validar la Etapa 1: 67% (58% base + 9 puntos de la Etapa 1).** Es una medición ponderada de preparación del proyecto para esta estrategia, no una certificación de operación en producción. Las etapas 2–7 suman 33 puntos pendientes.
+**Etapa 2 — estado: 100% completada en la rama `marketing/stage-2-free-gift` (implementación y CI).** Evidencia: GitHub Actions `47116643672` aprobada el 3 de diciembre de 2026; 54/54 pruebas Node, 63 archivos JS, 12 scripts inline en 49 HTML, 3 recursos PWA, Deno check y regresiones PostgreSQL incluidas las migraciones 008–012 y el bloqueo de regalos vencidos.
+
+La Etapa 2 convierte las experiencias marcadas gratis en pedidos reales: nombre del destinatario, edición de textos, creación server-side, enlace público con `gift_token` separado del token privado de seguimiento y QR para copiar, WhatsApp o descargar. El enlace deja de resolver al superar `expires_at`, aunque el trabajo programado de expiración se retrase.
+
+**Avance estimado tras validar las Etapas 1 y 2: 75% (58% base + 9 + 8 puntos).** Es una medición ponderada de preparación del proyecto para esta estrategia, no una certificación de operación en producción. Las etapas 3–7 suman 25 puntos pendientes.
+
+**Pendiente antes de promocionar públicamente:** implementar y probar límites antiabuso/rate limiting del regalo gratis (Etapa 6), aplicar y validar migración 012 en Supabase staging y probar el flujo real de extremo a extremo. La CI usa PostgreSQL de pruebas y no aplica cambios a Supabase de producción.
 
 ### Criterio para declarar el proyecto al 100%
 
