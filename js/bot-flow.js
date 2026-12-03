@@ -141,7 +141,7 @@ if (btnBotComprar) {
         if (file && window.db) {
             try {
                 const ext = file.name.split('.').pop();
-                const fileName = `foto_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
+                const fileName = `custom_photo_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
                 const { data, error } = await window.db.storage.from('user_uploads').upload(fileName, file);
                 
                 if (error) {
@@ -159,77 +159,84 @@ if (btnBotComprar) {
             }
         }
 
-        // Configurar los datos internamente e invocar al flujo central
-        try {
-            if (typeof dataForm !== 'undefined') {
-                dataForm.destino = destino;
-                dataForm.message = mensaje;
-                dataForm.plan = planSeleccionado;
-                
-                // Setear imagen flotante como magia!
-                if (imagenPublica) {
-                    dataForm.flImg = imagenPublica;
-                    dataForm.flS = "50"; // tamaño
-                    dataForm.flX = "50"; // centro x
-                    dataForm.flY = "50"; // centro y
-                    dataForm.flT = "5"; // Aparecer luego de 5seg en el regalo
-                }
-            }
-            
-            botLoadingText.innerText = 'Redirigiendo a confirmación...';
-            
-            // Simular un click interno para grabar el pedido como si pasaran por todo el Checkout
-            if (botModal) botModal.classList.remove('active');
-            
-            // Para poder lanzar el trigger de btnFinishOrder que se encuentra en checkout.js:
-            const tempOrderData = {
-                customer_name: destino,
-                target_name: destino,
-                plan_name: planSeleccionado,
-                price: parsePlanPrice(planSeleccionado),
-                template_id: null,
-                template_name: currentBotTemplate.name,
-                custom_date: '',
-                custom_message: mensaje,
-                photo_urls: [],
-                music_url: '',
-                music_start: 0,
-                music_duration: 30,
-                dynamic_texts: { 
-                    message: mensaje, 
-                    title: 'Para ' + destino,
-                },
-                status: 'pending'
-            };
+        // Normalize the simplified wizard labels to the server-approved plan catalog.
+        const planMap = {
+            'Demo Gratis ($0)': 'Gratis ($0, Solo demo 24h)',
+            'Básico ($1.50)': 'Básico ($1.50, 2 semanas)',
+            'Con Fotos ($3.00)': 'Con Fotos ($3, 2.5 mes., Fotos)',
+            'Ultra Premium ($4.50)': 'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'
+        };
+        const securePlanName = planMap[planSeleccionado];
+        if (!securePlanName) {
+            throw new Error('El plan seleccionado no está disponible. Actualiza la página e inténtalo de nuevo.');
+        }
 
-            if (imagenPublica) {
-                tempOrderData.dynamic_texts.flImg = imagenPublica;
-                tempOrderData.dynamic_texts.flS = "50";
-                tempOrderData.dynamic_texts.flX = "50";
-                tempOrderData.dynamic_texts.flY = "50";
-            }
+        if (!window.db) {
+            throw new Error('No hay conexión segura con el servicio de pedidos. Inténtalo nuevamente.');
+        }
 
-            // Ocupamos db en checkout.js
-            if (window.db) {
-                // Obtener ID real de template
-                const { data: tData } = await window.db.from('templates').select('id').eq('slug', currentBotTemplate.id).maybeSingle();
-                if (tData) tempOrderData.template_id = tData.id;
+        dataForm.destino = destino;
+        dataForm.message = mensaje;
+        dataForm.plan = securePlanName;
+        dataForm.template = currentBotTemplate.name;
+        if (imagenPublica) {
+            dataForm.flImg = imagenPublica;
+            dataForm.flS = "50";
+            dataForm.flX = "50";
+            dataForm.flY = "50";
+            dataForm.flT = "5";
+        }
 
-                const { data: insertData, error: insertError } = await window.db.from('orders').insert([tempOrderData]).select();
-                if (insertError) throw insertError;
-                
-                if (insertData && insertData.length > 0) {
-                    if (typeof processFinalOrder === 'function') {
-                        processFinalOrder(insertData[0]);
-                    }
-                }
-            } else {
-                // Modo Contingencia Local
-                if (typeof processFinalOrder === 'function') {
-                    processFinalOrder({ id: 'B-001', customer_name: destino, plan_name: planSeleccionado }, true);
-                }
-            }
+        botLoadingText.innerText = 'Creando tu pedido de forma segura...';
+        if (botModal) botModal.classList.remove('active');
 
+        const { data: templateResult, error: templateError } = await window.db
+            .from('templates')
+            .select('id')
+            .eq('slug', currentBotTemplate.id)
+            .maybeSingle();
+        if (templateError) throw templateError;
+
+        const dynamicTexts = {
+            message: mensaje,
+            title: 'Para ' + destino,
+            ultra_benefit: 'zip'
+        };
+        if (imagenPublica) {
+            dynamicTexts.flImg = imagenPublica;
+            dynamicTexts.flS = "50";
+            dynamicTexts.flX = "50";
+            dynamicTexts.flY = "50";
+            dynamicTexts.flT = "5";
+        }
+
+        const { data: createdOrder, error: createError } = await window.db.rpc('create_order_secure', {
+            p_customer_name: destino,
+            p_target_name: destino,
+            p_plan_name: securePlanName,
+            p_template_slug: currentBotTemplate.id,
+            p_template_name: currentBotTemplate.name,
+            p_template_id: templateResult?.id || null,
+            p_custom_date: null,
+            p_custom_message: mensaje,
+            p_photo_urls: [],
+            p_music_url: null,
+            p_music_start: 0,
+            p_music_duration: 30,
+            p_dynamic_texts: dynamicTexts,
+            p_promo_code: null
+        });
+
+        if (createError) throw createError;
+        if (!createdOrder?.id || !createdOrder?.tracking_token) {
+            throw new Error('El servidor no devolvió un pedido válido.');
+        }
+
+        if (typeof processFinalOrder === 'function') {
+            processFinalOrder(createdOrder);
+        } else {
+            throw new Error('No se pudo abrir la confirmación del pedido. Contacta a soporte.');
+        }
         } catch (finalError) {
             console.error("Error final", finalError);
             if (window.showToast) window.showToast("Error", "No pudimos registrar tu orden: " + finalError.message); else alert("No pudimos registrar tu orden: " + finalError.message);
