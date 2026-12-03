@@ -200,7 +200,7 @@ CREATE OR REPLACE FUNCTION public.log_order_changes()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   INSERT INTO public.audit_log (
@@ -246,7 +246,7 @@ CREATE OR REPLACE FUNCTION public.create_order_secure(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_price numeric(10,2);
@@ -479,7 +479,7 @@ CREATE OR REPLACE FUNCTION public.validate_promo_code(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 DECLARE
   v_promo public.promo_codes%ROWTYPE;
@@ -551,7 +551,7 @@ RETURNS TABLE (
 )
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT
     o.id,
@@ -589,7 +589,7 @@ RETURNS TABLE (
 )
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT
     o.target_name,
