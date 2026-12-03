@@ -21,9 +21,9 @@ La auditoría anterior fijó una **base estimada del 58%** para el alcance B2C y
 | 7 | Pruebas integrales y lanzamiento | 4% |
 | **Pendiente inicial** | | **42%** |
 
-**Etapa 1 — estado:** implementada en la rama `marketing/stage-1-qr-landing`; pendiente de la ejecución verde de CI para declararla al 100%.
+**Etapa 1 — estado: 100% completada en la rama `marketing/stage-1-qr-landing` (implementación y CI).** Evidencia: ejecución GitHub Actions `47113470047` aprobada el 3 de diciembre de 2026; 52/52 pruebas Node, 63 archivos JS, 12 scripts inline en 49 HTML, 3 recursos PWA, Deno check y regresiones SQL PostgreSQL. No está publicada en producción.
 
-**Objetivo al validar la Etapa 1:** avanzar del 58% al 67% estimado. No marcar como completado ningún trabajo que solo esté documentado o que no haya superado sus pruebas.
+**Avance estimado tras validar la Etapa 1: 67% (58% base + 9 puntos de la Etapa 1).** Es una medición ponderada de preparación del proyecto para esta estrategia, no una certificación de operación en producción. Las etapas 2–7 suman 33 puntos pendientes.
 
 ### Criterio para declarar el proyecto al 100%
 
