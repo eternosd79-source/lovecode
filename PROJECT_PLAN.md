@@ -25,6 +25,9 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Migración de endurecimiento RLS y política por rol administrativo preparada.
 - [x] Creación de pedidos y consumo de cupón centralizados en RPC.
 - [x] Seguimiento basado en token privado, no prefijo de UUID.
+- [x] Token compartible de regalo separado del token privado de seguimiento.
+- [x] Los regalos compartidos cargan contenido mediante una RPC limitada y solo si el pedido está pagado.
+- [x] Eliminadas del personalizador las búsquedas por UUID y por nombre del destinatario.
 - [x] Panel administrativo exige `app_metadata.role = admin`.
 - [x] Página de pago ya no puede activar un pedido desde el navegador.
 - [x] La caché del Service Worker excluye APIs y documentos dinámicos.
@@ -53,7 +56,8 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
 - [x] Verificación automática de sintaxis JavaScript añadida.
 - [x] GitHub Actions configurado para ejecutar `npm test`.
-- [ ] Ejecutar CI en GitHub y resolver fallos.
+- [x] Ejecutar CI en GitHub y corregir los primeros fallos de sintaxis/regresión detectados.
+- [ ] Obtener una ejecución CI verde para el commit final de esta rama.
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
 - [ ] Pentest controlado y revisión de hallazgos.
