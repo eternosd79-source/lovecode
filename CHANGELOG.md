@@ -1,3 +1,14 @@
+## [5.1.0-free-gift-claim-and-delivery]
+
+- Las experiencias gratuitas del catálogo ahora crean un pedido real personalizado en lugar de abrir únicamente una plantilla estática.
+- El checkout gratuito selecciona el plan de 24 horas, permite editar textos y solicita el nombre de la persona destinataria.
+- La respuesta del servidor debe incluir un `gift_token` UUID válido. El éxito muestra enlace público, QR, copiar, descarga y compartir por WhatsApp; el token privado de seguimiento permanece separado.
+- Añadida migración `012_gift_expiry_guard.sql`: el resolver público deja de entregar contenido cuando `expires_at` vence, aunque el job de cambio de estado se retrase.
+- Actualizados el esquema bootstrap, el runner de migraciones y la regresión PostgreSQL para probar el rechazo de tokens vencidos bajo el rol anónimo.
+- CI aprobada en `47116643672` (commit `69b7acd5f16b09896f2704394a9018c91b64754c`): 54/54 pruebas Node, 63 archivos JS, 12 scripts inline en 49 HTML, 3 recursos PWA, Deno y PostgreSQL.
+
+---
+
 ## [5.0.0-qr-campaign-entry]
 
 - Añadida `regalo-gratis.html`, landing B2C que presenta las experiencias gratuitas y conserva los parámetros UTM al continuar al catálogo.
