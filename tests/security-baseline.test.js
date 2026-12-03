@@ -11,6 +11,8 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const migration = read("supabase/migrations/008_security_hardening.sql");
 const restaurantMigration = read("supabase/migrations/009_restaurant_partners.sql");
 const restaurantDashboard = read("js/restaurant-dashboard.js");
+const restaurantDashboardHtml = read("restaurant-dashboard.html");
+const headers = read("_headers");
 const restaurantContext = read("js/restaurant-context.js");
 const bootstrapSchema = read("supabase_schema.sql");
 const checkout = read("js/checkout.js");
@@ -225,6 +227,34 @@ test("affiliate module no longer accesses protected tables from browser code", (
   assert.doesNotMatch(affiliates, /\.from\(['"]referrals['"]\)/);
   assert.match(affiliates, /temporarily_disabled/);
   assert.match(affiliates, /window\.renderAffiliateDashboard/);
+});
+
+test("restaurant QR token is carried by both customer order entry points", () => {
+  assert.match(checkout, /restaurant_qr_token\s*=\s*restaurantQrToken/);
+  assert.match(botFlow, /restaurant_qr_token\s*=\s*restaurantQrToken/);
+  assert.match(restaurantContext, /rpc\('get_restaurant_context'/);
+  assert.match(restaurantContext, /waitForSupabaseClient/);
+});
+
+test("restaurant manager dashboard is read-only, noindex and tenant-scoped", () => {
+  assert.match(restaurantDashboardHtml, /name="robots" content="noindex, nofollow"/);
+  assert.match(restaurantDashboardHtml, /restaurant-dashboard\.js/);
+  assert.match(headers, /\/restaurant-dashboard\.html[\s\S]*?Cache-Control: no-store[\s\S]*?X-Robots-Tag: noindex, nofollow/);
+  assert.match(restaurantDashboard, /app_metadata\?\.role/);
+  assert.match(restaurantDashboard, /role !== 'restaurant_manager'/);
+  assert.match(restaurantDashboard, /\.eq\('restaurant_id', restaurantId\)/);
+  assert.match(restaurantDashboard, /\.eq\('id', restaurantId\)/);
+  assert.doesNotMatch(restaurantDashboard, /\.from\(['"]orders['"]\)[\s\S]{0,300}\.update\(/);
+  assert.doesNotMatch(restaurantDashboard, /\.from\(['"]orders['"]\)[\s\S]{0,300}\.insert\(/);
+  assert.doesNotMatch(restaurantDashboard, /service_role|sb_secret/i);
+});
+
+test("restaurant migration keeps managers restricted to one tenant", () => {
+  assert.match(restaurantMigration, /app_metadata[^\n]*restaurant_id/);
+  assert.ok(restaurantMigration.includes("public.is_restaurant_manager(restaurant_id)"));
+  assert.ok(restaurantMigration.includes("public.is_restaurant_manager(id)"));
+  assert.ok(restaurantMigration.includes("GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurants TO authenticated"));
+  assert.ok(restaurantMigration.includes("REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, anon, authenticated"));
 });
 
 test("restaurant QR attribution is validated and tenant-isolated", () => {
