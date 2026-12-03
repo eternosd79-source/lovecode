@@ -184,6 +184,7 @@ DECLARE
   v_price numeric(10,2);
   v_price_label text;
   v_status text := 'pending';
+  v_expires_at timestamptz;
   v_promo public.promo_codes%ROWTYPE;
   v_order public.orders%ROWTYPE;
   v_photo_url text;
@@ -312,6 +313,18 @@ BEGIN
     v_status := 'paid';
   END IF;
 
+  -- Assign the expiration timestamp inside the same transaction so free
+  -- demos and pre-paid coupons do not depend on a later UPDATE trigger.
+  IF v_status = 'paid' THEN
+    CASE v_price
+      WHEN 0.00 THEN v_expires_at := now() + interval '24 hours';
+      WHEN 1.50 THEN v_expires_at := now() + interval '14 days';
+      WHEN 3.00 THEN v_expires_at := now() + interval '75 days';
+      WHEN 4.50 THEN v_expires_at := now() + interval '180 days';
+      ELSE RAISE EXCEPTION 'No hay duración configurada para este plan';
+    END CASE;
+  END IF;
+
   INSERT INTO public.orders (
     customer_name,
     target_name,
@@ -327,7 +340,8 @@ BEGIN
     music_duration,
     dynamic_texts,
     status,
-    created_at
+    created_at,
+    expires_at
   ) VALUES (
     trim(p_customer_name),
     trim(p_target_name),
@@ -343,7 +357,8 @@ BEGIN
     coalesce(p_music_duration, 30),
     coalesce(p_dynamic_texts, '{}'::jsonb),
     v_status,
-    now()
+    now(),
+    v_expires_at
   )
   RETURNING * INTO v_order;
 
