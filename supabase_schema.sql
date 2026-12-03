@@ -1448,11 +1448,11 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
   SELECT count(*)::bigint
   FROM public.orders
   WHERE status = 'paid';
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.get_public_paid_order_count() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_paid_order_count() TO anon, authenticated;
@@ -1699,4 +1699,3 @@ REVOKE ALL ON FUNCTION public.admin_delete_order(uuid) FROM PUBLIC, anon, authen
 GRANT EXECUTE ON FUNCTION public.admin_delete_order(uuid) TO authenticated;
 
 COMMIT;
-
