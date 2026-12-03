@@ -11,6 +11,8 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const migration = read("supabase/migrations/008_security_hardening.sql");
 const restaurantMigration = read("supabase/migrations/009_restaurant_partners.sql");
 const restaurantDashboard = read("js/restaurant-dashboard.js");
+const restaurantAdmin = read("js/restaurant-admin.js");
+const restaurantAdminHtml = read("restaurant-admin.html");
 const restaurantDashboardHtml = read("restaurant-dashboard.html");
 const headers = read("_headers");
 const restaurantContext = read("js/restaurant-context.js");
@@ -256,6 +258,19 @@ test("restaurant manager dashboard is read-only, noindex and tenant-scoped", () 
   assert.doesNotMatch(restaurantDashboard, /\.from\(['"]orders['"]\)[\s\S]{0,300}\.update\(/);
   assert.doesNotMatch(restaurantDashboard, /\.from\(['"]orders['"]\)[\s\S]{0,300}\.insert\(/);
   assert.doesNotMatch(restaurantDashboard, /service_role|sb_secret/i);
+});
+
+test("global admin can manage restaurants and QR without browser service-role secrets", () => {
+  assert.match(indexHtml, /restaurant-admin\.html/);
+  assert.match(restaurantAdminHtml, /name="robots" content="noindex, nofollow"/);
+  assert.match(restaurantAdminHtml, /restaurant-admin\.js/);
+  assert.match(headers, /\/restaurant-admin\.html[\s\S]*?Cache-Control: no-store[\s\S]*?X-Robots-Tag: noindex, nofollow/);
+  assert.match(restaurantAdmin, /app_metadata\?\.role\? === 'admin'/);
+  assert.match(restaurantAdmin, /from\('restaurants'\)\.insert/);
+  assert.match(restaurantAdmin, /from\('restaurant_qr_codes'\)\.insert/);
+  assert.match(restaurantAdmin, /from\('restaurant_qr_codes'\)[\s\S]*?\.update\(\{ active:/);
+  assert.match(restaurantAdmin, /makeManagerSql/);
+  assert.doesNotMatch(restaurantAdmin, /service_role|sb_secret|auth\.admin/);
 });
 
 test("restaurant managers can download QR images from their own dashboard", () => {
