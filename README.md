@@ -429,10 +429,10 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 ## Seguridad y estado de preparación comercial
 
-El repositorio incorpora una rama de endurecimiento con la migración
-`supabase/migrations/008_security_hardening.sql`. Esta migración añade RLS por rol,
-creación server-side de pedidos y dos tokens separados: uno privado para rastrear el pedido
-y otro compartible para abrir el regalo.
+El repositorio incorpora una rama de endurecimiento con las migraciones
+`supabase/migrations/008_security_hardening.sql` y `009_restaurant_partners.sql`. Incluye RLS por rol,
+creación server-side de pedidos, tokens privados/compartibles separados, QR por restaurante,
+atribución validada en PostgreSQL y un panel de gerente limitado a un solo comercio.
 
 **Importante:** estos cambios aún no han sido desplegados ni verificados en una instancia
 Supabase de staging. No uses la rama de mejoras en producción hasta ejecutar las migraciones,
