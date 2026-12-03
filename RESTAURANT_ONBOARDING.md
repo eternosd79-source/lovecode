@@ -9,8 +9,8 @@
 - Una URL pública que identifica la mesa/campaña, pero no concede acceso a pedidos.
 - Atribución aplicada por PostgreSQL al crear el pedido.
 - Un usuario gerente asociado a un único restaurante.
-- Un panel de solo lectura en `/restaurant-dashboard.html`.
-- Los gerentes solo consultan los pedidos y códigos QR de su propio local. No pueden aprobar pagos, modificar pedidos, ver afiliados ni consultar otro comercio.
+- Un panel de solo lectura en `/restaurant-dashboard.html` que muestra pedidos atribuidos, experiencias activadas y pendientes de aprobación (no facturación).
+- Los gerentes solo consultan las referencias de pedidos y códigos QR de su propio local. El panel no muestra nombres de clientes, importes, facturación ni contenido de regalos. No pueden aprobar pagos, modificar pedidos, ver afiliados ni consultar otro comercio.
 
 ## 1. Aplicar migraciones en staging
 
@@ -148,3 +148,6 @@ Antes de imprimir o distribuir QR, acuerda por escrito:
 - El QR no confirma un pago ni acredita que una venta fue cobrada; solo registra la atribución del pedido.
 
 No publiques los QR para clientes reales hasta que todos los controles anteriores hayan sido verificados en staging y el comercio haya aceptado las condiciones operativas.
+
+
+**Métrica del dashboard:** el número de experiencias activadas refleja estados de pedido (`paid`), lo que incluye demos/cupones. No debe presentarse como cobros ni ingresos. Los pagos todavía requieren conciliación y aprobación manual por el administrador global.
