@@ -51,6 +51,18 @@ test("sensitive tables are admin-only", () => {
   assert.ok(migration.includes("ON public.audit_log FOR SELECT TO authenticated"));
 });
 
+test("database migration seeds the complete public template catalog", () => {
+  const catalogSource = read("js/catalog.js");
+  const catalogEntries = [...catalogSource.matchAll(/\\{\\s*id:\\s*"([^"]+)"\\s*,\\s*name:\\s*"([^"]+)"/g)];
+  assert.equal(catalogEntries.length, 31);
+  for (const [, slug, name] of catalogEntries) {
+    assert.ok(migration.includes("('" + slug + "', '" + name + "')"), slug);
+  }
+  assert.match(migration, /SELECT \\*[\\s\\S]*?INTO v_template[\\s\\S]*?FROM public\\.templates/);
+  assert.match(migration, /p_template_id <> v_template\\.id/);
+  assert.match(migration, /p_template_name\\) <> lower\\(v_template\\.name/);
+});
+
 test("public order lookup requires the private tracking token", () => {
   assert.match(migration, /tracking_token uuid DEFAULT gen_random_uuid\(\)/i);
   assert.match(migration, /WHERE o\.tracking_token::text = lower\(trim\(coalesce\(p_tracking_token/i);
