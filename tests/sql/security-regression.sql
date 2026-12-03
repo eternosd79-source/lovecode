@@ -196,6 +196,33 @@ SELECT 'free', public.create_order_secure(
   NULL
 );
 
+-- Unknown/forged plan labels are rejected by the server whitelist.
+DO $test_invalid_plan$
+BEGIN
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Intento fraudulento',
+      'Cliente',
+      'Ultra Premium ($0, 6 meses)',
+      'arbol',
+      'Árbol Flores Doradas',
+      (SELECT id FROM public.templates WHERE slug = 'arbol'),
+      NULL,
+      NULL,
+      ARRAY[]::text[],
+      NULL,
+      0,
+      30,
+      '{}'::jsonb,
+      NULL
+    );
+    RAISE EXCEPTION 'forged plan label was unexpectedly accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'El plan seleccionado no está habilitado' THEN RAISE; END IF;
+  END;
+END;
+$test_invalid_plan$;
+
 -- A standard paid plan remains pending until admin approval.
 INSERT INTO test_orders(kind, payload)
 SELECT 'pending', public.create_order_secure(
@@ -220,6 +247,15 @@ DO $test_coupon_validation$
 DECLARE
   result jsonb;
 BEGIN
+  result := public.validate_promo_code(
+    'PROMO1234',
+    'arbol',
+    'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'
+  );
+  IF result ->> 'valid' <> 'false' THEN
+    RAISE EXCEPTION 'promo for a different plan was unexpectedly accepted: %', result;
+  END IF;
+
   result := public.validate_promo_code(
     'PROMO1234',
     'arbol',
@@ -429,9 +465,35 @@ BEGIN
   IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'promo')) IS NULL THEN
     RAISE EXCEPTION 'pre-paid coupon order must receive expires_at on creation';
   END IF;
+  IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'free'))
+       NOT BETWEEN now() + interval '23 hours' AND now() + interval '25 hours' THEN
+    RAISE EXCEPTION 'free demo expiry must be 24 hours';
+  END IF;
+  IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'promo'))
+       NOT BETWEEN now() + interval '13 days' AND now() + interval '15 days' THEN
+    RAISE EXCEPTION 'pre-paid basic expiry must be 14 days';
+  END IF;
+  IF (SELECT expires_at FROM public.orders WHERE id = (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')) IS NOT NULL THEN
+    RAISE EXCEPTION 'unapproved paid order must not start its expiry clock';
+  END IF;
   IF public.get_public_paid_order_count() <> 2 THEN
     RAISE EXCEPTION 'public aggregate should count activated gifts without reading order rows';
   END IF;
+
+  -- A consumed coupon cannot be reused in a second order.
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Cliente duplicado', 'Sofia',
+      'Básico ($1.50, 2 semanas) (Pre-Pagado)',
+      'arbol', 'Árbol Flores Doradas',
+      (SELECT id FROM public.templates WHERE slug = 'arbol'),
+      NULL, 'Segundo canje', ARRAY[]::text[], NULL, 0, 30,
+      '{}'::jsonb, 'PROMO1234'
+    );
+    RAISE EXCEPTION 'consumed promo was unexpectedly reused';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'Código promocional inválido o ya utilizado' THEN RAISE; END IF;
+  END;
 END;
 $test_coupon_consumption$;
 
@@ -608,6 +670,11 @@ BEGIN
   IF (SELECT expires_at FROM public.admin_list_orders() WHERE id =
       (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending')) IS NULL THEN
     RAISE EXCEPTION 'admin approval did not assign expiration';
+  END IF;
+  IF (SELECT expires_at FROM public.admin_list_orders() WHERE id =
+      (SELECT (payload ->> 'id')::uuid FROM test_orders WHERE kind = 'pending'))
+      NOT BETWEEN now() + interval '13 days' AND now() + interval '15 days' THEN
+    RAISE EXCEPTION 'basic admin approval must assign 14 days without trigger override';
   END IF;
 END;
 $test_update_audit$;
