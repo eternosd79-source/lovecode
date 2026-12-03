@@ -217,6 +217,9 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.log_order_changes() FROM PUBLIC;
+
+
 DROP TRIGGER IF EXISTS orders_audit_trigger ON public.orders;
 CREATE TRIGGER orders_audit_trigger
   AFTER INSERT OR UPDATE OR DELETE ON public.orders
