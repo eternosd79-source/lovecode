@@ -18,6 +18,8 @@ const payment = read("pasarela.js");
 const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const personalizer = read("personalizar.js");
+const config = read("js/config.js");
+const errorHandler = read("js/error-handler.js");
 const core = read("js/cc-core.js");
 
 test("bootstrap schema embeds the exact current hardening migration", () => {
@@ -118,6 +120,12 @@ test("privileged email function requires a server-only secret", () => {
   assert.match(emailFunction, /function escapeHtml/);
   assert.ok(emailFunction.includes("Server notification is not configured"));
   assert.match(emailFunction, /jsonResponse\(\{ error: "Server notification is not configured" \}, 503, origin\)/);
+});
+
+test("browser no longer writes telemetry directly to protected tables", () => {
+  assert.doesNotMatch(config, /from\(['"]order_events['"]\)/);
+  assert.doesNotMatch(config, /from\(['"]frontend_errors['"]\)/);
+  assert.doesNotMatch(errorHandler, /from\(['"]frontend_errors['"]\)/);
 });
 
 test("personalizer restricts external media to HTTPS", () => {
