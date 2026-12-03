@@ -43,6 +43,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check gift delivery Edge Function
+        run: deno check supabase/functions/get-gift-content/index.ts
+
       - name: Run JavaScript and security regression suite
         run: npm test
 
