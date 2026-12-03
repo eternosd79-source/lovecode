@@ -1,5 +1,28 @@
 # CorazónCódigo — Plan de mejora y control de entregas
 
+## Avance medido de esta rama — 2 de diciembre de 2026
+
+**Avance global estimado: 58%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
+
+| Etapa | Peso | Avance | Aporte al total |
+|---|---:|---:|---:|
+| 1. Seguridad | 25% | 75% | 18.75% |
+| 2. Backend | 20% | 55% | 11.00% |
+| 3. Frontend | 15% | 65% | 9.75% |
+| 4. Pruebas | 15% | 75% | 11.25% |
+| 5. Rendimiento | 10% | 45% | 4.50% |
+| 6. Comercialización | 15% | 15% | 2.25% |
+| **Total ponderado** | **100%** | | **57.50% ≈ 58%** |
+
+### Qué significa cada porcentaje
+
+- **Seguridad 75%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
+- **Backend 55%:** precio, pedido, cupón y expiración se calculan en servidor; faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
+- **Frontend 65%:** seguimiento privado, enlace de regalo, mensajes de confirmación y retoques responsive/accesibles; faltan pruebas visuales en dispositivos y el flujo personalizado del restaurante.
+- **Pruebas 75%:** sintaxis JS, regresiones estáticas y harness PostgreSQL en CI; faltan pruebas E2E multi-navegador, Lighthouse y pentest.
+- **Rendimiento 45%:** caché sensible corregida, headers y retoques de accesibilidad; faltan mediciones Lighthouse y optimización con datos reales.
+- **Comercialización 15%:** documentación y token compartible/QR para pedido; falta multi-restaurante, atribución, dashboard de negocio y piloto.
+
 ## Objetivo
 
 Preparar el repositorio para operar como producto comercial, con seguridad por capas,
