@@ -48,7 +48,7 @@
       "    'role', 'restaurant_manager',",
       "    'restaurant_id', '" + escapeSqlLiteral(restaurantId) + "'",
       "  )",
-      "WHERE email = '" + escapeSqlLiteral(email) + "';",
+      "WHERE lower(email) = lower('" + escapeSqlLiteral(email) + "');",
       "",
       "-- Comprueba que la consulta anterior haya actualizado exactamente una cuenta.",
       "-- El gerente debe cerrar sesión y volver a entrar para renovar su JWT."
