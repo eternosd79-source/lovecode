@@ -19,7 +19,7 @@
 - **Seguridad 80%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
 - **Backend 65%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
 - **Frontend 75%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes; faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
-- **Pruebas 85%:** sintaxis JS, regresiones estáticas y harness PostgreSQL en CI; faltan pruebas E2E multi-navegador, Lighthouse y pentest.
+- **Pruebas 85%:** sintaxis de 60 archivos JS, 28 pruebas Node y regresiones PostgreSQL de RLS, pedidos, QR, auditoría y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
 - **Rendimiento 45%:** caché sensible corregida, headers y retoques de accesibilidad; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 60%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
@@ -83,8 +83,7 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Verificación automática de sintaxis JavaScript añadida.
 - [x] GitHub Actions ejecuta `npm test` y las regresiones PostgreSQL de migraciones 008/009.
 - [x] CI verde en el commit verificado: 60 archivos JavaScript, 28 pruebas Node y pruebas RLS/tenant isolation.
-- [x] Ejecutar CI en GitHub y corregir los primeros fallos de sintaxis/regresión detectados.
-- [x] CI verde: 60 archivos JavaScript, 28 pruebas Node y migraciones 008/009 con regresiones PostgreSQL.
+- [x] CI verde en GitHub: 60 archivos JavaScript, 28 pruebas Node y migraciones 008/009 con regresiones PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
 - [ ] Pentest controlado y revisión de hallazgos.
