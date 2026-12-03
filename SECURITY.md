@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado:** endurecimiento de código en la rama `security/hardening-2026-12`. Los cambios no están desplegados ni validados contra una base Supabase de staging; por tanto, este documento no certifica que la instancia activa sea segura.
+**Estado:** endurecimiento de código en la rama `security/hardening-2026-12`. Los cambios no están desplegados ni validados contra una base Supabase de staging; por tanto, este documento no certifica que la instancia activa sea segura. La migración 009 amplía el modelo con QR y roles de gerente por restaurante.
 
 ## Modelo de seguridad actual
 
@@ -62,3 +62,10 @@ La suite verifica sintaxis JavaScript e invariantes estáticas. No reemplaza pru
 - No incluir credenciales privadas, archivos `.env`, comprobantes ni datos reales de clientes.
 - No usar pedidos ni fotografías de clientes reales en entornos de prueba.
 - No declarar el producto listo para producción hasta completar los controles operativos anteriores.
+
+
+## Restaurantes (migración 009)
+
+La migración `supabase/migrations/009_restaurant_partners.sql` añade locales, códigos QR por mesa/campaña, atribución server-side y lectura multi-tenant. El rol firmado en `app_metadata` asigna cada gerente a un único `restaurant_id`. La tabla de pedidos y el dashboard siguen siendo read-only para el gerente; aprobar pagos queda reservado al administrador global.
+
+Consulta `RESTAURANT_ONBOARDING.md` para el procedimiento de alta. Aplica 009 en staging después de 008 y verifica que dos cuentas de gerente no puedan verse los pedidos ni QR entre sí.
