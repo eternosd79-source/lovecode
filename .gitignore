@@ -52,3 +52,7 @@ build/
 *.log
 *.tmp
 *.bak
+
+# Generated build and local Supabase CLI state
+.next/
+supabase/.temp/
