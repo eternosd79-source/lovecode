@@ -565,7 +565,8 @@ BEGIN
      OR v_order_json ? 'final_link'
      OR v_order_json ? 'zip_url'
      OR v_order_json ? 'photo_urls'
-     OR v_order_json ? 'music_url' THEN
+     OR v_order_json ? 'music_url'
+     OR v_order_json ? 'price' THEN
     RAISE EXCEPTION 'manager projection contains private order fields: %', v_order_json;
   END IF;
 
