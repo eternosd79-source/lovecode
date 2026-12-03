@@ -53,7 +53,7 @@ function attachCatalogListeners() {
 
             if (btnPreviewToBuy) {
                 if (data.badge.includes('Gratis')) {
-                    btnPreviewToBuy.innerHTML = `<i class="fa-solid fa-link"></i> ¡Usar Link Gratis Ahora! 💖`;
+                    btnPreviewToBuy.innerHTML = `<i class="fa-solid fa-gift"></i> Crear mi regalo GRATIS 💖`;
                     btnPreviewToBuy.style.background = "#10b981";
                 } else {
                     btnPreviewToBuy.innerHTML = `¡Me Encanta, Lo Quiero! ❤`;
@@ -62,6 +62,24 @@ function attachCatalogListeners() {
             }
             if (previewModal) previewModal.classList.add('active');
             document.body.style.overflow = 'hidden';
+        });
+    });
+
+    // Crear un regalo gratis real: se personaliza y se guarda en el servidor.
+    document.querySelectorAll('.btn-create-free').forEach(btn => {
+        btn.addEventListener('click', (event) => {
+            const templateId = event.currentTarget.getAttribute('data-id');
+            const template = catalogData.find(item => item.id === templateId);
+            if (!template || !String(template.badge || '').includes('Gratis')) {
+                if (typeof showToast === 'function') {
+                    showToast('Experiencia no disponible', 'Actualiza el catálogo e inténtalo nuevamente.');
+                }
+                return;
+            }
+            activeTemplateInfo = template;
+            if (typeof openCheckoutWizard === 'function') {
+                openCheckoutWizard(template.name);
+            }
         });
     });
 
@@ -132,12 +150,13 @@ if (btnPreviewToBuy) {
         const isFree = activePreviewModel && activePreviewModel.badge.includes('Gratis');
 
         if (isFree) {
-            // "y en el resto las personas al presionar el link le genere el link directamente"
             if (previewModal) previewModal.classList.remove('active');
-            
-            let finalPath = activePreviewModel.path;
-            window.open(window.SITE_BASE_URL + finalPath.replace('./', ''), '_blank');
+            if (previewIframe) previewIframe.src = "";
             document.body.style.overflow = 'auto';
+            activeTemplateInfo = activePreviewModel;
+            if (typeof openCheckoutWizard === 'function') {
+                openCheckoutWizard(activePreviewModel.name);
+            }
         } else {
             if (previewModal) previewModal.classList.remove('active');
             if (previewIframe) previewIframe.src = "";
