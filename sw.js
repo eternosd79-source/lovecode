@@ -72,7 +72,7 @@ self.addEventListener('fetch', event => {
     // ─────────────────────────────────────────────────────
     // B. CACHE-FIRST para assets estáticos (CSS, JS, imágenes)
     // ─────────────────────────────────────────────────────
-    if (request.method === 'GET' && 
+    if (url.origin === self.location.origin && request.method === 'GET' && 
         (url.pathname.endsWith('.css') || 
          url.pathname.endsWith('.js') || 
          url.pathname.endsWith('.svg') ||
