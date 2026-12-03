@@ -58,6 +58,37 @@ BEGIN
 END;
 $test_direct_insert$;
 
+-- Unknown slugs and mismatched template IDs must be rejected server-side.
+DO $test_template_validation$
+DECLARE
+  valid_template_id uuid;
+BEGIN
+  SELECT id INTO valid_template_id FROM public.templates WHERE slug = 'arbol';
+
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Cliente CI', 'Nadie', 'Básico ($1.50, 2 semanas)',
+      'plantilla_inventada', 'Árbol Flores Doradas', valid_template_id,
+      NULL, 'Mensaje', ARRAY[]::text[], NULL, 0, 30, '{}'::jsonb, NULL
+    );
+    RAISE EXCEPTION 'unknown template slug unexpectedly accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'unknown template slug unexpectedly accepted' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Cliente CI', 'Nadie', 'Básico ($1.50, 2 semanas)',
+      'matrix', 'Lluvia Matrix', valid_template_id,
+      NULL, 'Mensaje', ARRAY[]::text[], NULL, 0, 30, '{}'::jsonb, NULL
+    );
+    RAISE EXCEPTION 'mismatched template ID unexpectedly accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'mismatched template ID unexpectedly accepted' THEN RAISE; END IF;
+  END;
+END;
+$test_template_validation$;
+
 -- The public function can create a demo, but it cannot choose an arbitrary price.
 INSERT INTO test_orders(kind, payload)
 SELECT 'free', public.create_order_secure(
