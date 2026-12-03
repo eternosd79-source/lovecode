@@ -514,6 +514,13 @@ if (btnFinishOrder) {
             .maybeSingle();
         if (templateQuery.error) throw templateQuery.error;
 
+        const photosInput = document.getElementById('inpPhotos')?.value || '';
+        const photoArray = photosInput
+            .split(/[\n, ]+/)
+            .map(value => value.trim())
+            .filter(value => /^https:\/\//i.test(value))
+            .slice(0, 10);
+
         const promoInput = document.getElementById('inpPromoCode');
         const promoCode = dataForm.usedPromo || (promoInput?.value.trim() || null);
 
@@ -526,7 +533,7 @@ if (btnFinishOrder) {
             p_template_id: templateQuery.data?.id || null,
             p_custom_date: dataForm.date || null,
             p_custom_message: dataForm.message || null,
-            p_photo_urls: [],
+            p_photo_urls: photoArray,
             p_music_url: dataForm.musicUrl || null,
             p_music_start: Number.parseInt(dataForm.musicStart, 10) || 0,
             p_music_duration: Number.parseInt(dataForm.musicDuration, 10) || 30,
@@ -649,7 +656,7 @@ function processFinalOrder(order, isOffline = false) {
     if (typeof showToast === 'function') {
         showToast(
             '¡Pedido registrado! 💜',
-            'Copia tu ID de seguimiento y envíanos el comprobante por WhatsApp.'
+            'Copia tu código privado y envíanos el comprobante por WhatsApp.'
         );
     }
 }
