@@ -164,10 +164,14 @@ RETURNS integer
 LANGUAGE sql SECURITY DEFINER
 AS $$ SELECT count(*)::integer FROM public.orders WHERE status = 'paid' $$;
 
+CREATE OR REPLACE FUNCTION public.get_plan_duration_hours(plan_text text)
+RETURNS integer LANGUAGE sql IMMUTABLE
+AS $ SELECT CASE WHEN plan_text LIKE '%4.50%' THEN 4320 ELSE 336 END $;
+
 CREATE OR REPLACE FUNCTION public.set_expires_at_on_paid()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER
-AS $$ BEGIN RETURN NEW; END $$;
+AS $ BEGIN RETURN NEW; END $;
 
 CREATE OR REPLACE FUNCTION public.set_expires_at_on_payment()
 RETURNS trigger
@@ -182,10 +186,27 @@ AS $$ BEGIN RETURN NEW; END $$;
 CREATE OR REPLACE FUNCTION public.expire_old_orders()
 RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER
-AS $$ BEGIN
+AS $ BEGIN
   UPDATE public.orders SET status = 'expired'
   WHERE status = 'paid' AND expires_at < now();
-END $$;
+END $;
+
+-- Simulate the expiry triggers installed by the historical bootstrap and migration 002.
+DROP TRIGGER IF EXISTS trg_set_expires_at_paid ON public.orders;
+CREATE TRIGGER trg_set_expires_at_paid
+BEFORE UPDATE ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.set_expires_at_on_paid();
+
+DROP TRIGGER IF EXISTS trg_set_expires_at_payment ON public.orders;
+CREATE TRIGGER trg_set_expires_at_payment
+BEFORE UPDATE ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.set_expires_at_on_payment();
+
+DROP TRIGGER IF EXISTS trg_set_expires_at_insert ON public.orders;
+CREATE TRIGGER trg_set_expires_at_insert
+BEFORE INSERT ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.set_expires_at_on_insert();
+
 
 CREATE OR REPLACE FUNCTION public.log_order_changes()
 RETURNS trigger
