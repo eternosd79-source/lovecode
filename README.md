@@ -426,3 +426,21 @@ Todos los derechos reservados © 2025 CorazónCódigo
 **Última actualización**: 30 de Abril de 2026  
 **Versión**: 3.1.0  
 **Status**: ✅ Producción
+
+## Seguridad y estado de preparación comercial
+
+El repositorio incorpora una rama de endurecimiento con la migración
+`supabase/migrations/008_security_hardening.sql`. Esta migración añade RLS por rol,
+creación server-side de pedidos y dos tokens separados: uno privado para rastrear el pedido
+y otro compartible para abrir el regalo.
+
+**Importante:** estos cambios aún no han sido desplegados ni verificados en una instancia
+Supabase de staging. No uses la rama de mejoras en producción hasta ejecutar las migraciones,
+verificar los roles y superar pruebas de integración. La documentación de seguridad contiene
+las dependencias y pasos de despliegue.
+
+Para ejecutar las comprobaciones locales (Node.js 20+):
+
+```bash
+npm test
+```
