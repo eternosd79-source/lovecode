@@ -261,11 +261,11 @@ test("restaurant manager dashboard is read-only, noindex and tenant-scoped", () 
 });
 
 test("global admin can manage restaurants and QR without browser service-role secrets", () => {
-  assert.match(indexHtml, /restaurant-admin\.html/);
+  assert.match(admin, /restaurant-admin\.html/);
   assert.match(restaurantAdminHtml, /name="robots" content="noindex, nofollow"/);
   assert.match(restaurantAdminHtml, /restaurant-admin\.js/);
   assert.match(headers, /\/restaurant-admin\.html[\s\S]*?Cache-Control: no-store[\s\S]*?X-Robots-Tag: noindex, nofollow/);
-  assert.match(restaurantAdmin, /app_metadata\?\.role\? === 'admin'/);
+  assert.match(restaurantAdmin, /app_metadata\?\.role\s*!==\s*'admin'/);
   assert.match(restaurantAdmin, /from\('restaurants'\)\.insert/);
   assert.match(restaurantAdmin, /from\('restaurant_qr_codes'\)\.insert/);
   assert.match(restaurantAdmin, /from\('restaurant_qr_codes'\)[\s\S]*?\.update\(\{ active:/);
