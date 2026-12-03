@@ -60,6 +60,12 @@ CREATE INDEX IF NOT EXISTS idx_orders_restaurant_created
 ALTER TABLE public.restaurants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.restaurant_qr_codes ENABLE ROW LEVEL SECURITY;
 
+-- Authenticated administrators and tenant managers need table privileges;
+-- RLS remains the authorization boundary. Anonymous users use the narrow RPC.
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurants TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurant_qr_codes TO authenticated;
+GRANT SELECT ON public.orders TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.is_restaurant_manager(p_restaurant_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -192,6 +198,8 @@ CREATE TRIGGER orders_attach_restaurant_qr
   BEFORE INSERT ON public.orders
   FOR EACH ROW
   EXECUTE FUNCTION public.attach_restaurant_qr_attribution();
+
+REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC;
 
 -- ADMIN SETUP (run as project owner after creating the restaurant manager user):
 -- 1. Create the restaurant:
