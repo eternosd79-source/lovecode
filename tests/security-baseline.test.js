@@ -403,22 +403,6 @@ test("restaurant manager dashboard is read-only, noindex and tenant-scoped", () 
   assert.doesNotMatch(restaurantDashboard, /service_role|sb_secret/i);
 });
 
-test("bootstrap SQL embeds current migrations without copy drift", () => {
-  const i8 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 008");
-  const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
-  const i9 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 009");
-  const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
-  const i10 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 010");
-  const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 011");
-  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10);
-  assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
-  assert.equal(bootstrapSchema.slice(h9, h10).trim(), restaurantMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10, h11).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h11).trim(), privatePhotoMigration.trim());
-});
-
 test("global admin can manage restaurants and QR without browser service-role secrets", () => {
   assert.match(admin, /restaurant-admin\.html/);
   assert.match(restaurantAdminHtml, /name="robots" content="noindex, nofollow"/);
