@@ -304,6 +304,10 @@ INSERT INTO public.promo_codes (code, origin, template_id, plan_name, is_used)
 VALUES ('PROMO1234', 'ci-test', 'arbol', 'basico', false)
 ON CONFLICT (code) DO NOTHING;
 
+INSERT INTO public.promo_codes (code, origin, template_id, plan_name, is_used)
+VALUES ('PROMOULTRA1', 'ci-test', 'arbol', 'ultra', false)
+ON CONFLICT (code) DO NOTHING;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO anon, authenticated;
 
