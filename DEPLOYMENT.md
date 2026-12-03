@@ -22,7 +22,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 2. Crea una instancia de staging y copia la estructura/datos de prueba necesarios.
 3. Confirma que la estructura base y las migraciones 002–007 están aplicadas.
 4. Ejecuta `supabase/migrations/008_security_hardening.sql` en staging.
-5. Revisa los errores SQL y las políticas activas en Supabase.
+5. Ejecuta también `supabase/migrations/009_restaurant_partners.sql` y después `supabase/migrations/010_order_access_rpcs.sql`. Revisa los errores SQL y las políticas activas en Supabase.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
@@ -48,7 +48,7 @@ La configuración `window.__ENV` solo se utiliza si existe un paso de inyección
 
 ## 4. Pagos y operación administrativa
 
-El navegador no puede cambiar un pedido a `paid`. En esta versión, los pagos por transferencia y PayPhone requieren que una persona autorizada verifique el comprobante y apruebe el pedido desde el panel. No presentes el pago como automático hasta tener un webhook firmado o conciliación de pago verificada.
+El navegador no tiene permisos directos sobre la tabla `orders`; el administrador y el gerente usan RPCs que validan el rol y limitan las columnas devueltas. El navegador no puede cambiar un pedido a `paid`. En esta versión, los pagos por transferencia y PayPhone requieren que una persona autorizada verifique el comprobante y apruebe el pedido desde el panel. No presentes el pago como automático hasta tener un webhook firmado o conciliación de pago verificada.
 
 Las operaciones de afiliados y el correo automático están temporalmente desactivados hasta migrarlos a procesos de servidor.
 
