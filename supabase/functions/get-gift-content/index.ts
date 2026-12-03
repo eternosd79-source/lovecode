@@ -125,8 +125,12 @@ serve(async (req) => {
       ? { ...gift.dynamic_texts }
       : {};
 
-    if (typeof dynamicTexts.flImg === "string" &&
+    if (typeof dynamicTexts.flImgStorage === "string") {
+      dynamicTexts.flImg = await resolvePrivateAsset(dynamicTexts.flImgStorage);
+      delete dynamicTexts.flImgStorage;
+    } else if (typeof dynamicTexts.flImg === "string" &&
         dynamicTexts.flImg.startsWith("storage://")) {
+      // Defensive compatibility for an early private-path representation.
       dynamicTexts.flImg = await resolvePrivateAsset(dynamicTexts.flImg);
     }
 
