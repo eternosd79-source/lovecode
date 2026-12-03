@@ -980,12 +980,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     async function handleFileUpload(file) {
-        if (!file.type.startsWith('image/')) {
-            alert('Por favor, selecciona una imagen válida de tipo PNG, JPG, GIF...');
+        const allowedImageTypes = {
+            'image/jpeg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp',
+            'image/gif': 'gif'
+        };
+        if (!Object.prototype.hasOwnProperty.call(allowedImageTypes, file.type)) {
+            alert('Formato no permitido. Usa JPG, PNG, WEBP o GIF.');
             return;
         }
 
-        // Límite local de seguridad: 5MB
+        // Límite de experiencia de usuario; Storage aplica el mismo límite.
+
         if (file.size > 5 * 1024 * 1024) {
             alert('La imagen es demasiado pesada. El límite es de 5MB por favor.');
             return;
@@ -1001,13 +1008,16 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             if (!window.db) throw new Error("Base de datos Supabase no iniciada.");
 
-            const ext = file.name.split('.').pop() || 'png';
-            const fileName = `custom_photo_${Date.now()}_${Math.floor(Math.random() * 1000)}.${ext}`;
+            const ext = allowedImageTypes[file.type];
+            const uploadId = window.crypto?.randomUUID
+                ? window.crypto.randomUUID()
+                : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+            const fileName = `custom_photo_${uploadId}.${ext}`;
 
             // Subir usando el SDK asíncrono
             const { data, error } = await window.db.storage
                 .from('user_uploads')
-                .upload(fileName, file, { cacheControl: '3600', upsert: false });
+                .upload(fileName, file, { cacheControl: '3600', upsert: false, contentType: file.type });
 
             if (error) throw error;
 
