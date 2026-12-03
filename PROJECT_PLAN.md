@@ -17,8 +17,8 @@
 ### Qué significa cada porcentaje
 
 - **Seguridad 88%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
-- **Backend 75%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
-- **Frontend 78%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes; faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
+- **Backend 75%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; las RPCs de gerentes devuelven solo referencias/estados/mesa/campaña, sin importes ni datos personales. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
+- **Frontend 78%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes con recuentos operativos (no cifra ingresos); faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
 - **Pruebas 93%:** sintaxis de 62 archivos JS, 10 scripts inline en 47 HTML, 41 pruebas Node y regresiones PostgreSQL 008–010 de RLS, pedidos, QR, auditoría, proyección mínima y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
 - **Rendimiento 45%:** caché sensible corregida, headers y retoques de accesibilidad; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 65%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
