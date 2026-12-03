@@ -1,0 +1,290 @@
+-- Minimal Supabase-like PostgreSQL fixture for migration 008 regression tests.
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+DO $roles$
+BEGIN
+  CREATE ROLE anon NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END;
+$roles$;
+
+DO $roles$
+BEGIN
+  CREATE ROLE authenticated NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END;
+$roles$;
+
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS storage;
+
+CREATE OR REPLACE FUNCTION auth.jwt()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT COALESCE(
+    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb,
+    '{}'::jsonb
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION auth.uid()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+AS $$
+  SELECT NULLIF(auth.jwt() ->> 'sub', '')::uuid;
+$$;
+
+GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+GRANT TEMP ON DATABASE lovecode_test TO anon, authenticated;
+
+CREATE TABLE public.templates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug text UNIQUE NOT NULL,
+  name text NOT NULL,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_name text,
+  target_name text,
+  plan_name text,
+  price numeric(10,2) DEFAULT 0,
+  template_id uuid REFERENCES public.templates(id) ON DELETE SET NULL,
+  template_name text,
+  custom_date text,
+  custom_message text,
+  photo_urls text[],
+  music_url text,
+  music_start integer DEFAULT 0,
+  music_duration integer DEFAULT 30,
+  dynamic_texts jsonb DEFAULT '{}'::jsonb,
+  status text DEFAULT 'pending',
+  final_link text,
+  zip_url text,
+  music_slice jsonb,
+  expires_at timestamptz,
+  expired_notified boolean DEFAULT false,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.affiliates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid REFERENCES public.orders(id) ON DELETE SET NULL,
+  ref_code text UNIQUE NOT NULL,
+  customer_name text,
+  total_referrals integer DEFAULT 0,
+  total_earned numeric(10,2) DEFAULT 0,
+  status text DEFAULT 'active',
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.referrals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  affiliate_id uuid REFERENCES public.affiliates(id) ON DELETE CASCADE,
+  order_id uuid REFERENCES public.orders(id) ON DELETE SET NULL,
+  ref_code text NOT NULL,
+  commission_usd numeric(10,2) DEFAULT 0,
+  status text DEFAULT 'pending',
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.newsletter_subscribers (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text UNIQUE NOT NULL,
+  subscribed_at timestamptz DEFAULT now(),
+  active boolean DEFAULT true
+);
+
+CREATE TABLE public.free_tier_ips (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ip_address text UNIQUE NOT NULL,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.promo_codes (
+  code text PRIMARY KEY,
+  origin text NOT NULL DEFAULT 'admin',
+  template_id text,
+  plan_name text,
+  is_used boolean DEFAULT false,
+  used_by uuid REFERENCES public.orders(id),
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.order_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid REFERENCES public.orders(id) ON DELETE CASCADE,
+  event_type text NOT NULL,
+  event_payload jsonb DEFAULT '{}'::jsonb,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.frontend_errors (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  error_type text NOT NULL,
+  message text NOT NULL,
+  context jsonb DEFAULT '{}'::jsonb,
+  page_url text,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE public.audit_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  action text NOT NULL,
+  table_name text NOT NULL,
+  record_id uuid,
+  old_values jsonb,
+  new_values jsonb,
+  user_id text,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE VIEW public.affiliate_summary AS
+SELECT a.id, a.ref_code, a.customer_name, a.total_referrals,
+       a.total_earned, a.status, a.created_at
+FROM public.affiliates AS a;
+
+CREATE VIEW public.orders_with_time_left AS
+SELECT * FROM public.orders;
+
+CREATE SCHEMA IF NOT EXISTS storage;
+
+CREATE TABLE storage.buckets (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  public boolean DEFAULT false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+
+CREATE TABLE storage.objects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  bucket_id text NOT NULL,
+  name text NOT NULL
+);
+
+CREATE OR REPLACE FUNCTION storage.extension(object_name text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+AS $$
+  SELECT lower(
+    split_part(
+      object_name,
+      '.',
+      array_length(string_to_array(object_name, '.'), 1)
+    )
+  );
+$$;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('user_uploads', 'user_uploads', true)
+ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.affiliates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.referrals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.free_tier_ips ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.promo_codes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.frontend_errors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY templates_select_public
+  ON public.templates FOR SELECT TO anon USING (true);
+CREATE POLICY orders_select_public
+  ON public.orders FOR SELECT TO anon USING (true);
+CREATE POLICY orders_insert_public
+  ON public.orders FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY affiliates_select_by_order
+  ON public.affiliates FOR SELECT TO anon USING (true);
+CREATE POLICY affiliates_insert_public
+  ON public.affiliates FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY referrals_select_by_affiliate
+  ON public.referrals FOR SELECT TO anon USING (true);
+CREATE POLICY referrals_insert_public
+  ON public.referrals FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY promo_codes_select
+  ON public.promo_codes FOR SELECT TO anon USING (true);
+CREATE POLICY promo_codes_update_anon
+  ON public.promo_codes FOR UPDATE TO anon USING (is_used = false) WITH CHECK (is_used = true);
+CREATE POLICY free_tier_ips_select
+  ON public.free_tier_ips FOR SELECT TO anon USING (true);
+CREATE POLICY free_tier_ips_insert
+  ON public.free_tier_ips FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY order_events_insert_public
+  ON public.order_events FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY frontend_errors_insert_public
+  ON public.frontend_errors FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY audit_log_select_admin
+  ON public.audit_log FOR SELECT TO authenticated USING (true);
+CREATE POLICY upload_user_photos
+  ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'user_uploads');
+CREATE POLICY read_user_photos
+  ON storage.objects FOR SELECT TO anon USING (bucket_id = 'user_uploads');
+
+INSERT INTO public.templates (slug, name)
+VALUES ('arbol', 'Árbol Flores Doradas')
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO public.promo_codes (code, origin, template_id, plan_name, is_used)
+VALUES ('PROMO1234', 'ci-test', 'arbol', 'basico', false)
+ON CONFLICT (code) DO NOTHING;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO anon, authenticated;
+
+-- Legacy SECURITY DEFINER RPCs that migration 008 must retire.
+CREATE OR REPLACE FUNCTION public.get_order_by_id(p_id uuid)
+RETURNS SETOF public.orders
+LANGUAGE sql SECURITY DEFINER
+AS $$ SELECT * FROM public.orders WHERE id = p_id $$;
+
+CREATE OR REPLACE FUNCTION public.get_order_safe(p_id text)
+RETURNS SETOF public.orders
+LANGUAGE sql SECURITY DEFINER
+AS $$ SELECT * FROM public.orders WHERE id::text = p_id LIMIT 1 $$;
+
+CREATE OR REPLACE FUNCTION public.get_order_by_target_name(p_name text)
+RETURNS SETOF public.orders
+LANGUAGE sql SECURITY DEFINER
+AS $$ SELECT * FROM public.orders WHERE target_name = p_name LIMIT 1 $$;
+
+CREATE OR REPLACE FUNCTION public.search_order_by_id(p_id text)
+RETURNS SETOF public.orders
+LANGUAGE sql SECURITY DEFINER
+AS $$ SELECT * FROM public.orders WHERE id::text ILIKE p_id || '%' LIMIT 1 $$;
+
+CREATE OR REPLACE FUNCTION public.get_order_status_info(p_id uuid)
+RETURNS jsonb
+LANGUAGE sql SECURITY DEFINER
+AS $$ SELECT to_jsonb(o) FROM public.orders o WHERE o.id = p_id $$;
+
+CREATE OR REPLACE FUNCTION public.insert_order_safe(
+  text, text, text, numeric, uuid, text, text
+)
+RETURNS jsonb
+LANGUAGE sql SECURITY DEFINER
+AS $$ SELECT '{}'::jsonb $$;
+
+CREATE OR REPLACE FUNCTION public.redeem_promo_code(p_code text, p_order_id uuid)
+RETURNS boolean
+LANGUAGE sql SECURITY DEFINER
+AS $$ SELECT false $$;
+
+CREATE OR REPLACE FUNCTION public.expire_old_orders()
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER
+AS $$ BEGIN
+  UPDATE public.orders SET status = 'expired'
+  WHERE status = 'paid' AND expires_at < now();
+END $$;
