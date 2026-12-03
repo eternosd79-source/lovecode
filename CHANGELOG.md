@@ -6,6 +6,7 @@
 - Los gerentes de restaurante consultan una proyección reducida: no reciben tokens privados, mensajes, fotos, música ni enlaces de regalos.
 - La aprobación calcula el vencimiento en servidor y el borrado libera cupones de forma atómica.
 - CI y el esquema bootstrap incorporan la migración 010.
+- La portada consulta el total agregado mediante `get_public_paid_order_count` y ya no muestra una cifra de muestra cuando Supabase no responde.
 
 ---
 
