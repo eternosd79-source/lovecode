@@ -1,3 +1,14 @@
+## [4.6.0-ultra-fulfillment-and-restaurant-campaign]
+
+- La aprobación de Ultra comprueba que la opción de hosting/ZIP coincida con la elegida en el checkout.
+- Los pedidos Ultra con cupón ZIP pueden activarse y recibir luego el archivo mediante `admin_set_order_zip`, una RPC exclusiva de administradores.
+- El panel global muestra `zip_ready`, no filtra URLs de descarga en su listado; el gerente del restaurante no recibe ninguna URL ni campo de entrega.
+- Se añadieron regresiones para cupón Ultra prepagado, expiración de seis meses, rechazo de beneficios cruzados, enlace ZIP obligatorio y asignación posterior del archivo.
+- El banner QR de la tienda muestra también la campaña cuando existe.
+- CI confirmada en el commit `6658156732cedd067b2491d47bdfc953e7025bd5`: 62 archivos JS, 10 scripts inline en 47 HTML, 46/46 pruebas Node y migraciones 008–010 ejecutadas con 26 bloques de regresión SQL.
+- El proyecto sigue sin desplegar en producción; faltan staging Supabase real, E2E, Lighthouse, pentest, almacenamiento privado y piloto comercial.
+
+---
 ## [4.5.0-pwa-and-partner-metrics]
 
 - Service Worker v4.1 invalida la caché anterior y precarga solo CSS actual y logo vectorial.
