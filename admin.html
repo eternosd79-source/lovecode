@@ -354,12 +354,20 @@
     async function checkExistingSession() {
         if (!adminSupabase) return;
         try {
-            const { data: { session } } = await adminSupabase.auth.getSession();
-            if (session && session.user) {
-                showAdminPanel(session.user.email);
+            const { data: { session }, error } = await adminSupabase.auth.getSession();
+            if (error) throw error;
+            if (session?.user) {
+                if (session.user.app_metadata?.role === 'admin') {
+                    showAdminPanel(session.user);
+                } else {
+                    await adminSupabase.auth.signOut();
+                    const errEl = document.getElementById('loginError');
+                    errEl.textContent = 'Esta cuenta no tiene permisos de administrador.';
+                    errEl.style.display = 'block';
+                }
             }
         } catch (e) {
-            console.warn('No hay sesión previa.');
+            console.warn('No hay sesión administrativa válida:', e);
         }
     }
 
@@ -385,8 +393,12 @@
             const { data, error } = await adminSupabase.auth.signInWithPassword({ email, password: pass });
 
             if (error) throw error;
+            if (data.user?.app_metadata?.role !== 'admin') {
+                await adminSupabase.auth.signOut();
+                throw new Error('Esta cuenta no tiene permisos de administrador.');
+            }
 
-            showAdminPanel(data.user.email);
+            showAdminPanel(data.user);
 
         } catch (err) {
             const msg = err.message || 'Credenciales incorrectas.';
@@ -405,13 +417,21 @@
         document.getElementById('adminPass').value = '';
     }
 
-    function showAdminPanel(userEmail) {
+    function showAdminPanel(user) {
+        if (!user || user.app_metadata?.role !== 'admin') {
+            document.getElementById('adminContent').style.display = 'none';
+            document.getElementById('loginOverlay').style.display = 'flex';
+            return false;
+        }
+
         document.getElementById('loginOverlay').style.display = 'none';
-        document.getElementById('adminContent').style.display  = 'block';
+        document.getElementById('adminContent').style.display = 'block';
         const lbl = document.getElementById('adminUserLabel');
-        if (lbl) lbl.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981;"></i> Sesión activa: <strong>${userEmail}</strong>`;
+        if (lbl) lbl.textContent = `Sesión administrativa activa: ${user.email || 'Administrador'}`;
+
         loadOrders();
         if (typeof initPromoGenerator === 'function') initPromoGenerator();
+        return true;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
