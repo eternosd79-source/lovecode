@@ -2,26 +2,26 @@
 
 ## Avance medido de esta rama — 2 de diciembre de 2026
 
-**Avance global estimado: 78%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
+**Avance global estimado: 79%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
 
 | Etapa | Peso | Avance | Aporte al total |
 |---|---:|---:|---:|
 | 1. Seguridad | 25% | 88% | 22.00% |
-| 2. Backend | 20% | 75% | 15.00% |
-| 3. Frontend | 15% | 78% | 11.70% |
-| 4. Pruebas | 15% | 93% | 13.95% |
+| 2. Backend | 20% | 76% | 15.20% |
+| 3. Frontend | 15% | 79% | 11.85% |
+| 4. Pruebas | 15% | 95% | 14.25% |
 | 5. Rendimiento | 10% | 55% | 5.50% |
-| 6. Comercialización | 15% | 65% | 9.75% |
-| **Total ponderado** | **100%** | | **77.90% ≈ 78%** |
+| 6. Comercialización | 15% | 66% | 9.90% |
+| **Total ponderado** | **100%** | | **78.70% ≈ 79%** |
 
 ### Qué significa cada porcentaje
 
 - **Seguridad 88%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
-- **Backend 75%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; las RPCs de gerentes devuelven solo referencias/estados/mesa/campaña, sin importes ni datos personales. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
-- **Frontend 78%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes con recuentos operativos (no cifra ingresos); faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
-- **Pruebas 93%:** sintaxis de 62 archivos JS, 10 scripts inline en 47 HTML, 43 pruebas Node y regresiones PostgreSQL 008–010 de RLS, pedidos, QR, auditoría, proyección mínima y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
+- **Backend 76%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; las RPCs de gerentes devuelven solo referencias/estados/mesa/campaña, sin importes ni datos personales. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
+- **Frontend 79%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes con recuentos operativos (no cifra ingresos); faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
+- **Pruebas 95%:** sintaxis de 62 archivos JS, 10 scripts inline en 47 HTML, 46 pruebas Node y regresiones PostgreSQL 008–010 de RLS, pedidos, QR, auditoría, proyección mínima y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
 - **Rendimiento 55%:** Service Worker v4.1 con caché sincronizada, CSS versionado, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
-- **Comercialización 65%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
+- **Comercialización 66%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
 ## Objetivo
 
@@ -82,7 +82,7 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
 - [x] Verificación automática de sintaxis JavaScript añadida.
 - [x] GitHub Actions ejecuta `npm test` y las regresiones PostgreSQL de migraciones 008/009/010.
-- [x] CI verde en GitHub: 62 archivos JavaScript, 10 scripts inline en 47 páginas HTML, 43 pruebas Node y migraciones 008/009/010 con regresiones PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
+- [x] CI verde en GitHub: 62 archivos JavaScript, 10 scripts inline en 47 páginas HTML, 46 pruebas Node y migraciones 008/009/010 con 26 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
 - [ ] Pentest controlado y revisión de hallazgos.
