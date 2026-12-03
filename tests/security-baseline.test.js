@@ -260,6 +260,18 @@ test("restaurant manager dashboard is read-only, noindex and tenant-scoped", () 
   assert.doesNotMatch(restaurantDashboard, /service_role|sb_secret/i);
 });
 
+test("bootstrap SQL contains both current security migrations exactly", () => {
+  const marker8 = "CORAZONCODIGO / LOVECODE — MIGRATION 008";
+  const marker9 = "CORAZONCODIGO — MIGRATION 009";
+  const i8 = bootstrapSchema.lastIndexOf(marker8);
+  const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
+  const i9 = bootstrapSchema.lastIndexOf(marker9);
+  const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
+  assert.ok(h8 >= 0 && h9 > h8);
+  assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
+  assert.equal(bootstrapSchema.slice(h9).trim(), restaurantMigration.trim());
+});
+
 test("global admin can manage restaurants and QR without browser service-role secrets", () => {
   assert.match(admin, /restaurant-admin\.html/);
   assert.match(restaurantAdminHtml, /name="robots" content="noindex, nofollow"/);
