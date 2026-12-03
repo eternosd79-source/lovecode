@@ -201,7 +201,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
-AS $
+AS $$
 BEGIN
   INSERT INTO public.audit_log (
     action, table_name, record_id, old_values, new_values, user_id
@@ -215,7 +215,7 @@ BEGIN
   );
   RETURN COALESCE(NEW, OLD);
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS orders_audit_trigger ON public.orders;
 CREATE TRIGGER orders_audit_trigger
