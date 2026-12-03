@@ -144,6 +144,17 @@ BEGIN
   BEGIN
     PERFORM public.create_order_secure(
       'Cliente CI', 'Nadie', 'Básico ($1.50, 2 semanas)',
+      'plantilla_inventada', 'Plantilla inventada', NULL,
+      NULL, 'Mensaje', ARRAY[]::text[], NULL, 0, 30, '{}'::jsonb, NULL
+    );
+    RAISE EXCEPTION 'unknown template slug with null id unexpectedly accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM <> 'La plantilla seleccionada no existe en el catálogo' THEN RAISE; END IF;
+  END;
+
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Cliente CI', 'Nadie', 'Básico ($1.50, 2 semanas)',
       'matrix', 'Lluvia Matrix', valid_template_id,
       NULL, 'Mensaje', ARRAY[]::text[], NULL, 0, 30, '{}'::jsonb, NULL
     );
