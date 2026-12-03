@@ -2,6 +2,10 @@
 -- CORAZÓNCÓDIGO — SUPABASE BOOTSTRAP SCHEMA v4.0
 -- IMPORTANTE: ejecutar el archivo COMPLETO. Al final se aplica el endurecimiento 008.
 -- NUEVAS TABLAS: templates, orders, affiliates, referrals, newsletter_subscribers
+-- Required by legacy UUID defaults in the base schema.
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 -- Ejecutar en Supabase > SQL Editor
 -- ============================================================
 
