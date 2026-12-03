@@ -44,14 +44,21 @@ const errorHandler = read("js/error-handler.js");
 const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
 
-test("restaurant partner section is transparent about pilot readiness", () => {
-  assert.match(indexHtml, /id="restaurantes"/);
-  assert.match(indexHtml, /restaurant-partner-cta/);
-  assert.match(indexHtml, /fase piloto/i);
-  assert.match(indexHtml, /wa\.me\/593990480389/);
-  assert.match(indexHtml, /rel="noopener noreferrer"/);
-});
+test("homepage promotes the B2C QR gift campaign without selling restaurant software", () => {
+  const giftLanding = read("regalo-gratis.html");
+  const printableQrPoster = read("cartel-qr-restaurante.html");
+  const initializer = read("js/main-fixed.js");
 
+  assert.match(indexHtml, /regalo-gratis\\.html/);
+  assert.match(indexHtml, /Gratis \\(24h\\)/);
+  assert.doesNotMatch(indexHtml, /PROPUESTA B2B: REGALOS DIGITALES EN RESTAURANTES/);
+  assert.match(giftLanding, /Ver regalos gratuitos/);
+  assert.match(giftLanding, /utm_campaign/);
+  assert.match(printableQrPoster, /utm_source=restaurante/);
+  assert.match(printableQrPoster, /new QRCode/);
+  assert.match(initializer, /pageParams\\.get\\('categoria'\\)/);
+  assert.match(initializer, /button\\.dataset\\.cat/);
+});
 test("all template pages include the shared personalization bridge", () => {
   const directories = fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory());
   const templatePages = directories
