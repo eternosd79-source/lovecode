@@ -249,6 +249,12 @@ test("restaurant manager dashboard is read-only, noindex and tenant-scoped", () 
   assert.doesNotMatch(restaurantDashboard, /service_role|sb_secret/i);
 });
 
+test("restaurant managers can download QR images from their own dashboard", () => {
+  assert.match(restaurantDashboard, /toDataURL\('image\/png'\)/);
+  assert.match(restaurantDashboard, /link\.download = 'corazoncodigo-qr-/);
+  assert.match(restaurantDashboard, /navigator\.clipboard\.writeText/);
+});
+
 test("restaurant migration keeps managers restricted to one tenant", () => {
   assert.match(restaurantMigration, /app_metadata[^\n]*restaurant_id/);
   assert.ok(restaurantMigration.includes("public.is_restaurant_manager(restaurant_id)"));
