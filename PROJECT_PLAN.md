@@ -2,24 +2,24 @@
 
 ## Avance medido de esta rama — 2 de diciembre de 2026
 
-**Avance global estimado: 79%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
+**Avance global estimado: 80%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
 
 | Etapa | Peso | Avance | Aporte al total |
 |---|---:|---:|---:|
-| 1. Seguridad | 25% | 88% | 22.00% |
-| 2. Backend | 20% | 76% | 15.20% |
-| 3. Frontend | 15% | 79% | 11.85% |
-| 4. Pruebas | 15% | 95% | 14.25% |
+| 1. Seguridad | 25% | 90% | 22.50% |
+| 2. Backend | 20% | 78% | 15.60% |
+| 3. Frontend | 15% | 80% | 12.00% |
+| 4. Pruebas | 15% | 96% | 14.40% |
 | 5. Rendimiento | 10% | 55% | 5.50% |
 | 6. Comercialización | 15% | 66% | 9.90% |
-| **Total ponderado** | **100%** | | **78.70% ≈ 79%** |
+| **Total ponderado** | **100%** | | **79.90% ≈ 80%** |
 
 ### Qué significa cada porcentaje
 
-- **Seguridad 88%:** controles RLS, rol admin, creación segura, tokens separados y validación de archivos están en código; faltan staging real, bucket privado y prueba con usuarios/roles reales.
-- **Backend 76%:** precio, pedido, cupón, expiración y atribución QR se validan en servidor; las RPCs de gerentes devuelven solo referencias/estados/mesa/campaña, sin importes ni datos personales. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones server-side y rate limiting.
-- **Frontend 79%:** seguimiento privado, enlace de regalo, mensajes de confirmación, banner QR de restaurante y panel de lectura para gerentes con recuentos operativos (no cifra ingresos); faltan pruebas visuales en dispositivos y personalización/operación final del piloto.
-- **Pruebas 95%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 47 pruebas Node y regresiones PostgreSQL 008–010 de RLS, pedidos, QR, auditoría, proyección mínima y aislamiento multi-tenant; faltan E2E multi-navegador, Lighthouse y pentest.
+- **Seguridad 90%:** RLS, roles, pedidos/cupones server-side, tokens separados, auditoría y bucket privado para fotos nuevas están en código; faltan staging real, retención de archivos y prueba con usuarios/roles reales.
+- **Backend 78%:** además de pedido, precio, cupón y atribución QR, una Edge Function valida el token de regalo y firma las fotos privadas durante una hora. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones y rate limiting.
+- **Frontend 80%:** seguimiento privado, QR de restaurante, dashboard del gerente y subida privada de fotos con preview temporal separado de la ruta persistida; faltan pruebas visuales en dispositivos y optimización final del flujo comercial.
+- **Pruebas 96%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 50 pruebas Node y 28 bloques SQL de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
 - **Rendimiento 55%:** Service Worker v4.1 con caché sincronizada, CSS versionado, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 66%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
@@ -49,20 +49,25 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Creación de pedidos y consumo de cupón centralizados en RPC.
 - [x] Seguimiento basado en token privado, no prefijo de UUID.
 - [x] Token compartible de regalo separado del token privado de seguimiento.
-- [x] Los regalos compartidos cargan contenido mediante una RPC limitada y solo si el pedido está pagado.
+- [x] Los regalos compartidos cargan contenido mediante una Edge Function que valida el token con una RPC y solo entrega pedidos activos.
 - [x] Eliminadas del personalizador las búsquedas por UUID y por nombre del destinatario.
 - [x] Panel administrativo exige `app_metadata.role = admin`.
 - [x] Página de pago ya no puede activar un pedido desde el navegador.
 - [x] La caché del Service Worker excluye APIs y documentos dinámicos.
 - [x] Auditoría de pedidos ampliada a inserciones, actualizaciones y eliminaciones.
 - [x] Función de email exige secreto de servidor y escapa datos HTML.
+- [x] Fotos nuevas usan bucket privado `gift_photos_private`, límite de 5 MB y MIME permitido; no hay política de lectura anónima.
+- [x] Edge Function `get-gift-content` firma medios privados solo después de validar el token de regalo; URLs con una hora de vigencia.
+- [ ] Definir retención y limpieza automática de fotos privadas huérfanas.
 - [ ] Aplicar la migración en Supabase de staging y comprobar políticas reales.
 - [ ] Probar flujos anon/auth/admin con claves de prueba.
-- [ ] Completar almacenamiento privado y URLs firmadas para fotografías.
+- [x] Almacenamiento privado para fotos nuevas y URLs firmadas por token de regalo.
+- [ ] Migrar/gestionar por separado las fotos antiguas de `user_uploads` sin romper enlaces ya compartidos.
 
 ### Etapa 2 — Backend
 - [x] Pedido creado con precio calculado en servidor y estado controlado.
 - [x] Cupón se valida y consume en la misma transacción del pedido.
+- [x] Edge Function entrega el contenido del regalo y firma imágenes de `gift_photos_private` después de validar el token.
 - [x] Atribución QR y asignación del comercio aplicadas desde un trigger server-side.
 - [ ] Confirmación de PayPhone mediante webhook firmado o conciliación verificable.
 - [ ] Reimplementar afiliados y comisiones con RPCs de servidor.
@@ -72,6 +77,7 @@ una rama separada; no se despliegan automáticamente a producción.
 ### Etapa 3 — Frontend
 - [x] Código privado explicado y copiable en la confirmación.
 - [x] Campo de rastreo solicita el token privado completo.
+- [x] Las fotos locales se suben a un bucket privado; el preview usa un `blob:` temporal que nunca se persiste en el pedido.
 - [x] Banner de contexto QR y dashboard de gerente con consultas explícitas por comercio.
 - [ ] Prueba visual en móviles reales y tablets.
 - [ ] Revisión WCAG de contraste, teclado, etiquetas y foco.
@@ -80,9 +86,10 @@ una rama separada; no se despliegan automáticamente a producción.
 
 ### Etapa 4 — Pruebas
 - [x] Pruebas de regresión estáticas de seguridad añadidas.
-- [x] Verificación automática de sintaxis JavaScript añadida.
-- [x] GitHub Actions ejecuta sintaxis JS, scripts inline, validación de recursos PWA, regresiones Node y PostgreSQL de migraciones 008/009/010.
-- [x] CI verde en GitHub: 62 archivos JavaScript, 10 scripts inline en 47 páginas HTML, 47 pruebas Node y migraciones 008/009/010 con 26 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
+- [x] Verificación automática de sintaxis JavaScript y de tipos de la Edge Function con Deno añadidas.
+- [x] GitHub Actions ejecuta sintaxis JS, scripts inline, validación PWA, pruebas Node, Deno check y regresiones PostgreSQL 008–011.
+- [x] CI verde en GitHub: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos PWA, 50/50 pruebas Node y migraciones 008–011 con 28 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
+- [ ] Confirmar en el head actual la comprobación `deno check` de `get-gift-content`.
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
 - [ ] Pentest controlado y revisión de hallazgos.
@@ -110,16 +117,15 @@ una rama separada; no se despliegan automáticamente a producción.
 
 ## Riesgos y requisitos para el despliegue
 
-1. Hacer backup de la base de datos antes de aplicar las migraciones 008 y 009.
-2. Aplicar las migraciones base y 002–007 en staging; después aplicar 008 y 009 en ese orden.
+1. Hacer backup de la base de datos antes de aplicar las migraciones 008–011.
+2. Aplicar las migraciones base y 002–007 en staging; después aplicar 008, 009, 010 y 011 en ese orden.
 3. Revisar los permisos y tablas existentes: la migración 008 presupone que se aplicaron
    el esquema base y las migraciones 002–007.
 4. Asignar el rol mediante `auth.users.raw_app_meta_data` desde SQL Editor como propietario
    del proyecto. Nunca usar `user_metadata` como fuente de autorización.
 5. La migración genera tokens nuevos para pedidos históricos. Los clientes antiguos que
    solo tengan el UUID anterior necesitarán recibir su nuevo código por un canal verificado.
-6. El bucket `user_uploads` continúa público para compatibilidad con regalos ya creados.
-   No almacenar allí fotos sensibles hasta migrar a objetos privados y URLs firmadas.
+6. El bucket `user_uploads` permanece público solo para fotos históricas. Las fotos nuevas van a `gift_photos_private` y se entregan mediante `get-gift-content`. Define aún retención y limpieza de objetos huérfanos.
 7. Las funciones de afiliados están pausadas en el frontend hasta su migración segura.
 8. La notificación por correo queda desactivada desde el checkout y requiere invocación
    desde un flujo de servidor con `EDGE_SHARED_SECRET`.
