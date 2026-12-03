@@ -31,6 +31,7 @@ const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
 const manifest = read("manifest.json");
 const gitignore = read(".gitignore");
+const ui = read("js/ui.js");
 const config = read("js/config.js");
 const errorHandler = read("js/error-handler.js");
 const affiliates = read("js/affiliates.js");
@@ -316,6 +317,14 @@ test("restaurant managers never receive direct order table access", () => {
   assert.ok(restaurantMigration.includes("GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurants TO authenticated"));
   assert.doesNotMatch(restaurantMigration, /GRANT SELECT ON public\.orders TO authenticated/);
   assert.ok(restaurantMigration.includes("REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, anon, authenticated"));
+});
+
+test("homepage displays only an aggregate paid-order count", () => {
+  assert.match(ui, /rpc\(['"]get_public_paid_order_count['"]/);
+  assert.doesNotMatch(ui, /rpc\(['"]get_total_paid_orders['"]/);
+  assert.doesNotMatch(ui, /animateCounter\(statsEl, 247/);
+  assert.ok(orderAccessMigration.includes("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count"));
+  assert.ok(orderAccessMigration.includes("GRANT EXECUTE ON FUNCTION public.get_public_paid_order_count() TO anon, authenticated"));
 });
 
 test("order access is role-checked and returns minimized projections", () => {
