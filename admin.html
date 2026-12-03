@@ -627,7 +627,12 @@
 
             return `
                 <tr>
-                    <td><code style="font-size:0.8rem;color:var(--accent-cyan);">#${shortId}</code></td>
+                    <td>
+                        <code style="font-size:0.8rem;color:var(--accent-cyan);">#${shortId}</code>
+                        <button type="button" class="btn-secondary" data-copy-order-token="${escapeAdminHtml(order.tracking_token || '')}" style="display:block;margin-top:6px;padding:5px 8px;font-size:0.68rem;width:100%;" aria-label="Copiar código privado de seguimiento">
+                            <i class="fa-solid fa-key"></i> Copiar código privado
+                        </button>
+                    </td>
                     <td>${escapeAdminHtml(order.customer_name || 'N/A')}</td>
                     <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${escapeAdminHtml(order.template_name || '—')}</td>
                     <td>
@@ -641,6 +646,21 @@
                     <td style="display:flex;flex-direction:column;gap:5px;">${actionsBtns}</td>
                 </tr>`;
         }).join('');
+
+        // El token privado se muestra solo en el panel autorizado y permite
+        // entregar al cliente el acceso al rastreador, no el enlace público del regalo.
+        tbody.querySelectorAll('[data-copy-order-token]').forEach(button => {
+            button.addEventListener('click', async () => {
+                const token = button.dataset.copyOrderToken || '';
+                if (!token) return;
+                try {
+                    await navigator.clipboard.writeText(token);
+                    button.textContent = 'Código copiado';
+                } catch {
+                    window.prompt('Copia este código privado y entrégalo al cliente por un canal seguro:', token);
+                }
+            });
+        });
     }
 
     async function approveOrder(e, id) {
