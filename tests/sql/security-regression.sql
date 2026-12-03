@@ -18,6 +18,26 @@ CREATE TEMP TABLE test_gift_payload (
 );
 GRANT SELECT, INSERT ON test_gift_payload TO anon, authenticated;
 
+-- Seed one active restaurant and its public QR token for tenant-isolation tests.
+INSERT INTO public.restaurants (id, slug, business_name, status)
+VALUES (
+  '11111111-1111-4111-8111-111111111111',
+  'casa-romantica',
+  'Casa Romántica',
+  'active'
+);
+
+INSERT INTO public.restaurant_qr_codes (
+  id, restaurant_id, qr_token, table_label, campaign_label, active
+) VALUES (
+  '33333333-3333-4333-8333-333333333333',
+  '11111111-1111-4111-8111-111111111111',
+  '22222222-2222-4222-8222-222222222222',
+  'Mesa 08',
+  'Aniversarios',
+  true
+);
+
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
@@ -39,8 +59,30 @@ BEGIN
   IF (SELECT count(*) FROM public.free_tier_ips) <> 0 THEN
     RAISE EXCEPTION 'anon can read visitor IP records directly';
   END IF;
+  IF (SELECT count(*) FROM public.restaurants) <> 0 THEN
+    RAISE EXCEPTION 'anon can read restaurant records directly';
+  END IF;
+  IF (SELECT count(*) FROM public.restaurant_qr_codes) <> 0 THEN
+    RAISE EXCEPTION 'anon can read restaurant QR records directly';
+  END IF;
 END;
 $test_anon_reads$;
+
+-- The public resolver returns only display-safe context for a valid QR.
+DO $test_restaurant_public_context$
+BEGIN
+  IF (SELECT restaurant_name FROM public.get_restaurant_context(
+      '22222222-2222-4222-8222-222222222222'
+    )) <> 'Casa Romántica' THEN
+    RAISE EXCEPTION 'public restaurant QR context was not resolved';
+  END IF;
+  IF (SELECT table_label FROM public.get_restaurant_context(
+      '22222222-2222-4222-8222-222222222222'
+    )) <> 'Mesa 08' THEN
+    RAISE EXCEPTION 'restaurant table label was not returned';
+  END IF;
+END;
+$test_restaurant_public_context$;
 
 -- Anonymous direct table insertion is denied; order creation must use the RPC.
 DO $test_direct_insert$
@@ -144,6 +186,24 @@ END;
 $test_coupon_validation$;
 
 INSERT INTO test_orders(kind, payload)
+SELECT 'restaurant', public.create_order_secure(
+  'Cliente QR',
+  'María',
+  'Básico ($1.50, 2 semanas)',
+  'arbol',
+  'Árbol Flores Doradas',
+  (SELECT id FROM public.templates WHERE slug = 'arbol'),
+  NULL,
+  'Celebramos en Casa Romántica',
+  ARRAY[]::text[],
+  NULL,
+  0,
+  30,
+  '{"title":"Para María","message":"Celebramos en Casa Romántica","restaurant_qr_token":"22222222-2222-4222-8222-222222222222"}'::jsonb,
+  NULL
+);
+
+INSERT INTO test_orders(kind, payload)
 SELECT 'promo', public.create_order_secure(
   'Cliente CI',
   'Sofia',
@@ -243,7 +303,7 @@ $test_legacy_privileges$;
 -- The SECURITY DEFINER trigger records all three orders even though anon cannot read audit_log.
 DO $test_audit_trigger$
 BEGIN
-  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') < 3 THEN
+  IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') < 4 THEN
     RAISE EXCEPTION 'order audit trigger did not record all created orders';
   END IF;
 END;
@@ -284,6 +344,46 @@ BEGIN
 END;
 $test_non_admin$;
 
+-- A restaurant manager can read only the orders and QR codes for their tenant.
+SELECT set_config(
+  'request.jwt.claims',
+  '{"role":"authenticated","app_metadata":{"role":"restaurant_manager","restaurant_id":"11111111-1111-4111-8111-111111111111"}}',
+  true
+);
+DO $test_restaurant_manager$
+DECLARE
+  v_order record;
+BEGIN
+  IF NOT public.is_restaurant_manager('11111111-1111-4111-8111-111111111111') THEN
+    RAISE EXCEPTION 'restaurant manager claim was not recognized';
+  END IF;
+  IF public.is_restaurant_manager('99999999-9999-4999-8999-999999999999') THEN
+    RAISE EXCEPTION 'restaurant manager can impersonate another tenant';
+  END IF;
+  IF (SELECT count(*) FROM public.orders) <> 1 THEN
+    RAISE EXCEPTION 'restaurant manager does not see exactly its own order';
+  END IF;
+  IF (SELECT count(*) FROM public.restaurants) <> 1 THEN
+    RAISE EXCEPTION 'restaurant manager cannot read its restaurant profile';
+  END IF;
+  IF (SELECT count(*) FROM public.restaurant_qr_codes) <> 1 THEN
+    RAISE EXCEPTION 'restaurant manager cannot read its own QR codes';
+  END IF;
+  SELECT * INTO v_order
+    FROM public.orders
+   WHERE source_channel = 'restaurant_qr'
+   LIMIT 1;
+  IF v_order.restaurant_id <> '11111111-1111-4111-8111-111111111111'::uuid
+     OR v_order.restaurant_table_label <> 'Mesa 08'
+     OR v_order.restaurant_campaign <> 'Aniversarios' THEN
+    RAISE EXCEPTION 'restaurant order attribution was not stored correctly';
+  END IF;
+  IF v_order.dynamic_texts ? 'restaurant_qr_token' THEN
+    RAISE EXCEPTION 'public gift JSON still contains the restaurant QR token';
+  END IF;
+END;
+$test_restaurant_manager$;
+
 -- Audit entries from anonymous order creation remain inaccessible to anon.
 -- They are visible only after the trusted administrator claim is set.
 -- A row is written for each insert performed through the secure RPC.
@@ -296,7 +396,7 @@ BEGIN
   IF NOT public.is_app_admin() THEN
     RAISE EXCEPTION 'admin claim was not recognized';
   END IF;
-  IF (SELECT count(*) FROM public.orders) <> 3 THEN
+  IF (SELECT count(*) FROM public.orders) <> 4 THEN
     RAISE EXCEPTION 'admin cannot read all orders';
   END IF;
   IF (SELECT count(*) FROM public.audit_log WHERE table_name = 'orders' AND action = 'INSERT') <> 3 THEN
