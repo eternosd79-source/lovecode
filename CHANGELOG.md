@@ -1,3 +1,10 @@
+## [4.7.0-pwa-public-asset-preflight]
+
+- Añadido `scripts/check-public-assets.js` para verificar que los iconos de `manifest.json` y los recursos precargados por `sw.js` existan en el repositorio.
+- El nuevo control forma parte de `npm test` y se ejecuta en GitHub Actions.
+- CI confirmada en el commit `63040cf8a609775e5eead1de83909a677fa21f41`: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos locales PWA, 47/47 pruebas Node y regresiones PostgreSQL 008–010 superadas.
+
+---
 ## [4.6.0-ultra-fulfillment-and-restaurant-campaign]
 
 - La aprobación de Ultra comprueba que la opción de hosting/ZIP coincida con la elegida en el checkout.
