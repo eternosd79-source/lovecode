@@ -1030,5 +1030,100 @@ BEGIN
 END;
 $test_gift_expiration_guard$;
 
+-- Only the Edge Function service role can write campaign counters.
+RESET ROLE;
+SET LOCAL ROLE service_role;
+
+DO $test_campaign_rate_limit$
+DECLARE
+  allowed boolean;
+  attempt integer;
+BEGIN
+  FOR attempt IN 1..60 LOOP
+    allowed := public.record_campaign_event(
+      'landing_view', 'restaurante', 'qr', 'regalo_bienvenida', 'caja',
+      repeat('a', 64)
+    );
+    IF allowed IS DISTINCT FROM true THEN
+      RAISE EXCEPTION 'campaign rate limiter rejected an event before the 60-event limit';
+    END IF;
+  END LOOP;
+
+  allowed := public.record_campaign_event(
+    'landing_view', 'restaurante', 'qr', 'regalo_bienvenida', 'caja',
+    repeat('a', 64)
+  );
+  IF allowed IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'campaign rate limiter did not reject the 61st event';
+  END IF;
+END;
+$test_campaign_rate_limit$;
+
+RESET ROLE;
+
+DO $test_campaign_aggregate$
+BEGIN
+  IF (
+    SELECT event_count
+    FROM public.campaign_daily_metrics
+    WHERE source = 'restaurante'
+      AND medium = 'qr'
+      AND campaign = 'regalo_bienvenida'
+      AND content = 'caja'
+      AND event_name = 'landing_view'
+      AND metric_date = (now() AT TIME ZONE 'UTC')::date
+  ) <> 60 THEN
+    RAISE EXCEPTION 'campaign aggregate should contain exactly 60 accepted events';
+  END IF;
+
+  IF (SELECT count(*) FROM public.campaign_event_rate_limits WHERE ip_hash = repeat('a', 64)) <> 1 THEN
+    RAISE EXCEPTION 'campaign rate-limit hash was not stored in one hourly bucket';
+  END IF;
+END;
+$test_campaign_aggregate$;
+
+-- Admin RPC returns aggregate counters; non-admin/anon cannot read the tables.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{"role":"admin"}}', true);
+
+DO $test_campaign_admin_dashboard$
+BEGIN
+  IF (SELECT count(*) FROM public.admin_get_campaign_metrics(1)) = 0 THEN
+    RAISE EXCEPTION 'admin campaign metrics RPC returned no aggregate rows';
+  END IF;
+END;
+$test_campaign_admin_dashboard$;
+
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+DO $test_campaign_anon_denied$
+BEGIN
+  BEGIN
+    PERFORM 1 FROM public.campaign_daily_metrics;
+    RAISE EXCEPTION 'anonymous user unexpectedly read campaign metrics directly';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    PERFORM public.record_campaign_event(
+      'landing_view', 'restaurante', 'qr', 'regalo_bienvenida', 'caja', repeat('b', 64)
+    );
+    RAISE EXCEPTION 'anonymous user unexpectedly called the internal campaign writer';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    PERFORM * FROM public.admin_get_campaign_metrics(1);
+    RAISE EXCEPTION 'anonymous user unexpectedly called the admin campaign metrics RPC';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$test_campaign_anon_denied$;
+
 RESET ROLE;
 ROLLBACK;
