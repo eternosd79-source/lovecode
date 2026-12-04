@@ -216,7 +216,8 @@ async function initPasarela() {
     console.log("CC_Pasarela: Ejecutando init...");
 
     const urlParams = new URLSearchParams(window.location.search);
-    const orderId = urlParams.get('orderId');
+    const rawOrderId = urlParams.get('orderId');
+    const orderId = urlParams.get('orderReference') || (rawOrderId ? rawOrderId.substring(0, 8).toUpperCase() : null);
     const plan = urlParams.get('plan') || 'Básico';
     const template = urlParams.get('template') || urlParams.get('tpl') || 'Desconocida';
 
@@ -356,12 +357,13 @@ async function confirmPayment(method) {
     console.log("CC_Pasarela: Iniciando confirmación de pago con método:", method);
     
     const urlParams = new URLSearchParams(window.location.search);
-    let orderId = urlParams.get('orderId');
+    const rawOrderId = urlParams.get('orderId');
+    let orderId = urlParams.get('orderReference') || (rawOrderId ? rawOrderId.substring(0, 8).toUpperCase() : null);
     const plan = urlParams.get('plan') || 'Básico';
     
     // Si no hay orderId en URL, intentar obtenerlo del localStorage o del DOM
     if (!orderId) {
-        orderId = localStorage.getItem('lastOrderReference');
+        orderId = localStorage.getItem('lastOrderReference') || sessionStorage.getItem('lastOrderReference');
         if (!orderId) {
             const lblOrderId = document.getElementById('lblOrderId');
             if (lblOrderId && lblOrderId.textContent !== '...' && lblOrderId.textContent !== 'CARGANDO...' && lblOrderId.textContent !== 'N/A') {
