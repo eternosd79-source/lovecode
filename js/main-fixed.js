@@ -25,6 +25,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 200);
     }
 
+    if (window.CampaignAnalytics) {
+        window.CampaignAnalytics.track('catalog_view', { once: true });
+    }
+
     // 2. Inicializar el sistema de UI (modales, toasts, scroll, etc.)
     if (typeof initUI === 'function') initUI();
 
