@@ -491,8 +491,12 @@ CREATE TRIGGER orders_audit_trigger
 -- Least-privilege RLS, secure order creation, private tracking,
 -- and a separate shareable gift token.
 --
--- Apply on a staging Supabase project first. This migration assumes
--- the base schema and migrations 002-007 have already been applied.
+-- Apply on a staging Supabase project first. Requires the core public
+-- tables (orders, templates, promo_codes, affiliates, referrals, free_tier_ips,
+-- newsletter_subscribers, order_events, frontend_errors), Supabase Auth and
+-- Storage schemas, and the order-expiry columns used by the current app.
+-- Do not infer compatibility from migration history alone; inspect the live
+-- schema and follow SUPABASE_RECOVERY.md before deployment.
 -- Never put the service_role key in the browser.
 -- ============================================================
 
