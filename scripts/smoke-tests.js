@@ -61,6 +61,54 @@ function testQrAcquisitionStage() {
   console.log('OK: QR acquisition landing, print poster and free catalog deep link passed');
 }
 
+function testCatalogIntegrity() {
+  const catalog = readProjectFile('js/catalog.js');
+  const home = readProjectFile('index.html');
+  const initializer = readProjectFile('js/main-fixed.js');
+  const coverGirl = readProjectFile('cover_girl/index.html');
+  const perdonOsito = readProjectFile('perdon_osito/index.html');
+
+  const catalogMatch = catalog.match(/const catalogData = \\[([\\s\\S]*?)\\n\\];/);
+  if (!catalogMatch) throw new Error('Catalog data array not found.');
+
+  const productBlocks = Array.from(catalogMatch[1].matchAll(/^ {4}\\{([\\s\\S]*?)^ {4}\\},?$/gm));
+  const products = productBlocks.map(match => {
+    const block = match[1];
+    const id = (block.match(/^\\s*id:\\s*"([^"]+)"/m) || [])[1];
+    const productPath = (block.match(/^\\s*path:\\s*"([^"]+)"/m) || [])[1];
+    const badge = (block.match(/^\\s*badge:\\s*"([^"]+)"/m) || [])[1] || '';
+    const categoriesMatch = block.match(/^\\s*categories:\\s*\\[([^\\]]*)\\]/m);
+    const categories = categoriesMatch
+      ? Array.from(categoriesMatch[1].matchAll(/"([^"]+)"/g)).map(value => value[1])
+      : [];
+    return { id, path: productPath, badge, categories };
+  }).filter(product => product.id);
+
+  assertEqual(products.length, 32, 'published catalog product count');
+
+  products.forEach(product => {
+    if (!product.path || !fs.existsSync(path.join(ROOT, product.path))) {
+      throw new Error(`Catalog product path is missing: ${product.id} -> ${product.path}`);
+    }
+  });
+
+  assertEqual(products.filter(product =>
+    product.badge.startsWith('Reconciliación') || product.categories.includes('Reconciliación')
+  ).length, 1, 'reconciliation filter has a real product');
+  assertEqual(products.filter(product => product.id === 'perdon_osito').length, 1, 'apology experience is listed');
+  assertEqual(products.filter(product => product.id === 'cover_girl').length, 1, 'Cover Girl experience is listed');
+
+  assertIncludes(home, 'id="catalogResultCount"', 'live catalog result count');
+  assertIncludes(home, 'aria-pressed="false"', 'accessible filter state');
+  assertIncludes(initializer, 'normalizeCategory', 'accent-insensitive catalog deep links');
+  assertIncludes(catalog, 'categories.some', 'secondary catalog categories');
+  assertIncludes(coverGirl, 'id="magazine-title"', 'Cover Girl editable title target');
+  assertIncludes(coverGirl, 'id="sub-highlight"', 'Cover Girl editable subtitle target');
+  assertIncludes(perdonOsito, 'id="msgText"', 'reconciliation experience editable message');
+
+  console.log('OK: 32 catalog routes, reconciliation filter and editable experience fields passed');
+}
+
 function run() {
   assertEqual(parsePlanPrice('Básico ($1.50)'), 1.5, 'price basic');
   assertEqual(parsePlanPrice('Ultra ($4,50)'), 4.5, 'price comma decimal');
@@ -71,6 +119,7 @@ function run() {
   assertEqual(getPlanTier('Ultra Premium ($4.50)'), 'ultra', 'tier ultra');
   assertEqual(getPlanTier('Demo Gratis ($0)'), 'free', 'tier free');
   testQrAcquisitionStage();
+  testCatalogIntegrity();
   console.log('OK: smoke tests passed');
 }
 
