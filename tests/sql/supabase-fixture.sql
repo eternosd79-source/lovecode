@@ -291,6 +291,8 @@ CREATE POLICY frontend_errors_insert_public
   ON public.frontend_errors FOR INSERT TO anon WITH CHECK (true);
 CREATE POLICY "Permitir subida publica a user_uploads"
   ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'user_uploads');
+CREATE POLICY "Permitir subidas publicas"
+  ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'user_uploads');
 CREATE POLICY "Permitir lectura publica a user_uploads"
   ON storage.objects FOR SELECT TO anon USING (bucket_id = 'user_uploads');
 
