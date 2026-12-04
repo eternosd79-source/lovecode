@@ -599,6 +599,8 @@ test("campaign dashboard reads aggregated metrics through an admin-only RPC", ()
   assert.match(admin, /admin_get_campaign_metrics/);
   assert.match(admin, /campaignMetricsRows/);
   assert.match(admin, /campaignMetricCreated/);
+  assert.match(admin, /<th>Medio<\\/th>/);
+  assert.match(admin, /<th>Ubicación QR<\\/th>/);
   assert.match(admin, /No se muestran nombres, pedidos individuales, enlaces de regalo/);
   assert.match(supabaseFunctionConfig, /\[functions\.track-campaign-event\][\s\S]*?verify_jwt = false/);
   assert.match(campaignMetricsMigration, /REVOKE ALL ON FUNCTION public\.admin_get_campaign_metrics\(integer\) FROM PUBLIC, anon/);
