@@ -1440,7 +1440,7 @@ async function generarPedido() {
     const messageInput = document.getElementById('dyn_message') || document.getElementById('dyn_mensaje');
     if (messageInput && !dynTxts.message) dynTxts.message = messageInput.value.trim() || messageInput.placeholder;
 
-    if (fotoStorageRef || fotoUrl) {
+    if (plan.foto && (fotoStorageRef || fotoUrl)) {
         if (fotoStorageRef) dynTxts.flImgStorage = fotoStorageRef;
         else dynTxts.flImg = fotoUrl;
         dynTxts.flS = document.getElementById('inpFlS')?.value || '35';
@@ -1483,7 +1483,7 @@ async function generarPedido() {
             p_music_url: selectedSong || null,
             p_music_start: Number.parseInt(document.getElementById('inpMStart')?.value, 10) || 0,
             p_music_duration: Number.parseInt(document.getElementById('inpMDur')?.value, 10) || 30,
-            p_dynamic_texts: { ...dynTxts, ultra_benefit: 'zip' },
+            p_dynamic_texts: currentPlan === 'ultra' ? { ...dynTxts, ultra_benefit: 'zip' } : dynTxts,
             p_promo_code: null
         });
 
