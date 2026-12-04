@@ -261,7 +261,7 @@ Primero ejecuta CI, valida Supabase staging y revisa el pull request.
 - Los pagos todavía requieren verificación y aprobación manual; no hay webhook firmado
   activado en esta versión.
 
-Consulta [SECURITY.md](SECURITY.md) y [RESTAURANT_ONBOARDING.md](RESTAURANT_ONBOARDING.md)
+Consulta [SECURITY.md](SECURITY.md)
 antes de usar el sistema con clientes o comercios reales.
 
 ---
@@ -359,17 +359,21 @@ Todos los derechos reservados © 2025 CorazónCódigo
 **Versión**: 3.1.0  
 **Status**: ✅ Producción
 
-## Seguridad y estado de preparación comercial
+## Seguridad y estado del proyecto
 
-El repositorio incorpora una rama de endurecimiento con las migraciones
-`supabase/migrations/008_security_hardening.sql`, `009_restaurant_partners.sql` y `010_order_access_rpcs.sql`. Incluye RLS por rol,
-creación server-side de pedidos, tokens privados/compartibles separados, QR por restaurante,
-atribución validada en PostgreSQL y un panel de gerente limitado a un solo comercio.
+La rama de endurecimiento prepara el flujo de regalos con pedidos creados en el servidor, acceso administrativo mediante RPCs, códigos privados de seguimiento y un enlace independiente para compartir cada regalo. Las fotografías nuevas utilizan almacenamiento privado y entrega mediante enlaces firmados.
 
-**Importante:** estos cambios aún no han sido desplegados ni verificados en una instancia
-Supabase de staging. No uses la rama de mejoras en producción hasta ejecutar las migraciones,
-verificar los roles y superar pruebas de integración. La documentación de seguridad contiene
-las dependencias y pasos de despliegue.
+### QR general para ofrecer una experiencia gratuita
+
+El QR promocional abre el catálogo con una invitación a probar una experiencia gratuita durante 24 horas. El enlace de campaña es:
+
+`https://lovecod.netlify.app/?promo=regalo#catalogo`
+
+Este QR no identifica a quien lo distribuye ni guarda atribución personal. El QR de seguimiento de un regalo se genera por separado después de crear el pedido.
+
+### Estado de publicación
+
+Los cambios de seguridad se mantienen en la rama de trabajo hasta completar pruebas automatizadas, validar el esquema de Supabase en un entorno de pruebas y confirmar el flujo completo de creación, pago, activación y entrega. No se deben ejecutar migraciones en producción ni fusionar el cambio mientras el historial de la base de datos siga sin reconciliarse.
 
 Para ejecutar las comprobaciones locales (Node.js 20+):
 
@@ -377,9 +381,5 @@ Para ejecutar las comprobaciones locales (Node.js 20+):
 npm test
 ```
 
-
-## Piloto con restaurantes
-
-La rama de trabajo añade una arquitectura inicial para restaurantes: QR por mesa/campaña, atribución verificada dentro de la creación de pedidos y panel de solo lectura para gerentes. El flujo se define en `supabase/migrations/009_restaurant_partners.sql`; la operación de alta se realiza desde `restaurant-admin.html` y la guía está en `RESTAURANT_ONBOARDING.md`.
-
-Este módulo está en código y pendiente de desplegar y probar en Supabase staging con un restaurante piloto. No está activo en producción.
+**Última revisión:** 4 de diciembre de 2026  
+**Estado:** validación técnica en curso; no declarar producción lista hasta cerrar las pruebas de integración.
