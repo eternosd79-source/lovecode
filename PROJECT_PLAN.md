@@ -27,6 +27,7 @@ El QR promocional utiliza `?promo=regalo`, muestra la invitación gratuita de 24
 - La CI del historial reciente ha ejecutado validaciones JavaScript, pruebas Node, comprobaciones Deno y regresiones PostgreSQL.
 - El historial actual de Supabase solo registra las migraciones `002`, `003` y `20260413215000`; por tanto, todavía se debe reconstruir la secuencia de actualización antes de tocar la instancia.
 - La rama de Supabase figura con estado `MIGRATIONS_FAILED`. El proyecto aparece activo, pero eso no demuestra que el esquema esté listo para recibir las migraciones.
+- La cuenta conectada solo tiene un proyecto Supabase y no hay Edge Functions desplegadas; la función `get-gift-content` existe en el repositorio, pero no en el proyecto activo.
 - La migración 008 debe revisarse contra el esquema real; la 009 restringe el acceso directo a pedidos mediante RPCs administrativas; la 010 crea el bucket privado para las fotos nuevas.
 
 ## Pendientes que bloquean declarar el 100%
