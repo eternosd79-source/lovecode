@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const manifestPath = path.join(root, "manifest.json");
+const serviceWorkerPath = path.join(root, "sw.js");
+
+function readText(filePath) {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Required file is missing: ${path.relative(root, filePath)}`);
+  }
+  return fs.readFileSync(filePath, "utf8");
+}
+
+function resolveLocalAsset(rawValue, source) {
+  if (typeof rawValue !== "string" || !rawValue.trim()) {
+    throw new Error(`Empty asset path declared in ${source}`);
+  }
+
+  const value = rawValue.trim();
+  if (/^(?:https?:)?\/\//i.test(value) || /^[a-z][a-z0-9+.-]*:/i.test(value)) {
+    return null; // External/data URLs are not local files.
+  }
+
+  const pathname = value.split(/[?#]/, 1)[0];
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    throw new Error(`Invalid URL encoding in ${source}: ${value}`);
+  }
+
+  const relativePath = decoded.replace(/^\/+/, "");
+  const absolutePath = path.resolve(root, relativePath);
+  if (!absolutePath.startsWith(root + path.sep)) {
+    throw new Error(`Asset escapes the repository root in ${source}: ${value}`);
+  }
+  if (!fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) {
+    throw new Error(`Missing local asset in ${source}: ${value}`);
+  }
+  return relativePath;
+}
+
+function checkManifest() {
+  const manifest = JSON.parse(readText(manifestPath));
+  const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+  if (icons.length === 0) {
+    throw new Error("manifest.json must declare at least one application icon");
+  }
+
+  const results = [];
+  for (const icon of icons) {
+    const local = resolveLocalAsset(icon.src, "manifest.json");
+    if (local) results.push(local);
+  }
+  return results;
+}
+
+function checkServiceWorker() {
+  const source = readText(serviceWorkerPath);
+  const match = source.match(/const\s+STATIC_ASSETS\s*=\s*\[([\s\S]*?)\]\s*;/);
+  if (!match) throw new Error("sw.js must declare a STATIC_ASSETS array");
+
+  const entries = [...match[1].matchAll(/["']([^"']+)["']/g)].map(item => item[1]);
+  if (entries.length === 0) throw new Error("sw.js STATIC_ASSETS must not be empty");
+
+  const results = [];
+  for (const asset of entries) {
+    const local = resolveLocalAsset(asset, "sw.js STATIC_ASSETS");
+    if (local) results.push(local);
+  }
+  return results;
+}
+
+try {
+  const checked = [...new Set([...checkManifest(), ...checkServiceWorker()])];
+  process.stdout.write(
+    `Public asset check passed: ${checked.length} local PWA and Service Worker assets exist.\n`
+  );
+} catch (error) {
+  process.stderr.write(`Public asset check failed: ${error.message}\n`);
+  process.exit(1);
+}

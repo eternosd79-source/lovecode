@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">CorazónCódigo</title>
+  <desc id="desc">Corazón rosa y violeta con un brillo central</desc>
+  <defs>
+    <linearGradient id="heartGradient" x1="8" y1="8" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff79b9"/>
+      <stop offset=".52" stop-color="#e91e8c"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="shineGradient" x1="20" y1="15" x2="43" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".08"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path d="M32 56 9.8 34.6C-1.5 22.8 5.6 7.2 18.5 7.2c6.1 0 10.5 3.4 13.5 8 3-4.6 7.4-8 13.5-8 12.9 0 20 15.6 8.7 27.4L32 56Z"
+        fill="url(#heartGradient)" stroke="#ffd6eb" stroke-opacity=".65" stroke-width="1.5" filter="url(#glow)"/>
+  <path d="M17.4 18.5c2.1-4 7.8-4.9 11-1.6" fill="none" stroke="url(#shineGradient)" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="m42.8 17.5 1.9 4.1 4.1 1.9-4.1 1.8-1.9 4.2-1.8-4.2-4.2-1.8 4.2-1.9 1.8-4.1Z"
+        fill="#fff" fill-opacity=".92"/>
+  <circle cx="18.3" cy="40.2" r="1.8" fill="#fff" fill-opacity=".72"/>
+</svg>

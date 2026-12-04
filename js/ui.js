@@ -134,17 +134,17 @@ function initStatsCounter() {
         if (window.db) {
             try {
                 const { data: count, error } = await window.db
-                    .rpc('get_total_paid_orders');
+                    .rpc('get_public_paid_order_count');
                 
-                if (count !== null && !error) {
-                    const target = Math.max(count, 50); // Mínimo 50 para credibilidad
-                    animateCounter(statsEl, target, 2000, '+');
+                const target = Number(count);
+                if (!error && Number.isFinite(target) && target >= 0) {
+                    animateCounter(statsEl, target, 2000, target > 0 ? '+' : '');
                     return;
                 }
             } catch(e) { /* fallback */ }
         }
-        // Número base de muestra si Supabase no responde
-        animateCounter(statsEl, 247, 2000, '+');
+        // No mostrar un contador inventado si el servicio no está disponible.
+        statsEl.textContent = '—';
     };
 
     // Animar cuando entra en viewport

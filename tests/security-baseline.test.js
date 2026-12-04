@@ -1,0 +1,520 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
+
+const migration = read("supabase/migrations/008_security_hardening.sql");
+const orderAccessMigration = read("supabase/migrations/009_order_access_rpcs.sql");
+const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.sql");
+const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
+const supabaseFunctionConfig = read("supabase/config.toml");
+const mainFixed = read("js/main-fixed.js");
+const bootstrapSchema = read("supabase_schema.sql");
+const checkout = read("js/checkout.js");
+const catalog = read("js/catalog.js");
+const botFlow = read("js/bot-flow.js");
+const tracking = read("js/tracking.js");
+const admin = read("admin.html");
+const payment = read("pasarela.js");
+const paymentHtml = read("pasarela.html");
+const legacyPersonalizerHtml = read("personalizar.html");
+const serviceWorker = read("sw.js");
+const emailFunction = read("supabase/functions/send-order-email/index.ts");
+const giftDeliveryCore = read("js/cc-core.js");
+const personalizer = read("personalizar.js");
+const sqlFixture = read("tests/sql/supabase-fixture.sql");
+const indexHtml = read("index.html");
+const qrOffer = read("js/qr-offer.js");
+const stylesheet = read("style.css");
+const logoMark = read("logo-mark.svg");
+const manifest = read("manifest.json");
+const packageConfig = read("package.json");
+const publicAssetChecker = read("scripts/check-public-assets.js");
+const gitignore = read(".gitignore");
+const ui = read("js/ui.js");
+const config = read("js/config.js");
+const errorHandler = read("js/error-handler.js");
+const affiliates = read("js/affiliates.js");
+const core = read("js/cc-core.js");
+
+test("all template pages include the shared personalization bridge", () => {
+  const directories = fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory());
+  const templatePages = directories
+    .map(entry => path.join(root, entry.name, "index.html"))
+    .filter(file => fs.existsSync(file));
+  assert.ok(templatePages.length >= 30, "expected at least 30 shipped gift templates");
+  for (const file of templatePages) {
+    const html = fs.readFileSync(file, "utf8");
+    assert.match(html, /personalizar\.js/, path.relative(root, file));
+  }
+});
+
+test("generated build traces and local Supabase state are ignored and untracked", () => {
+  assert.match(gitignore, /^\.next\/$/m);
+  assert.match(gitignore, /^supabase\/\.temp\/$/m);
+  assert.doesNotMatch(bootstrapSchema, /\.next\/trace/);
+  assert.doesNotMatch(bootstrapSchema, /supabase\/\.temp/);
+});
+
+test("homepage uses only the public aggregate counter", () => {
+  assert.match(indexHtml, /id="statActivatedGifts"/);
+  assert.match(config, /rpc\(['"]get_public_paid_order_count['"]\)/);
+  assert.doesNotMatch(config, /from\(['"]orders['"]\)/);
+  assert.ok(orderAccessMigration.includes("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count"));
+});
+
+test("personalizer uses a single clean statement terminator after URL text processing", () => {
+  assert.doesNotMatch(personalizer, /\}\);;/);
+});
+
+test("new customer gift photos are private and signed only after gift-token validation", () => {
+  assert.match(privatePhotoMigration, /gift_photos_private[\s\S]*?public,[\s\S]*?false/);
+  assert.match(privatePhotoMigration, /file_size_limit[\s\S]*?5242880/);
+  assert.match(privatePhotoMigration, /CREATE POLICY gift_photos_private_insert/);
+  assert.doesNotMatch(privatePhotoMigration, /CREATE POLICY gift_photos_private_(?:select|read)/i);
+  assert.match(checkout, /from\('gift_photos_private'\)/);
+  assert.match(checkout, /dynamicTexts\.flImgStorage = dataForm\.flImgStorageRef/);
+  assert.doesNotMatch(checkout, /from\('user_uploads'\)[\s\S]{0,250}\.upload\(/);
+  assert.match(giftDeliveryCore, /functions\.invoke\('get-gift-content'/);
+  assert.match(giftContentFunction, /get_gift_by_token/);
+  assert.match(giftContentFunction, /createSignedUrl/);
+  assert.match(giftContentFunction, /PRIVATE_BUCKET = "gift_photos_private"/);
+  assert.match(giftContentFunction, /PRIVATE_ASSET_PATTERN/);
+  assert.match(giftContentFunction, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(supabaseFunctionConfig, /\[functions\.get-gift-content\][\s\S]*?verify_jwt = false/);
+});
+
+test("PWA and Service Worker assets are checked automatically in CI", () => {
+  const config = JSON.parse(packageConfig);
+  assert.match(config.scripts.test, /check:public-assets/);
+  assert.match(config.scripts["check:public-assets"], /check-public-assets\.js/);
+  assert.match(publicAssetChecker, /STATIC_ASSETS/);
+  assert.match(publicAssetChecker, /manifest\.icons/);
+});
+
+test("PWA manifest contains no references to missing screenshots", () => {
+  assert.doesNotMatch(manifest, /"screenshots"\s*:/);
+});
+
+test("bootstrap schema embeds migrations 008–010 without drift", () => {
+  const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
+  const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
+  const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
+  const i8 = bootstrapSchema.lastIndexOf(marker8);
+  const i9 = bootstrapSchema.lastIndexOf(marker9);
+  const i10 = bootstrapSchema.lastIndexOf(marker10);
+  const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
+  const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
+  const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9, "bootstrap schema contains migrations 008–010");
+  assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
+  assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
+});
+
+test("orders require an admin role for direct table access", () => {
+  assert.match(migration, /CREATE POLICY orders_admin_manage[\s\S]*?ON public\.orders FOR ALL TO authenticated[\s\S]*?is_app_admin\(\)/i);
+  assert.doesNotMatch(migration, /ON public\.orders FOR SELECT TO anon/i);
+  assert.doesNotMatch(migration, /orders_select_by_session[\s\S]*?USING\s*\(\s*TRUE\s*\)/i);
+});
+
+test("order audit records insert, update and delete operations", () => {
+  assert.match(migration, /CREATE POLICY audit_log_admin_read[\s\S]*?public\.is_app_admin\(\)/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.log_order_changes/);
+  assert.match(migration, /AFTER INSERT OR UPDATE OR DELETE ON public\.orders/);
+  assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.log_order_changes() FROM PUBLIC"));
+  assert.match(migration, /old_values, new_values/);
+  assert.match(migration, /auth\.uid\(\)::text/);
+});
+
+test("sensitive tables are admin-only", () => {
+  for (const policy of [
+    "CREATE POLICY affiliates_admin_manage",
+    "CREATE POLICY referrals_admin_manage",
+    "CREATE POLICY promo_codes_admin_manage",
+    "CREATE POLICY free_tier_ips_admin_manage",
+    "CREATE POLICY order_events_admin_manage"
+  ]) {
+    assert.ok(migration.includes(policy), policy);
+  }
+  assert.ok(migration.includes("CREATE POLICY frontend_errors_admin_read"));
+  assert.ok(migration.includes("CREATE POLICY audit_log_admin_read"));
+  assert.ok(migration.includes("ON public.frontend_errors FOR SELECT TO authenticated"));
+  assert.ok(migration.includes("ON public.audit_log FOR SELECT TO authenticated"));
+});
+
+test("legacy privileged routines are removed or locked to trusted trigger/cron roles", () => {
+  for (const fn of [
+    "get_order_status_info(uuid)",
+    "get_total_paid_orders()",
+    "get_paid_orders_count()"
+  ]) {
+    assert.ok(migration.includes("DROP FUNCTION IF EXISTS public." + fn), fn);
+  }
+  for (const fn of [
+    "expire_old_orders()",
+    "log_order_changes()",
+    "get_plan_duration_hours(text)",
+    "set_expires_at_on_paid()",
+    "set_expires_at_on_payment()",
+    "set_expires_at_on_insert()"
+  ]) {
+    assert.ok(migration.includes("REVOKE ALL ON FUNCTION public." + fn + " FROM PUBLIC, anon, authenticated"), fn);
+  }
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.expire_old_orders\(\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public, pg_temp/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.set_expires_at_on_paid\(\)[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = pg_catalog, public, pg_temp/);
+  assert.ok(migration.includes("AND NEW.expires_at IS NULL"));
+  assert.ok(migration.includes("REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated"));
+  assert.ok(migration.includes("REVOKE ALL ON TABLE public.orders_with_time_left FROM PUBLIC, anon, authenticated"));
+});
+
+test("PostgreSQL fixture uses valid dollar-quoted functions", () => {
+  assert.ok(sqlFixture.includes("AS $"));
+  assert.doesNotMatch(sqlFixture, /^AS \$(?:\s|SELECT|BEGIN)/m);
+});
+
+test("order audit trigger is defined with valid SQL function delimiters", () => {
+  assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.log_order_changes()"));
+  assert.ok(migration.includes("AS $$\nBEGIN"));
+  assert.ok(migration.includes("CREATE TRIGGER orders_audit_trigger"));
+});
+
+test("database migration seeds the complete public template catalog", () => {
+  const catalogSource = read("js/catalog.js");
+  const catalogEntries = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)"/g)];
+  assert.equal(catalogEntries.length, 31);
+  for (const [, slug, name] of catalogEntries) {
+    assert.ok(migration.includes("('" + slug + "', '" + name + "')"), slug);
+  }
+  assert.ok(migration.includes("INTO v_template"));
+  assert.ok(migration.includes("FROM public.templates AS t"));
+  assert.ok(migration.includes("p_template_id <> v_template.id"));
+  assert.ok(migration.includes("lower(trim(p_template_name)) <> lower(v_template.name)"));
+});
+
+test("security migration validates integrity constraints and adds supporting indexes", () => {
+  assert.match(migration, /ADD CONSTRAINT check_price_range[\s\S]*?CHECK \(price >= 0 AND price <= 9999\) NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_customer_name_length[\s\S]*?NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_target_name_length[\s\S]*?NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_referrals_count[\s\S]*?NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_earned_amount[\s\S]*?NOT VALID/);
+  for (const name of [
+    "check_price_range",
+    "check_customer_name_length",
+    "check_target_name_length",
+    "check_referrals_count",
+    "check_earned_amount"
+  ]) assert.match(migration, new RegExp("VALIDATE CONSTRAINT " + name));
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS idx_orders_template_name/);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS idx_referrals_status/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_integrity_constraints/);
+});
+
+test("security migration creates its audit table and locks the legacy Pedidos table", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.audit_log/);
+  assert.match(migration, /ALTER TABLE public\."Pedidos" ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\."Pedidos" FROM PUBLIC, anon, authenticated/);
+  assert.match(sqlFixture, /CREATE TABLE public\."Pedidos"/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_legacy_pedidos/);
+});
+
+test("legacy views use security invoker and remain unavailable to browser roles", () => {
+  assert.ok(migration.includes("ALTER VIEW public.affiliate_summary SET (security_invoker = true)"));
+  assert.ok(migration.includes("ALTER VIEW public.orders_with_time_left SET (security_invoker = true)"));
+  assert.match(read("tests/sql/security-regression.sql"), /test_legacy_views/);
+});
+
+test("orders do not retain overlapping authenticated update policies", () => {
+  assert.match(migration, /CREATE POLICY orders_admin_manage[\s\S]*?ON public\.orders FOR ALL TO authenticated/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_no_duplicate_order_update_policies/);
+});
+
+test("PostgreSQL checks fixed search_path for public SECURITY DEFINER functions", () => {
+  assert.match(read("tests/sql/security-regression.sql"), /test_security_definer_search_paths/);
+  assert.match(read("tests/sql/security-regression.sql"), /p\.prosecdef IS TRUE/);
+  assert.match(read("tests/sql/security-regression.sql"), /setting LIKE 'search_path=%'/);
+});
+
+test("legacy personalizer and payment page use only secure order flows", () => {
+  assert.match(legacyPersonalizerHtml, /rpc\(['"]create_order_secure['"]/);
+  assert.doesNotMatch(legacyPersonalizerHtml, /\.from\(['"]orders['"]\)\s*\.insert\(/);
+  assert.doesNotMatch(legacyPersonalizerHtml, /LC-\$\{Math\.random/);
+  assert.match(legacyPersonalizerHtml, /pendingTrackingToken/);
+  assert.match(legacyPersonalizerHtml, /\.storage\s*\.from\(['"]gift_photos_private['"]\)/);
+  assert.match(legacyPersonalizerHtml, /storage:\/\/gift_photos_private\//);
+  assert.doesNotMatch(legacyPersonalizerHtml, /storage\.from\(['"]user_uploads['"]\)/);
+  assert.match(legacyPersonalizerHtml, /if \(plan\.foto && \(fotoStorageRef \|\| fotoUrl\)\)/);
+  assert.match(legacyPersonalizerHtml, /currentPlan === 'ultra' \? \{ \.\.\.dynTxts, ultra_benefit: 'zip' \} : dynTxts/);
+  assert.doesNotMatch(legacyPersonalizerHtml, /localStorage\.setItem\(['"]lastOrderId['"]/);
+  assert.doesNotMatch(paymentHtml, /\.from\(['"]orders['"]\)/);
+  assert.doesNotMatch(paymentHtml, /\.from\(['"]promo_codes['"]\)|redeem_promo_code/);
+  assert.match(paymentHtml, /códigos promocionales se validan y consumen antes de crear el pedido/i);
+  assert.match(paymentHtml, /Código privado de seguimiento/);
+  assert.match(legacyPersonalizerHtml, /createdOrder\.price/);
+  assert.match(migration, /'price', v_order\.price/);
+  assert.match(payment, /urlParams\.get\(['"]orderReference['"]\)/);
+  assert.match(paymentHtml, /id="lblOrderTotal"/);
+});
+
+test("public order lookup requires the private tracking token", () => {
+  assert.match(migration, /tracking_token uuid DEFAULT gen_random_uuid\(\)/i);
+  assert.match(migration, /WHERE o\.tracking_token::text = lower\(trim\(coalesce\(p_tracking_token/i);
+  assert.match(migration, /CASE WHEN o\.status = 'paid' THEN o\.final_link ELSE NULL END/i);
+  assert.match(migration, /DROP FUNCTION IF EXISTS public\.get_order_safe\(text\)/i);
+  assert.match(tracking, /p_tracking_token:\s*trackingToken/);
+  assert.doesNotMatch(tracking, /\.from\(['"]orders['"]\)/);
+  assert.doesNotMatch(tracking, /get_order_safe/);
+});
+
+test("public gift sharing uses a separate, limited gift token", () => {
+  assert.match(migration, /gift_token uuid DEFAULT gen_random_uuid\(\)/i);
+  assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.get_gift_by_token"));
+  assert.match(migration, /o\.gift_token::text = lower\(trim\(coalesce\(p_gift_token/i);
+  assert.match(migration, /AND o\.status = 'paid'/);
+  assert.ok(migration.includes("gift_token', v_order.gift_token"));
+  assert.match(core, /functions\.invoke\(['"]get-gift-content['"]/);
+  assert.match(giftContentFunction, /rpc\(['"]get_gift_by_token['"]/);
+  assert.doesNotMatch(core, /get_order_safe|get_order_by_target_name/);
+  assert.match(tracking, /giftUrl\.searchParams\.set\(['"]giftToken['"]/);
+  assert.doesNotMatch(tracking, /orderId=/);
+});
+
+test("security migration has one transaction boundary", () => {
+  assert.equal((migration.match(/\bBEGIN;/g) || []).length, 1);
+  assert.equal((migration.match(/\bCOMMIT;/g) || []).length, 1);
+});
+
+test("server template seed matches the public catalog exactly", () => {
+  const catalogIds = [...catalog.matchAll(/^        id: "([^"]+)",?\s*$/gm)].map(match => match[1]);
+  const seededSlugs = [...migration.matchAll(/^  \('([^']+)',\s*'/gm)].map(match => match[1]);
+  assert.equal(catalogIds.length, 31, "expected 31 catalog templates");
+  assert.deepEqual(seededSlugs, catalogIds, "server template slugs must follow the same order and values as the storefront catalog");
+});
+
+test("obsolete Hub membership is not offered or routed as a checkout plan", () => {
+  assert.doesNotMatch(indexHtml, /Membresía Hub|\$2\.50/);
+  assert.doesNotMatch(checkout, /Membresía Hub|\$2\.50|\bhub\b/i);
+  assert.doesNotMatch(admin, /\$2\.50|\bhub\b/i);
+  assert.match(checkout, /selectedTier === 'unknown'/);
+});
+
+test("all customer order entry points use secure server creation", () => {
+  assert.match(checkout, /\.rpc\(['"]create_order_secure['"]/);
+  assert.match(botFlow, /\.rpc\(['"]create_order_secure['"]/);
+  assert.doesNotMatch(checkout, /\.from\(['"]orders['"]\)\s*\.insert\(/);
+  assert.doesNotMatch(checkout, /\.from\(['"]orders['"]\)\s*\.update\(/);
+  assert.doesNotMatch(botFlow, /\.from\(['"]orders['"]\)\s*\.insert\(/);
+  assert.doesNotMatch(botFlow, /\.from\(['"]orders['"]\)\s*\.update\(/);
+});
+
+test("coupon validation is performed by a server RPC", () => {
+  assert.match(checkout, /\.rpc\(['"]validate_promo_code['"]/);
+  assert.doesNotMatch(checkout, /\.from\(['"]promo_codes['"]\)/);
+});
+
+test("admin UI checks trusted app_metadata role before showing admin content", () => {
+  assert.match(admin, /app_metadata\?\.role\s*!==\s*['"]admin['"]/);
+  assert.match(admin, /app_metadata\?\.role\s*===\s*['"]admin['"]/);
+});
+
+test("checkout does not persist full internal order UUIDs in local storage", () => {
+  assert.match(checkout, /localStorage\.setItem\('lastOrderReference', internalOrderReference\)/);
+  assert.doesNotMatch(checkout, /localStorage\.setItem\(['"]lastOrderId['"]/);
+  assert.match(payment, /localStorage\.getItem\('lastOrderReference'\)/);
+  assert.doesNotMatch(payment, /localStorage\.getItem\(['"]lastOrderId['"]/);
+});
+
+test("legacy payment page cannot mark an order as paid from the browser", () => {
+  assert.doesNotMatch(payment, /\.from\(['"]orders['"]\)[\s\S]{0,180}\.update\(\s*\{\s*status:\s*['"]paid['"]/i);
+  assert.ok(payment.includes("Payment is NOT marked as paid from the browser"));
+  assert.ok(payment.includes("verify the bank/PayPhone receipt"));
+});
+
+test("storefront uses compact SVG logo for critical branding", () => {
+  assert.ok(logoMark.includes("<svg"));
+  assert.match(logoMark, /viewBox="0 0 64 64"/);
+  assert.match(indexHtml, /src="logo-mark\.svg" alt="CorazónCódigo"/);
+  assert.match(indexHtml, /rel="icon" href="logo-mark\.svg"/);
+  assert.doesNotMatch(indexHtml, /src="logo\.png" alt="CorazónCódigo"/);
+});
+
+test("service worker cache version and precache list match current critical assets", () => {
+  assert.ok(serviceWorker.includes("cc-v4.1.3"));
+  assert.ok(serviceWorker.includes("/style.css?v=10"));
+  assert.ok(serviceWorker.includes("/logo-mark.svg"));
+  assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
+  assert.match(indexHtml, /style\.css\?v=10/);
+  assert.match(indexHtml, /fonts\.gstatic\.com/);
+  assert.match(indexHtml, /PayPhone\.jpeg["'][^>]*loading="lazy"/);
+});
+
+test("service worker does not store Supabase API responses", () => {
+  const apiStart = serviceWorker.indexOf("Never cache API responses");
+  const staticStart = serviceWorker.indexOf("CACHE-FIRST", apiStart);
+  assert.ok(apiStart >= 0 && staticStart > apiStart);
+  const apiBlock = serviceWorker.slice(apiStart, staticStart);
+  assert.match(apiBlock, /respondWith\(fetch\(request\)\)/);
+  assert.doesNotMatch(apiBlock, /caches\./);
+  assert.match(serviceWorker, /url\.origin === self\.location\.origin/);
+});
+
+test("privileged email function requires a server-only secret", () => {
+  assert.ok(emailFunction.includes("EDGE_SHARED_SECRET"));
+  assert.ok(emailFunction.includes("if (!edgeSecret)"));
+  assert.match(emailFunction, /constantTimeEqual\(incomingSecret, edgeSecret\)/);
+  assert.match(emailFunction, /function escapeHtml/);
+  assert.ok(emailFunction.includes("Server notification is not configured"));
+  assert.match(emailFunction, /jsonResponse\(\{ error: "Server notification is not configured" \}, 503, origin\)/);
+});
+
+test("browser no longer writes telemetry directly to protected tables", () => {
+  assert.doesNotMatch(config, /from\(['"]order_events['"]\)/);
+  assert.doesNotMatch(config, /from\(['"]frontend_errors['"]\)/);
+  assert.doesNotMatch(errorHandler, /from\(['"]frontend_errors['"]\)/);
+});
+
+test("affiliate module no longer accesses protected tables from browser code", () => {
+  assert.doesNotMatch(affiliates, /\.from\(['"]affiliates['"]\)/);
+  assert.doesNotMatch(affiliates, /\.from\(['"]referrals['"]\)/);
+  assert.match(affiliates, /temporarily_disabled/);
+  assert.match(affiliates, /window\.renderAffiliateDashboard/);
+});
+
+test("bootstrap SQL embeds current migrations without copy drift", () => {
+  const i8 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 008");
+  const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
+  const i9 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 009");
+  const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
+  const i10 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 010");
+  const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9);
+  assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
+  assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
+});
+
+test("homepage displays only an aggregate paid-order count", () => {
+  assert.match(ui, /rpc\(['"]get_public_paid_order_count['"]/);
+  assert.doesNotMatch(ui, /rpc\(['"]get_total_paid_orders['"]/);
+  assert.doesNotMatch(ui, /animateCounter\(statsEl, 247/);
+  assert.ok(orderAccessMigration.includes("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count"));
+  assert.ok(orderAccessMigration.includes("GRANT EXECUTE ON FUNCTION public.get_public_paid_order_count() TO anon, authenticated"));
+});
+
+test("generic campaign QR opens the free-gift offer without attribution", () => {
+  assert.match(indexHtml, /id="qrOfferBanner"/);
+  assert.match(indexHtml, /js\/qr-offer\.js/);
+  assert.match(qrOffer, /params\.get\('promo'\)/);
+  assert.match(qrOffer, /'regalo'/);
+  assert.match(qrOffer, /data-cat="Gratis"/);
+  assert.match(qrOffer, /banner\.hidden = false/);
+  assert.doesNotMatch(checkout, /params\.get\('qr'\)/);
+  assert.doesNotMatch(botFlow, /params\.get\('qr'\)/);
+});
+
+test("SECURITY DEFINER functions pin pg_catalog before public in the search path", () => {
+  for (const [name, sql] of [
+    ["migration 008", migration],
+    ["migration 009", orderAccessMigration]
+  ]) {
+    assert.doesNotMatch(sql, /SET search_path = public, pg_temp/, name);
+    assert.match(sql, /SET search_path = pg_catalog, public, pg_temp|SET search_path = pg_catalog, public/, name);
+  }
+});
+
+test("both customer photo upload flows use only private bucket UUID paths", () => {
+  for (const [name, source] of [["checkout", checkout], ["quick builder", botFlow]]) {
+    assert.match(source, /from\(['"]gift_photos_private['"]\)/, name);
+    assert.match(source, /gift_photo_\$\{uploadId\}/, name);
+    assert.match(source, /bytes\[6\].*0x40/, name);
+    assert.match(source, /bytes\[8\].*0x80/, name);
+    assert.doesNotMatch(source, /getPublicUrl|from\(['"]user_uploads['"]\)/, name);
+  }
+  assert.match(checkout, /dynamicTexts\.flImgStorage\s*=\s*dataForm\.flImgStorageRef/);
+  assert.match(botFlow, /dynamicTexts\.flImgStorage\s*=\s*imagenPrivadaRef/);
+});
+
+test("private photo storage is non-public, bounded and unreadable anonymously", () => {
+  assert.match(privatePhotoMigration, /'gift_photos_private',[\s\S]*?false,[\s\S]*?5242880/);
+  assert.match(privatePhotoMigration, /ARRAY\['image\/jpeg', 'image\/png', 'image\/webp', 'image\/gif'\]/);
+  assert.match(privatePhotoMigration, /CREATE POLICY gift_photos_private_insert/);
+  assert.doesNotMatch(privatePhotoMigration, /CREATE POLICY gift_photos_private_select/);
+  assert.doesNotMatch(privatePhotoMigration, /FOR SELECT TO anon|FOR ALL TO anon/);
+  assert.match(migration, /DROP POLICY IF EXISTS "Permitir subidas publicas" ON storage\.objects/);
+  assert.doesNotMatch(migration, /CREATE POLICY "Permitir subida controlada a user_uploads"/);
+  assert.match(read("tests/sql/security-regression.sql"), /legacy public bucket must not accept anonymous uploads/);
+});
+
+test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
+  const aggregateStart = orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.get_public_paid_order_count");
+  const aggregateEnd = orderAccessMigration.indexOf("REVOKE ALL ON FUNCTION public.get_public_paid_order_count", aggregateStart);
+  const aggregateFunction = orderAccessMigration.slice(aggregateStart, aggregateEnd);
+  assert.ok(aggregateFunction.includes("AS $"));
+  assert.ok(aggregateFunction.includes("$;"));
+  assert.match(aggregateFunction, /^AS \$\$/m);
+  assert.match(aggregateFunction, /^\$\$/m);
+});
+
+test("Ultra approval requires the benefit selected by the customer and a ZIP link when applicable", () => {
+  const approval = orderAccessMigration.slice(
+    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.admin_approve_order"),
+    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.admin_revoke_order")
+  );
+  assert.ok(approval.includes("v_order.dynamic_texts ->> 'ultra_benefit'"));
+  assert.ok(approval.includes("Se requiere un enlace ZIP HTTPS"));
+  assert.ok(approval.includes("p_zip_url !~* '^https://'"));
+});
+
+test("admin can fulfill prepaid Ultra ZIP orders without exposing download URLs", () => {
+  assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_set_order_zip/);
+  assert.match(orderAccessMigration, /zip_ready boolean/);
+  assert.match(admin, /attachOrderZip/);
+  assert.ok(sqlFixture.includes("PROMOULTRA1"));
+  assert.ok(sqlFixture.includes("PROMOULTRA1"));
+  assert.ok(sqlFixture.includes("'ultra', false"));
+});
+
+
+test("order access is role-checked and returns minimized projections", () => {
+  assert.match(orderAccessMigration, /REVOKE ALL ON TABLE public\.orders FROM PUBLIC, anon, authenticated/);
+  assert.match(orderAccessMigration, /CREATE FUNCTION public\.admin_list_orders/);
+  assert.match(orderAccessMigration, /IF NOT public\.is_app_admin\(\) THEN/);
+  assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_approve_order/);
+  assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_revoke_order/);
+  assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_delete_order/);
+  assert.doesNotMatch(orderAccessMigration, /SELECT o\.\*/);
+  assert.match(admin, /rpc\('admin_list_orders'/);
+  assert.match(admin, /rpc\('admin_approve_order'/);
+  assert.match(admin, /rpc\('admin_revoke_order'/);
+  assert.match(admin, /rpc\('admin_delete_order'/);
+  assert.doesNotMatch(admin, /\.from\(['"]orders['"]\)/);
+});
+test("personalizer validates dynamic text URL keys before DOM lookup", () => {
+  assert.ok(personalizer.includes("const targetId = key.slice(4)"));
+  assert.ok(personalizer.includes("if (!/^[a-zA-Z0-9_-]{1,80}$/.test(targetId)) return;"));
+  assert.ok(personalizer.includes("getElementsByClassName(targetId)"));
+  assert.ok(personalizer.includes("byId.textContent = params[key]"));
+  assert.ok(personalizer.includes("el.textContent = params[key]"));
+});
+test("personalizer restricts external media to HTTPS", () => {
+  assert.match(personalizer, /parsed\.protocol === 'https:'/);
+  assert.match(personalizer, /e\.origin !== window\.location\.origin/);
+});
+
+test("gift delivery bounds streamed request bodies and rejects non-object JSON", () => {
+  assert.match(giftContentFunction, /const MAX_REQUEST_BYTES = 2048/);
+  assert.match(giftContentFunction, /req\.body\?\.getReader\(\)/);
+  assert.match(giftContentFunction, /totalBytes > MAX_REQUEST_BYTES/);
+  assert.match(giftContentFunction, /parsed === null \|\| typeof parsed !== "object" \|\| Array\.isArray\(parsed\)/);
+  assert.match(giftContentFunction, /error instanceof RequestTooLargeError/);
+});
+
+test("admin promo error messages are escaped before entering HTML", () => {
+  assert.match(admin, /No se pudo guardar en BD: \$\{escapeAdminHtml\(error\.message\)\}/);
+  assert.match(admin, /function escapeAdminHtml\(value\)/);
+});

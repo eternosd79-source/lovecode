@@ -1,0 +1,206 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const PRIVATE_BUCKET = "gift_photos_private";
+const SIGNED_URL_TTL_SECONDS = 60 * 60;
+const allowedOrigins = new Set(
+  (Deno.env.get("ALLOWED_ORIGINS") ||
+    "https://lovecod.netlify.app,https://corazoncodigo.me")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
+
+const responseHeaders = (origin: string) => {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store, max-age=0",
+    "Pragma": "no-cache",
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+  if (origin && allowedOrigins.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+};
+
+function json(body: Record<string, unknown>, status: number, origin: string) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: responseHeaders(origin),
+  });
+}
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PRIVATE_ASSET_PATTERN =
+  /^storage:\/\/gift_photos_private\/(gift_photo_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp|gif))$/i;
+const MAX_REQUEST_BYTES = 2048;
+
+class RequestTooLargeError extends Error {
+  constructor() {
+    super("Request too large");
+    this.name = "RequestTooLargeError";
+  }
+}
+
+async function parseJsonObject(req: Request): Promise<Record<string, unknown>> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (!Number.isSafeInteger(parsedLength) || parsedLength < 0) {
+      throw new Error("Invalid content length");
+    }
+    if (parsedLength > MAX_REQUEST_BYTES) {
+      throw new RequestTooLargeError();
+    }
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) {
+    throw new Error("Missing request body");
+  }
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        throw new RequestTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("Invalid JSON body");
+  }
+
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("JSON body must be an object");
+  }
+  return parsed as Record<string, unknown>;
+}
+
+serve(async (req) => {
+  const origin = req.headers.get("origin") || "";
+
+  if (origin && !allowedOrigins.has(origin)) {
+    return json({ error: "Origin not allowed" }, 403, "");
+  }
+
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { status: 204, headers: responseHeaders(origin) });
+  }
+
+  if (req.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405, origin);
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await parseJsonObject(req);
+  } catch (error) {
+    if (error instanceof RequestTooLargeError) {
+      return json({ error: "Request too large" }, 413, origin);
+    }
+    return json({ error: "Invalid JSON body" }, 400, origin);
+  }
+
+  const giftToken = typeof body.gift_token === "string"
+    ? body.gift_token.trim().toLowerCase()
+    : "";
+  if (!UUID_PATTERN.test(giftToken)) {
+    return json({ error: "Invalid gift token" }, 400, origin);
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("Gift delivery function is missing server credentials.");
+    return json({ error: "Gift delivery is not configured" }, 503, origin);
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  try {
+    // The unguessable gift token is the public share capability. The RPC
+    // returns content only for paid gifts; the service role never reaches
+    // the browser.
+    const { data, error } = await supabase.rpc("get_gift_by_token", {
+      p_gift_token: giftToken,
+    });
+    if (error) throw error;
+
+    const gift = Array.isArray(data) ? data[0] : null;
+    if (!gift) {
+      return json({ error: "Gift not found or not active" }, 404, origin);
+    }
+
+    async function resolvePrivateAsset(value: unknown): Promise<unknown> {
+      if (typeof value !== "string" || !value.startsWith("storage://")) {
+        return value;
+      }
+
+      const match = value.match(PRIVATE_ASSET_PATTERN);
+      if (!match) {
+        throw new Error("Invalid private asset reference");
+      }
+
+      const { data: signed, error: signError } = await supabase.storage
+        .from(PRIVATE_BUCKET)
+        .createSignedUrl(match[1], SIGNED_URL_TTL_SECONDS);
+
+      if (signError || !signed?.signedUrl) {
+        throw new Error("Unable to sign private gift photo");
+      }
+      return signed.signedUrl;
+    }
+
+    const photos = Array.isArray(gift.photo_urls)
+      ? await Promise.all(gift.photo_urls.map(resolvePrivateAsset))
+      : [];
+
+    const dynamicTexts = gift.dynamic_texts && typeof gift.dynamic_texts === "object"
+      ? { ...gift.dynamic_texts }
+      : {};
+
+    if (typeof dynamicTexts.flImgStorage === "string") {
+      dynamicTexts.flImg = await resolvePrivateAsset(dynamicTexts.flImgStorage);
+      delete dynamicTexts.flImgStorage;
+    } else if (typeof dynamicTexts.flImg === "string" &&
+        dynamicTexts.flImg.startsWith("storage://")) {
+      // Defensive compatibility for an early private-path representation.
+      dynamicTexts.flImg = await resolvePrivateAsset(dynamicTexts.flImg);
+    }
+
+    return json({
+      ...gift,
+      photo_urls: photos,
+      dynamic_texts: dynamicTexts,
+    }, 200, origin);
+  } catch (error) {
+    console.error("Gift content could not be resolved:", error);
+    return json({ error: "Gift content is temporarily unavailable" }, 503, origin);
+  }
+});

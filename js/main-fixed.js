@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            const filter = btn.dataset.filter || 'all';
+            const filter = btn.dataset.filter || btn.dataset.cat || 'all';
             if (typeof renderCatalog === 'function') {
                 renderCatalog(filter);
                 setTimeout(() => {

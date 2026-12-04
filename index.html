@@ -6,7 +6,10 @@
     <title>CorazónCódigo - Código para amarte</title>
     
     <!-- PWA & Favicon -->
-    <link rel="icon" href="logo.png" type="image/png">
+    <link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+    <link rel="alternate icon" href="logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#c026d3">
     <meta name="mobile-web-app-capable" content="yes">
@@ -20,16 +23,17 @@
     <!-- Open Graph & Twitter -->
     <meta property="og:title" content="CorazónCódigo — Código para amarte">
     <meta property="og:description" content="31 experiencias web inmersivas personalizadas con tu música, tus fotos y tus palabras. Desde $1.50 USD.">
-    <meta property="og:image" content="https://corazoncodigo.me/assets/preview-main.png">
+    <meta property="og:image" content="https://corazoncodigo.me/logo.png">
     <meta property="og:url" content="https://corazoncodigo.me">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CorazónCódigo — Código para amarte">
     <meta name="twitter:description" content="31 experiencias web inmersivas desde $1.50 USD">
+    <meta name="twitter:image" content="https://corazoncodigo.me/logo.png">
 
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="fa/all.min.css">
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=10">
 
 </head>
 <body>
@@ -69,7 +73,7 @@
     <!-- Navegación Superior -->
     <nav class="navbar">
         <div class="logo">
-            <img src="logo.png" alt="CorazónCódigo" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
+            <img src="logo-mark.svg" alt="CorazónCódigo" width="28" height="28" fetchpriority="high" decoding="async" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
             <span>Corazón<strong>Código</strong></span>
         </div>
         <ul class="nav-links">
@@ -99,6 +103,15 @@
             <a href="#catalogo" class="btn-primary mobile-nav-link"><i class="fa-solid fa-rocket"></i> Crear mi Regalo</a>
         </div>
     </div>
+
+    <section id="qrOfferBanner" class="qr-offer-banner" role="status" aria-live="polite" hidden>
+        <span class="qr-offer-icon" aria-hidden="true">🎁</span>
+        <div class="qr-offer-content">
+            <strong>Tu regalo digital comienza aquí</strong>
+            <p>Prueba gratis una experiencia digital durante 24 horas. Elige una plantilla gratuita y crea un detalle especial.</p>
+            <a id="qrOfferCta" class="qr-offer-cta" href="#catalogo">Ver experiencias gratis</a>
+        </div>
+    </section>
 
     <!-- ❤️ HERO ROMÁNTICO -->
     <header class="hero-romantic" id="inicio">
@@ -149,8 +162,8 @@
             <div class="stat-romantic-label">Listo y enviado</div>
         </div>
         <div class="stat-romantic">
-            <div class="stat-romantic-number">♥</div>
-            <div class="stat-romantic-label">Reacción garantizada</div>
+            <div class="stat-romantic-number" id="statActivatedGifts" role="status" aria-live="polite">—</div>
+            <div class="stat-romantic-label">Regalos activados</div>
         </div>
     </div>
 
@@ -239,7 +252,7 @@
 
             <!-- Plan Con Fotos (Más Vendido) -->
             <div class="price-card-romantic popular-romantic">
-                <span class="popular-ribbon">★ Más elegido</span>
+                <span class="popular-ribbon">⭐ Ideal para fotos</span>
                 <h4>Con Fotos</h4>
                 <div class="price-romantic-amount">
                     <span class="price-romantic-currency">$</span><span class="price-romantic-value">3</span>
@@ -265,7 +278,7 @@
                 </div>
                 <ul class="price-romantic-features">
                     <li><i class="fa-solid fa-check check"></i> Textos y nombres editables</li>
-                    <li><i class="fa-solid fa-check check"></i> <strong style="color:#fff5f8;">Tus fotos HD integradas</strong></li>
+                    <li><i class="fa-solid fa-check check"></i> <strong style="color:#fff5f8;">Tus fotos integradas</strong></li>
                     <li><i class="fa-solid fa-check check"></i> <strong style="color:#ffd700;">Música MP3 sincronizada</strong></li>
                     <li><i class="fa-solid fa-check check"></i> <strong style="color:#fff5f8;">Código fuente (es tuyo)</strong></li>
                 </ul>
@@ -277,8 +290,7 @@
         </div>
 
         <p class="pricing-note-romantic">
-            ¿Quieres fotos + comunidad + acceso anticipado? Mira la <a href="https://wa.me/593990480389?text=Hola!%20Quiero%20info%20sobre%20la%20Membres%C3%ADa%20Hub">Membresía Hub $2.50</a> &rarr;
-            &nbsp;&nbsp;·&nbsp;&nbsp; También hay una <a href="#catalogo">demo gratis de 24h</a> en 2 plantillas.
+            También puedes probar la <a href="#catalogo">demo gratis de 24h</a> en 2 plantillas.
         </p>
     </section>
 
@@ -417,12 +429,6 @@
                             <input type="radio" name="planType" value="Básico ($1.50, 2 semanas)" checked>
                             <div class="rc-content">
                                 <h5>Básico</h5><span>$1.50 USD</span>
-                            </div>
-                        </label>
-                        <label class="radio-card plan-radio">
-                            <input type="radio" name="planType" value="Membresía Hub ($2.50, Comunidad+Fotos)">
-                            <div class="rc-content">
-                                <h5 class="neon-purple">Membresía Hub</h5><span>$2.50 USD</span>
                             </div>
                         </label>
                         <label class="radio-card plan-radio">
@@ -743,7 +749,7 @@
                                         <span class="bank-modal-close" onclick="closeBankModal()">&times;</span>
                                         <h3 id="bankModalTitle" style="margin-top:0; color:white;">Datos del Banco</h3>
                                         <div id="bankModalQr" class="qr-box" style="margin: 15px auto; max-width: 250px; display:none; background:white; padding:10px; border-radius:12px;">
-                                            <img id="bankModalImg" src="" alt="QR Banco" style="width:100%; border-radius:8px;">
+                                            <img id="bankModalImg" src="" alt="QR Banco" loading="lazy" decoding="async" style="width:100%; border-radius:8px;">
                                         </div>
                                         <div id="bankModalText">
                                             <!-- Text injected via JS -->
@@ -798,7 +804,7 @@
                                     <p style="font-size: 0.85rem; color: var(--color-dim); margin: 0;">o escanea con tu celular este código:</p>
                                     <div class="qr-box" style="margin-bottom: 0;">
                                         <span>PayPhone Internacional</span>
-                                        <img src="PayPhone.jpeg" alt="QR PayPhone" style="max-width: 150px; border-radius: 8px;">
+                                        <img src="PayPhone.jpeg" alt="QR PayPhone" width="150" loading="lazy" decoding="async" style="max-width: 150px; border-radius: 8px;">
                                     </div>
                                     <p class="paypal-note" style="margin-top: 10px;"><i class="fa-solid fa-lock"></i> Pagos 100% seguros sin necesidad de crear cuenta.</p>
                                 </div>
@@ -822,10 +828,10 @@
     <section class="section" id="mis-pedidos" style="background: rgba(10,10,15,0.6); padding-bottom: 60px;">
         <div class="section-header">
             <h2>RASTREAR <span class="neon-cyan">MI REGALO</span></h2>
-            <p>Ingresa tu ID de orden para ver el estado, tu link de regalo, y tu panel de afiliado si tienes Membresía Hub.</p>
+            <p>Ingresa tu código privado de seguimiento para consultar el estado y recuperar tu regalo. Guárdalo y no lo compartas con otras personas.</p>
         </div>
         <div class="search-order-box">
-            <input type="text" id="inpOrderId" placeholder="Ej: 8a4b-2c1d-9f..." class="form-input" style="max-width: 400px; text-align:center;">
+            <input type="text" id="inpOrderId" aria-label="Código privado de seguimiento" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Pega aquí tu código privado completo" class="form-input" style="max-width: 400px; text-align:center;">
             <button class="btn-primary" id="btnTrackOrder"><i class="fa-solid fa-search"></i> Consultar Estado</button>
         </div>
         
@@ -868,16 +874,17 @@
                 <i class="fa-solid fa-check"></i>
             </div>
             <h3 class="neon-cyan" style="margin-bottom: 10px;">¡Pedido Generado!</h3>
-            <p style="color: var(--color-dim); font-size: 0.9rem; margin-bottom: 25px;">Tu orden ha sido registrada correctamente. Copia tu ID de seguimiento:</p>
+            <p style="color: var(--color-dim); font-size: 0.9rem; margin-bottom: 25px;">Tu pedido se ha registrado correctamente. Copia y guarda este código privado de seguimiento:</p>
             
             <!-- 3D Gift Box Container -->
             <div id="threeContainer" style="width: 100%; height: 160px; margin: -20px 0 10px 0; overflow: visible;"></div>
 
             <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; border: 1px dashed var(--accent-cyan); margin-bottom: 25px;">
-                <span id="displayOrderId" style="font-family: var(--font-code); font-size: 1.4rem; font-weight: bold; color: white; letter-spacing: 2px;">-------</span>
+                <span id="displayOrderId" style="display:block;font-family:var(--font-code);font-size:0.9rem;font-weight:700;color:white;letter-spacing:1px;overflow-wrap:anywhere;word-break:break-word;user-select:all;">-------</span>
+                <button type="button" id="btnCopyTrackingToken" class="btn-secondary" style="margin-top:12px;width:100%;justify-content:center;"><i class="fa-solid fa-copy"></i> Copiar código privado</button>
             </div>
 
-            <p style="font-size: 0.85rem; margin-bottom: 25px;">Haz clic abajo para ir a WhatsApp y finalizar tu compra enviando el comprobante.</p>
+            <p style="font-size: 0.85rem; margin-bottom: 25px;">Guarda este código privado: lo necesitarás para consultar tu pedido y recuperar tu regalo. No lo compartas.</p>
             
             <!-- SPACING WRAPPER PARA EL BOTÓN O BOTONES -->
             <div id="successButtonsContainer" style="display:flex; flex-direction:column; gap:15px; padding-top: 10px;">
@@ -930,7 +937,7 @@
             <!-- Columna 1: Marca -->
             <div class="footer-brand">
                 <div class="logo">
-            <img src="logo.png" alt="CorazónCódigo" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
+            <img src="logo-mark.svg" alt="CorazónCódigo" width="28" height="28" loading="lazy" decoding="async" style="width: 28px; height: 28px; border-radius: 8px; box-shadow: 0 0 12px rgba(233, 30, 140, 0.4); object-fit: cover;">
                     <span>Corazón<strong>Código</strong></span>
                 </div>
                 <p>Creamos experiencias web románticas e inmersivas, personalizadas con tu música, tus fotos y tus palabras. El regalo digital más único del <a href="admin.html" id="adminSecretEntry" style="color:inherit;text-decoration:none;cursor:default;opacity:1;background:transparent;border:none;padding:15px;margin:0 -15px;display:inline-block;position:relative;z-index:9999;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;" tabindex="-1" aria-hidden="true">mundo.</a></p>
@@ -1006,18 +1013,18 @@
 
     <!-- Módulos CorazónCódigo (orden crítico) -->
     <script src="js/config.js?v=6"></script>
+    <script src="js/qr-offer.js?v=1"></script>
     <script src="js/catalog.js?v=7"></script>
     <script src="js/audio-editor.js?v=6"></script>
     <script src="js/preview.js?v=6"></script>
-    <script src="js/checkout.js?v=7"></script>
-    <script src="js/bot-flow.js?v=1"></script>
+    <script src="js/checkout.js?v=8"></script>
+    <script src="js/bot-flow.js?v=2"></script>
     <script src="js/tracking.js?v=9"></script>
-    <script src="js/affiliates.js?v=7"></script>
     <script src="js/video-resumen.js?v=7"></script>
     <script src="js/three-preview.js?v=7"></script>
     <script src="js/ui.js?v=7"></script>
     <script src="js/observability.js?v=1"></script>
-    <script src="js/main-fixed.js?v=7"></script>
+    <script src="js/main-fixed.js?v=8"></script>
 
     <!-- ✨ EFECTO PARTÍCULAS ROMÁNTICAS (Corazones / Estrellas Flotantes) -->
     <canvas id="heartCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.3;"></canvas>
@@ -1025,24 +1032,44 @@
     (function() {
         const canvas = document.getElementById('heartCanvas');
         if (!canvas) return;
+
+        // Respect the OS accessibility preference and avoid background CPU work.
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            canvas.hidden = true;
+            return;
+        }
+
         const ctx = canvas.getContext('2d');
-        let W = canvas.width  = window.innerWidth;
+        if (!ctx) {
+            canvas.hidden = true;
+            return;
+        }
+
+        let W = canvas.width = window.innerWidth;
         let H = canvas.height = window.innerHeight;
-        window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+        let animationFrame = 0;
+        let running = false;
+
+        const resizeCanvas = () => {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        };
+        window.addEventListener('resize', resizeCanvas, { passive: true });
 
         const SYMBOLS = ['♥', '✦', '✧', '⋆', '♡'];
         const particles = Array.from({ length: 30 }, () => ({
-            x:    Math.random() * W,
-            y:    Math.random() * H,
+            x: Math.random() * W,
+            y: Math.random() * H,
             size: Math.random() * 10 + 5,
             speed: Math.random() * 0.35 + 0.12,
             drift: (Math.random() - 0.5) * 0.25,
             opacity: Math.random() * 0.4 + 0.15,
-            sym:  SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
-            hue:  Math.random() > 0.5 ? 310 : 190
+            sym: SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+            hue: Math.random() > 0.5 ? 310 : 190
         }));
 
         function draw() {
+            if (!running || document.hidden) return;
             ctx.clearRect(0, 0, W, H);
             particles.forEach(p => {
                 ctx.globalAlpha = p.opacity;
@@ -1051,14 +1078,34 @@
                 ctx.fillText(p.sym, p.x, p.y);
                 p.y += p.speed;
                 p.x += p.drift;
-                if (p.y > H + 20)  { p.y = -20; p.x = Math.random() * W; }
-                if (p.x > W + 20)  p.x = -20;
-                if (p.x < -20)     p.x = W + 20;
+                if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+                if (p.x > W + 20) p.x = -20;
+                if (p.x < -20) p.x = W + 20;
             });
             ctx.globalAlpha = 1;
-            requestAnimationFrame(draw);
+            animationFrame = requestAnimationFrame(draw);
         }
-        draw();
+
+        function startAnimation() {
+            if (running || document.hidden) return;
+            running = true;
+            draw();
+        }
+
+        function stopAnimation() {
+            running = false;
+            if (animationFrame) cancelAnimationFrame(animationFrame);
+            animationFrame = 0;
+            ctx.clearRect(0, 0, W, H);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopAnimation();
+            else startAnimation();
+        });
+        window.addEventListener('pagehide', stopAnimation);
+        window.addEventListener('pageshow', startAnimation);
+        startAnimation();
     })();
     </script>
 </body>

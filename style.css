@@ -2589,7 +2589,10 @@ body {
     list-style: none;
     text-align: left;
     margin-bottom: 28px;
-    space-y: 10px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .price-romantic-features li {
@@ -2747,3 +2750,149 @@ body {
     border-top: 1px solid rgba(233,30,140,0.1);
 }
 
+
+
+/* ============================================================
+   ACCESSIBILITY & RESPONSIVE POLISH — CorazónCódigo
+   ============================================================ */
+
+html {
+    scroll-padding-top: 88px;
+    -webkit-text-size-adjust: 100%;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid #67e8f9;
+    outline-offset: 3px;
+}
+
+:where(button, .btn-primary, .btn-secondary, .btn-whatsapp, .btn-price-romantic) {
+    -webkit-tap-highlight-color: transparent;
+}
+
+:where(input, select, textarea) {
+    accent-color: #e91e8c;
+}
+
+:where(input, select, textarea)::placeholder {
+    opacity: 0.82;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.58;
+}
+
+img,
+video,
+canvas,
+iframe {
+    max-width: 100%;
+}
+
+@media (max-width: 600px) {
+    .section-header {
+        padding-inline: 8px;
+    }
+
+    .section-header h2 {
+        overflow-wrap: anywhere;
+    }
+
+    .search-order-box {
+        width: 100%;
+        gap: 12px;
+    }
+
+    .search-order-box input,
+    .search-order-box button {
+        width: 100%;
+        max-width: none;
+    }
+
+    .wizard-container {
+        width: calc(100% - 20px);
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .wizard-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+        background: rgba(8, 0, 8, 0.96);
+        backdrop-filter: blur(12px);
+    }
+
+    .final-link-box input {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .price-romantic-value {
+        font-size: clamp(2.7rem, 12vw, 3.8rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+
+/* Generic free-gift QR offer banner */
+.qr-offer-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: min(760px, calc(100% - 32px));
+    margin: 16px auto 0;
+    padding: 16px 18px;
+    color: #fff5f8;
+    border: 1px solid rgba(233,30,140,.28);
+    border-radius: 16px;
+    background: rgba(233,30,140,.08);
+    box-shadow: 0 8px 28px rgba(0,0,0,.14);
+}
+.qr-offer-banner[hidden] { display: none; }
+.qr-offer-icon { font-size: 1.7rem; line-height: 1; }
+.qr-offer-content { display: grid; gap: 7px; }
+.qr-offer-content strong { font-size: .98rem; }
+.qr-offer-content p {
+    margin: 0;
+    color: #f7e6f0;
+    font-size: .86rem;
+    line-height: 1.5;
+}
+.qr-offer-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    margin-top: 3px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    color: #fff;
+    background: linear-gradient(135deg, #e91e8c, #9c27b0);
+    font-size: .84rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform .18s ease, filter .18s ease;
+}
+.qr-offer-cta:hover { filter: brightness(1.12); transform: translateY(-1px); }
+@media (max-width: 520px) {
+    .qr-offer-banner { width: calc(100% - 24px); margin-top: 10px; padding: 13px; }
+}

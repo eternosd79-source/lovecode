@@ -71,53 +71,54 @@ window.CC_Core = (function() {
     // --- Gestión de Datos ---
     async function loadData() {
         const params = getParams();
-        const orderId = params.orderId || params.id;
-        const paraName = params.para;   // URL amigable: ?para=mati
+        const giftToken = String(params.giftToken || '').trim().toLowerCase();
+        const paraName = params.para;
 
-        // Actualizar título de la página con el nombre del destinatario
+        // Friendly title metadata is cosmetic only; it is never used to look
+        // up a database row or expose another customer's order by their name.
         if (paraName) {
-            const decoded = decodeURIComponent(paraName);
-            const capitalized = decoded.charAt(0).toUpperCase() + decoded.slice(1);
-            document.title = `💌 Regalo para ${capitalized} | CorazónCódigo`;
+            const normalizedName = String(paraName).replace(/-/g, ' ').trim();
+            if (normalizedName) {
+                const capitalized = normalizedName.charAt(0).toUpperCase() + normalizedName.slice(1);
+                document.title = `💌 Regalo para ${capitalized} | CorazónCódigo`;
+            }
         }
 
-        // Re-intentar inicializar DB si falló antes
         if (!db) _initSupabase();
 
-        // --- Caso 1: URL tiene orderId completo (link administrativo/legacy) ---
-        if (orderId && db) {
-            try {
-                const { data, error } = await db.rpc('get_order_safe', { p_id: orderId });
-                if (error) throw error;
-                if (data && data.length > 0) {
-                    console.log("CC_Core: Data loaded by orderId", data[0]);
-                    return data[0];
-                }
-            } catch (e) {
-                console.error("CC_Core: Error loading by orderId", e);
+        // Gift links use a dedicated public capability, separate from the
+        // private order tracking token. Only paid gifts can be opened.
+        if (giftToken) {
+            const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+            if (!uuidPattern.test(giftToken) || !db) {
+                console.warn('CC_Core: Invalid or unavailable gift token.');
+                return { giftUnavailable: true };
             }
-        }
 
-        // --- Caso 2: URL amigable ?para=nombre (link compartido con el destinatario) ---
-        if (paraName && db) {
             try {
-                const targetName = decodeURIComponent(paraName).replace(/-/g, ' ');
-                // Llamar funcion RPC segura (SECURITY DEFINER, no expone toda la tabla)
-                const { data, error } = await db.rpc('get_order_by_target_name', {
-                    p_name: targetName
+                const { data, error } = await db.functions.invoke('get-gift-content', {
+                    body: { gift_token: giftToken }
                 });
                 if (error) throw error;
-                if (data && data.length > 0) {
-                    console.log("CC_Core: Data loaded by target_name", data[0]);
-                    return data[0];
+                if (data && typeof data === 'object' && !data.error) {
+                    return data;
                 }
-            } catch (e) {
-                console.error("CC_Core: Error loading by target_name", e);
+                return { giftUnavailable: true };
+            } catch (error) {
+                console.error('CC_Core: Unable to load shared gift:', error);
+                return { giftUnavailable: true };
             }
         }
 
-        console.log("CC_Core: Using URL params as fallback", params);
-        return params;
+        // Legacy orderId and ?para=name lookups are intentionally disabled:
+        // they are not authorization credentials and could expose order data.
+        // URL parameters remain supported for safe static previews.
+        const previewParams = { ...params };
+        delete previewParams.orderId;
+        delete previewParams.id;
+        delete previewParams.giftToken;
+        if (paraName) previewParams.para = paraName;
+        return previewParams;
     }
 
     // --- Multimedia ---

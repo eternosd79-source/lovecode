@@ -1,40 +1,35 @@
 {
-    "name": "CorazónCódigo — Código para amarte",
-    "short_name": "CorazónCódigo",
-    "description": "Crea experiencias web mágicas y personalizadas para esa persona especial.",
-    "start_url": "/",
-    "display": "standalone",
-    "background_color": "#0a0a0f",
-    "theme_color": "#c026d3",
-    "orientation": "portrait-primary",
-    "lang": "es",
-    "icons": [
-        {
-            "src": "/logo.png",
-            "sizes": "any",
-            "type": "image/png",
-            "purpose": "any maskable"
-        }
-    ],
-    "screenshots": [
-        {
-            "src": "/screenshot-main.png",
-            "sizes": "1280x720",
-            "type": "image/png",
-            "label": "CorazónCódigo — Página Principal"
-        }
-    ],
-    "categories": ["lifestyle", "entertainment"],
-    "shortcuts": [
-        {
-            "name": "Ver Catálogo",
-            "url": "/#catalogo",
-            "description": "Ver las 31 experiencias románticas"
-        },
-        {
-            "name": "Mis Pedidos",
-            "url": "/#mis-pedidos",
-            "description": "Rastrear mi regalo digital"
-        }
-    ]
+  "name": "CorazónCódigo — Código para amarte",
+  "short_name": "CorazónCódigo",
+  "description": "Crea experiencias web mágicas y personalizadas para esa persona especial.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#c026d3",
+  "orientation": "portrait-primary",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": [
+    "lifestyle",
+    "entertainment"
+  ],
+  "shortcuts": [
+    {
+      "name": "Ver Catálogo",
+      "url": "/#catalogo",
+      "description": "Ver las 31 experiencias románticas"
+    },
+    {
+      "name": "Mis Pedidos",
+      "url": "/#mis-pedidos",
+      "description": "Rastrear mi regalo digital"
+    }
+  ]
 }

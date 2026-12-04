@@ -703,6 +703,7 @@ let tpl          = null;
 let currentPlan  = '';
 let fotoFile     = null;
 let fotoUrl      = null;
+let fotoStorageRef = null;
 let selectedSong = null;
 let previewDebounce = null;
 
@@ -1002,7 +1003,7 @@ function setPhoto(f) {
 }
 
 function removePhoto() {
-    fotoFile = null; fotoUrl = null;
+    fotoFile = null; fotoUrl = null; fotoStorageRef = null;
     if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
     document.getElementById('fileFoto').value = '';
     document.getElementById('photoEditor').style.display = 'none';
@@ -1125,15 +1126,26 @@ function setPos() {}
 function updateSizeLabel() {}
 
 async function uploadPhoto() {
-    if (!fotoFile || !db) return null;
-    try {
-        const ext  = fotoFile.name.split('.').pop();
-        const name = `foto_${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
-        const {error} = await db.storage.from('user_uploads').upload(name, fotoFile);
-        if (error) throw error;
-        const {data} = db.storage.from('user_uploads').getPublicUrl(name);
-        return data.publicUrl;
-    } catch(e) { console.error('[Upload]', e); return null; }
+    if (!fotoFile || !db) throw new Error('No hay conexión segura para subir la fotografía.');
+    const extensions = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/gif': 'gif'
+    };
+    const extension = extensions[fotoFile.type];
+    if (!extension) throw new Error('La fotografía debe ser JPG, PNG, WEBP o GIF.');
+    if (fotoFile.size > 5 * 1024 * 1024) throw new Error('La fotografía no puede superar 5 MB.');
+
+    const name = 'gift_photo_' + crypto.randomUUID() + '.' + extension;
+    const { error } = await db.storage
+        .from('gift_photos_private')
+        .upload(name, fotoFile, { contentType: fotoFile.type, upsert: false });
+    if (error) throw error;
+
+    // El pedido guarda solo la referencia opaca; la Edge Function firma
+    // la URL de lectura después de validar el token del regalo.
+    return 'storage://gift_photos_private/' + name;
 }
 function initDragDrop() {} // handled in DOMContentLoaded
 
@@ -1391,9 +1403,17 @@ async function generarPedido() {
     document.getElementById('payIco').style.display   = 'none';
 
     // Subir foto si aplica
-    if (plan.foto && fotoFile && !fotoUrl) {
-        fotoUrl = await uploadPhoto();
-        if (fotoUrl) livePreview(); // actualizar preview con foto subida
+    if (plan.foto && fotoFile && !fotoStorageRef) {
+        try {
+            fotoStorageRef = await uploadPhoto();
+        } catch (error) {
+            console.error('[Upload]', error);
+            alert(error?.message || 'No se pudo subir la fotografía de forma privada.');
+            btnPay.disabled = false;
+            document.getElementById('spinIcoPay').style.display = 'none';
+            document.getElementById('payIco').style.display = 'inline-block';
+            return;
+        }
     }
 
     // Recolectar textos dinámicos
@@ -1420,75 +1440,77 @@ async function generarPedido() {
     const messageInput = document.getElementById('dyn_message') || document.getElementById('dyn_mensaje');
     if (messageInput && !dynTxts.message) dynTxts.message = messageInput.value.trim() || messageInput.placeholder;
 
-    if (fotoUrl) {
-        dynTxts.flImg = fotoUrl;
-        dynTxts.flS   = document.getElementById('inpFlS')?.value || '35';
-        dynTxts.flX   = document.getElementById('inpFlX')?.value || '50';
-        dynTxts.flY   = document.getElementById('inpFlY')?.value || '50';
-        dynTxts.flT   = document.getElementById('inpFlT')?.value || '0';
-        dynTxts.flD   = document.getElementById('inpFlD')?.value || '20';
+    if (plan.foto && (fotoStorageRef || fotoUrl)) {
+        if (fotoStorageRef) dynTxts.flImgStorage = fotoStorageRef;
+        else dynTxts.flImg = fotoUrl;
+        dynTxts.flS = document.getElementById('inpFlS')?.value || '35';
+        dynTxts.flX = document.getElementById('inpFlX')?.value || '50';
+        dynTxts.flY = document.getElementById('inpFlY')?.value || '50';
+        dynTxts.flT = document.getElementById('inpFlT')?.value || '0';
+        dynTxts.flD = document.getElementById('inpFlD')?.value || '20';
     }
 
-    const orderData = {
-        customer_name:  para,
-        target_name:    para,
-        plan_name:      plan.label,
-        price:          plan.price,
-        template_id:    null,
-        template_name:  tpl?.name || 'N/A',
-        custom_date:    fecha,
-        custom_message: dynTxts.message || dynTxts.title || para,
-        photo_urls:     fotoUrl ? [fotoUrl] : [],
-        music_url:      selectedSong || '',
-        music_start:    parseInt(document.getElementById('inpMStart')?.value) || 0,
-        music_duration: parseInt(document.getElementById('inpMDur')?.value)   || 30,
-        dynamic_texts:  dynTxts,
-        status:         'pending',
+    const serverPlanNames = {
+        basico: 'Básico ($1.50, 2 semanas)',
+        personalizado: 'Con Fotos ($3, 2.5 mes., Fotos)',
+        ultra: 'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'
     };
-
-    console.log("CC_Personalizar: Guardando pedido en Supabase...", orderData);
-
-    let displayId = `LC-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
-    let fullId    = displayId;
-
-    try {
-        if (db) {
-            // Intentar obtener ID real de la plantilla si existe en la tabla templates
-            try {
-                const { data: t, error: tErr } = await db.from('templates').select('id').eq('slug', tpl?.id).maybeSingle();
-                if (t) {
-                    orderData.template_id = t.id;
-                } else {
-                    console.warn("CC_Personalizar: Template slug no encontrado en tabla templates:", tpl?.id);
-                }
-            } catch (e) {
-                console.warn("CC_Personalizar: Error consultando template_id:", e);
-            }
-
-            const { data: ins, error } = await db.from('orders').insert([orderData]).select();
-            if (error) {
-                console.error("CC_Personalizar: Error al insertar orden:", error);
-                throw error;
-            }
-
-            if (ins && ins[0]) {
-                fullId    = ins[0].id;
-                displayId = fullId.substring(0, 8).toUpperCase();
-                localStorage.setItem('lastOrderId', fullId);
-                console.log("CC_Personalizar: Pedido guardado exitosamente con ID:", fullId);
-            }
-        } else {
-            console.error("CC_Personalizar: No hay conexión con la base de datos Supabase");
-        }
-    } catch (e) {
-        console.warn('[Supabase] Error crítico de persistencia, usando ID local:', e);
-        alert("Hubo un problema al guardar tu personalización en la nube. Intentaremos continuar de forma local, pero el link podría no funcionar después.");
+    const serverPlanName = serverPlanNames[currentPlan];
+    if (!serverPlanName || !tpl?.id || !tpl?.name) {
+        alert('No se pudo validar la plantilla o el plan. Vuelve al catálogo e inténtalo nuevamente.');
+        btnPay.disabled = false;
+        document.getElementById('spinIcoPay').style.display = 'none';
+        document.getElementById('payIco').style.display = 'inline-block';
+        return;
     }
 
-    // Redirigir a pasarela con toda la información necesaria
-    const targetUrl = `pasarela.html?orderId=${encodeURIComponent(fullId)}&plan=${encodeURIComponent(plan.label)}&price=${plan.price}&tpl=${encodeURIComponent(tpl?.name || '')}&name=${encodeURIComponent(para)}`;
-    console.log("CC_Personalizar: Redirigiendo a pasarela:", targetUrl);
-    window.location.href = targetUrl;
+    // Los pedidos se crean solo mediante la RPC segura: el servidor determina
+    // precio, estado, vigencia y tokens. Nunca se genera un ID local de respaldo.
+    try {
+        if (!db || typeof db.rpc !== 'function') {
+            throw new Error('No hay conexión segura con el servicio de pedidos. Inténtalo nuevamente.');
+        }
+
+        const { data: createdOrder, error } = await db.rpc('create_order_secure', {
+            p_customer_name: para,
+            p_target_name: para,
+            p_plan_name: serverPlanName,
+            p_template_slug: tpl.id,
+            p_template_name: tpl.name,
+            p_custom_date: fecha || null,
+            p_custom_message: dynTxts.message || dynTxts.title || para,
+            p_photo_urls: [],
+            p_music_url: selectedSong || null,
+            p_music_start: Number.parseInt(document.getElementById('inpMStart')?.value, 10) || 0,
+            p_music_duration: Number.parseInt(document.getElementById('inpMDur')?.value, 10) || 30,
+            p_dynamic_texts: currentPlan === 'ultra' ? { ...dynTxts, ultra_benefit: 'zip' } : dynTxts,
+            p_promo_code: null
+        });
+
+        if (error) throw error;
+        if (!createdOrder?.id || !createdOrder?.tracking_token) {
+            throw new Error('El servidor no devolvió un pedido válido.');
+        }
+
+        const orderReference = String(createdOrder.id).slice(0, 8).toUpperCase();
+        sessionStorage.setItem('lastOrderReference', orderReference);
+        sessionStorage.setItem('pendingTrackingToken', createdOrder.tracking_token);
+
+        const params = new URLSearchParams({
+            orderReference,
+            plan: plan.label,
+            price: String(createdOrder.price ?? plan.price),
+            tpl: tpl.name,
+            name: para
+        });
+        window.location.href = 'pasarela.html?' + params.toString();
+    } catch (error) {
+        console.error('[CC_Personalizar] No se pudo crear el pedido:', error);
+        alert(error?.message || 'No se pudo crear el pedido. Inténtalo nuevamente.');
+        btnPay.disabled = false;
+        document.getElementById('spinIcoPay').style.display = 'none';
+        document.getElementById('payIco').style.display = 'inline-block';
+    }
 }
 </script>
 </body>
