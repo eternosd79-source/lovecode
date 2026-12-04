@@ -232,6 +232,12 @@ test("security migration creates its audit table and locks the legacy Pedidos ta
   assert.match(read("tests/sql/security-regression.sql"), /test_legacy_pedidos/);
 });
 
+test("legacy views use security invoker and remain unavailable to browser roles", () => {
+  assert.ok(migration.includes("ALTER VIEW public.affiliate_summary SET (security_invoker = true)"));
+  assert.ok(migration.includes("ALTER VIEW public.orders_with_time_left SET (security_invoker = true)"));
+  assert.match(read("tests/sql/security-regression.sql"), /test_legacy_views/);
+});
+
 test("legacy personalizer and payment page use only secure order flows", () => {
   assert.match(legacyPersonalizerHtml, /rpc\(['"]create_order_secure['"]/);
   assert.doesNotMatch(legacyPersonalizerHtml, /\.from\(['"]orders['"]\)\s*\.insert\(/);
