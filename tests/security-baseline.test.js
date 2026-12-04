@@ -13,6 +13,10 @@ const restaurantMigration = read("supabase/migrations/009_restaurant_partners.sq
 const orderAccessMigration = read("supabase/migrations/010_order_access_rpcs.sql");
 const privatePhotoMigration = read("supabase/migrations/011_private_gift_photos.sql");
 const giftExpiryMigration = read("supabase/migrations/012_gift_expiry_guard.sql");
+const campaignMetricsMigration = read("supabase/migrations/013_campaign_analytics.sql");
+const campaignEventFunction = read("supabase/functions/track-campaign-event/index.ts");
+const campaignTracker = read("js/campaign-analytics.js");
+const campaignPrivacy = read("privacidad.html");
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
 const supabaseFunctionConfig = read("supabase/config.toml");
 const restaurantDashboard = read("js/restaurant-dashboard.js");
@@ -35,6 +39,7 @@ const giftDeliveryCore = read("js/cc-core.js");
 const personalizer = read("personalizar.js");
 const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
+const landingHtml = read("regalo-gratis.html");
 const logoMark = read("logo-mark.svg");
 const manifest = read("manifest.json");
 const packageConfig = read("package.json");
@@ -120,19 +125,20 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds migrations 008–012 without drift", () => {
+test("bootstrap schema embeds migrations 008–013 without drift", () => {
   const markers = [
     "-- CORAZONCODIGO / LOVECODE — MIGRATION 008",
     "-- CORAZONCODIGO — MIGRATION 009",
     "-- CORAZONCODIGO — MIGRATION 010",
     "-- CORAZONCODIGO — MIGRATION 011",
-    "-- CORAZONCODIGO — MIGRATION 012"
+    "-- CORAZONCODIGO — MIGRATION 012",
+    "-- CORAZONCODIGO — MIGRATION 013"
   ];
   const indexes = markers.map(marker => bootstrapSchema.lastIndexOf(marker));
   const headers = indexes.map(index => bootstrapSchema.lastIndexOf("-- ============================================================", index));
   assert.ok(indexes.every((index, position) => index >= 0 && (position === 0 || index > indexes[position - 1])),
-    "bootstrap schema contains migrations 008–012");
-  const sections = [migration, restaurantMigration, orderAccessMigration, privatePhotoMigration, giftExpiryMigration];
+    "bootstrap schema contains migrations 008–013");
+  const sections = [migration, restaurantMigration, orderAccessMigration, privatePhotoMigration, giftExpiryMigration, campaignMetricsMigration];
   for (let position = 0; position < sections.length; position += 1) {
     const endIndex = position + 1 < headers.length ? headers[position + 1] : bootstrapSchema.length;
     assert.equal(bootstrapSchema.slice(headers[position], endIndex).trim(), sections[position].trim());
@@ -552,6 +558,51 @@ test("gift delivery bounds streamed request bodies and rejects non-object JSON",
   assert.match(giftContentFunction, /totalBytes > MAX_REQUEST_BYTES/);
   assert.match(giftContentFunction, /parsed === null \|\| typeof parsed !== "object" \|\| Array\.isArray\(parsed\)/);
   assert.match(giftContentFunction, /error instanceof RequestTooLargeError/);
+});
+
+test("campaign event ingestion is server-rate-limited and privacy-minimized", () => {
+  assert.match(campaignMetricsMigration, /CREATE TABLE IF NOT EXISTS public\.campaign_daily_metrics/);
+  assert.match(campaignMetricsMigration, /CREATE TABLE IF NOT EXISTS public\.campaign_event_rate_limits/);
+  assert.match(campaignMetricsMigration, /request_count > 60/);
+  assert.match(campaignMetricsMigration, /interval '24 hours'/);
+  assert.match(campaignMetricsMigration, /REVOKE ALL ON TABLE public\.campaign_daily_metrics FROM PUBLIC, anon, authenticated/);
+  assert.match(campaignMetricsMigration, /TO service_role/);
+  assert.match(campaignMetricsMigration, /CREATE OR REPLACE FUNCTION public\.admin_get_campaign_metrics/);
+  assert.match(campaignMetricsMigration, /IF NOT public\.is_app_admin\(\) THEN/);
+  assert.doesNotMatch(campaignMetricsMigration, /email text|customer_name text|gift_token text|order_id uuid/);
+  assert.match(campaignEventFunction, /CAMPAIGN_RATE_LIMIT_SECRET/);
+  assert.match(campaignEventFunction, /HMAC/);
+  assert.match(campaignEventFunction, /x-forwarded-for/);
+  assert.match(campaignEventFunction, /MAX_REQUEST_BYTES = 2048/);
+  assert.match(campaignEventFunction, /ALLOWED_EVENTS/);
+  assert.match(campaignEventFunction, /p_ip_hash: ipHash/);
+  assert.doesNotMatch(campaignEventFunction, /console\.log\([^\n]*ipAddress/);
+});
+
+test("campaign attribution persists only temporary UTM labels and counts funnel events", () => {
+  assert.match(campaignTracker, /sessionStorage/);
+  assert.match(campaignTracker, /utm_source/);
+  assert.match(campaignTracker, /keepalive: true/);
+  assert.doesNotMatch(campaignTracker, /document\.cookie/);
+  assert.match(landingHtml, /track\("landing_view"/);
+  assert.match(indexHtml, /campaign-analytics\.js/);
+  assert.match(checkout, /gift_creation_started/);
+  assert.match(checkout, /free_gift_created/);
+  assert.match(checkout, /paid_order_submitted/);
+  assert.match(checkout, /utm_source/);
+  assert.match(personalizer, /campaign-analytics\.js/);
+  assert.match(personalizer, /gift_opened/);
+  assert.match(campaignPrivacy, /24 horas/);
+});
+
+test("campaign dashboard reads aggregated metrics through an admin-only RPC", () => {
+  assert.match(admin, /admin_get_campaign_metrics/);
+  assert.match(admin, /campaignMetricsRows/);
+  assert.match(admin, /campaignMetricCreated/);
+  assert.match(admin, /No se muestran nombres, pedidos individuales, enlaces de regalo/);
+  assert.match(supabaseFunctionConfig, /\[functions\.track-campaign-event\][\s\S]*?verify_jwt = false/);
+  assert.match(campaignMetricsMigration, /REVOKE ALL ON FUNCTION public\.admin_get_campaign_metrics\(integer\) FROM PUBLIC, anon/);
+  assert.match(campaignMetricsMigration, /GRANT EXECUTE ON FUNCTION public\.admin_get_campaign_metrics\(integer\) TO authenticated/);
 });
 
 test("admin promo error messages are escaped before entering HTML", () => {
