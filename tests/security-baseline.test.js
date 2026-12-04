@@ -197,6 +197,24 @@ test("database migration seeds the complete public template catalog", () => {
   assert.ok(migration.includes("lower(trim(p_template_name)) <> lower(v_template.name)"));
 });
 
+test("security migration validates integrity constraints and adds supporting indexes", () => {
+  assert.match(migration, /ADD CONSTRAINT check_price_range[\s\S]*?CHECK \(price >= 0 AND price <= 9999\) NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_customer_name_length[\s\S]*?NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_target_name_length[\s\S]*?NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_referrals_count[\s\S]*?NOT VALID/);
+  assert.match(migration, /ADD CONSTRAINT check_earned_amount[\s\S]*?NOT VALID/);
+  for (const name of [
+    "check_price_range",
+    "check_customer_name_length",
+    "check_target_name_length",
+    "check_referrals_count",
+    "check_earned_amount"
+  ]) assert.match(migration, new RegExp("VALIDATE CONSTRAINT " + name));
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS idx_orders_template_name/);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS idx_referrals_status/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_integrity_constraints/);
+});
+
 test("security migration creates its audit table and locks the legacy Pedidos table", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.audit_log/);
   assert.match(migration, /ALTER TABLE public\."Pedidos" ENABLE ROW LEVEL SECURITY/);
