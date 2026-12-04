@@ -187,6 +187,28 @@ document.addEventListener('cc:started', (e) => {
     }
 });
 
+// ---- FOTO PERSONALIZADA: usar URL firmada entregada por la plataforma ----
+document.addEventListener('cc:started', (event) => {
+    const data = event.detail || {};
+    const dynamicTexts = data.dynamic_texts && typeof data.dynamic_texts === 'object'
+        ? data.dynamic_texts
+        : {};
+    const photoUrls = Array.isArray(data.photo_urls) ? data.photo_urls : [];
+    const candidate = photoUrls.find(value => typeof value === 'string' && value.trim())
+        || dynamicTexts.flImg;
+    const photo = document.querySelector('.user-photo');
+    if (!photo || typeof candidate !== 'string') return;
+
+    try {
+        const imageUrl = new URL(candidate, window.location.href);
+        if (imageUrl.protocol !== 'https:' || imageUrl.username || imageUrl.password) return;
+        photo.src = imageUrl.href;
+        photo.referrerPolicy = 'no-referrer';
+    } catch {
+        // Keep the neutral preview image when the supplied URL is not valid.
+    }
+});
+
 // ---- INIT ----
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('startBtn').addEventListener('click', startExperience);
