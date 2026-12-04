@@ -161,6 +161,55 @@
             </div>
         </div>
 
+        <!-- Métricas agregadas de campañas QR -->
+        <section id="campaignMetricsPanel" aria-labelledby="campaignMetricsTitle" style="margin:0 0 30px;padding:22px;border:1px solid rgba(103,232,249,.22);border-radius:16px;background:linear-gradient(130deg,rgba(6,182,212,.06),rgba(255,255,255,.015));">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
+                <div>
+                    <h2 id="campaignMetricsTitle" style="font-size:1.15rem;margin:0 0 6px;"><i class="fa-solid fa-chart-line" style="color:var(--accent-cyan);"></i> Resultados de campañas QR</h2>
+                    <p style="max-width:720px;margin:0;color:var(--color-dim);font-size:.82rem;line-height:1.6;">Totales anónimos por campaña. No se muestran nombres, pedidos individuales, enlaces de regalo ni identificadores de visitantes. «Pedidos enviados» no significa pagos confirmados.</p>
+                </div>
+                <div style="display:flex;gap:9px;align-items:center;">
+                    <label for="campaignDays" style="font-size:.82rem;color:var(--color-dim);">Periodo</label>
+                    <select id="campaignDays" class="form-input" style="min-width:110px;padding:8px 10px;">
+                        <option value="7">7 días</option>
+                        <option value="30" selected>30 días</option>
+                        <option value="90">90 días</option>
+                    </select>
+                    <button type="button" id="btnRefreshCampaignMetrics" class="btn-secondary" style="padding:8px 12px;"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+                </div>
+            </div>
+
+            <p id="campaignMetricsStatus" role="status" aria-live="polite" style="min-height:1.2em;margin:0 0 12px;color:var(--color-dim);font-size:.8rem;">Métricas disponibles al configurar el endpoint de campañas.</p>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:20px;">
+                <div class="stat-card"><span id="campaignMetricLanding">—</span><label>Visitas landing</label></div>
+                <div class="stat-card"><span id="campaignMetricCatalog">—</span><label>Entradas catálogo</label></div>
+                <div class="stat-card"><span id="campaignMetricCreated" style="color:#10b981;">—</span><label>Regalos creados</label></div>
+                <div class="stat-card"><span id="campaignMetricOpened">—</span><label>Regalos abiertos</label></div>
+                <div class="stat-card"><span id="campaignMetricOrders" style="color:#f7d88b;">—</span><label>Pedidos enviados</label></div>
+                <div class="stat-card"><span id="campaignMetricConversion">—</span><label>Catálogo → pedido</label></div>
+            </div>
+
+            <div style="overflow-x:auto;border:1px solid rgba(255,255,255,.06);border-radius:12px;">
+                <table class="admin-table" style="margin:0;">
+                    <thead>
+                        <tr>
+                            <th>Origen</th>
+                            <th>Campaña</th>
+                            <th>Landing</th>
+                            <th>Catálogo</th>
+                            <th>Regalos creados</th>
+                            <th>Regalos abiertos</th>
+                            <th>Pedidos enviados</th>
+                        </tr>
+                    </thead>
+                    <tbody id="campaignMetricsRows">
+                        <tr><td colspan="7" style="padding:20px;text-align:center;color:var(--color-dim);">Aún no hay métricas disponibles.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Barra de herramientas: filtros + búsqueda -->
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -442,6 +491,7 @@
         if (lbl) lbl.textContent = `Sesión administrativa activa: ${user.email || 'Administrador'}`;
 
         loadOrders();
+        loadCampaignMetrics();
         if (typeof initPromoGenerator === 'function') initPromoGenerator();
         return true;
     }
@@ -453,6 +503,10 @@
         document.getElementById('btnLogin').addEventListener('click', doLogin);
         document.getElementById('adminPass').addEventListener('keypress', e => { if (e.key === 'Enter') doLogin(); });
         document.getElementById('adminEmail').addEventListener('keypress', e => { if (e.key === 'Enter') document.getElementById('adminPass').focus(); });
+
+        // Filtros de métricas de campañas
+        document.getElementById('campaignDays')?.addEventListener('change', loadCampaignMetrics);
+        document.getElementById('btnRefreshCampaignMetrics')?.addEventListener('click', loadCampaignMetrics);
 
         // Filtros de estado
         document.querySelectorAll('.filter-tab').forEach(tab => {
@@ -555,6 +609,90 @@
             tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#ef4444;padding:20px;">
                 <i class="fa-solid fa-circle-exclamation"></i> Error al cargar: ${escapeAdminHtml(err?.message || 'Error desconocido')}
             </td></tr>`;
+        }
+    }
+
+    async function loadCampaignMetrics() {
+        const status = document.getElementById('campaignMetricsStatus');
+        const tbody = document.getElementById('campaignMetricsRows');
+        if (!adminSupabase || !status || !tbody) return;
+
+        const days = Number.parseInt(document.getElementById('campaignDays')?.value || '30', 10);
+        status.textContent = 'Cargando métricas agregadas…';
+        tbody.innerHTML = '<tr><td colspan="7" style="padding:20px;text-align:center;color:var(--color-dim);">Cargando…</td></tr>';
+
+        try {
+            const { data, error } = await adminSupabase.rpc('admin_get_campaign_metrics', {
+                p_days: Number.isInteger(days) && days >= 1 && days <= 90 ? days : 30
+            });
+            if (error) throw error;
+
+            const rows = Array.isArray(data) ? data : [];
+            const totalFor = (eventName) => rows
+                .filter(row => row.event_name === eventName)
+                .reduce((sum, row) => sum + Math.max(0, Number(row.event_count) || 0), 0);
+
+            const landing = totalFor('landing_view');
+            const catalog = totalFor('catalog_view');
+            const created = totalFor('free_gift_created');
+            const opened = totalFor('gift_opened');
+            const orders = totalFor('paid_order_submitted');
+            const conversion = catalog > 0 ? (orders / catalog * 100).toFixed(1) + '%' : '0.0%';
+
+            document.getElementById('campaignMetricLanding').textContent = landing.toLocaleString('es-EC');
+            document.getElementById('campaignMetricCatalog').textContent = catalog.toLocaleString('es-EC');
+            document.getElementById('campaignMetricCreated').textContent = created.toLocaleString('es-EC');
+            document.getElementById('campaignMetricOpened').textContent = opened.toLocaleString('es-EC');
+            document.getElementById('campaignMetricOrders').textContent = orders.toLocaleString('es-EC');
+            document.getElementById('campaignMetricConversion').textContent = conversion;
+
+            const campaigns = new Map();
+            rows.forEach(row => {
+                const key = [row.source, row.medium, row.campaign, row.content].join('|');
+                if (!campaigns.has(key)) {
+                    campaigns.set(key, {
+                        source: row.source,
+                        campaign: row.campaign,
+                        landing: 0,
+                        catalog: 0,
+                        created: 0,
+                        opened: 0,
+                        orders: 0
+                    });
+                }
+                const item = campaigns.get(key);
+                const count = Math.max(0, Number(row.event_count) || 0);
+                if (row.event_name === 'landing_view') item.landing += count;
+                if (row.event_name === 'catalog_view') item.catalog += count;
+                if (row.event_name === 'free_gift_created') item.created += count;
+                if (row.event_name === 'gift_opened') item.opened += count;
+                if (row.event_name === 'paid_order_submitted') item.orders += count;
+            });
+
+            const campaignRows = Array.from(campaigns.values())
+                .sort((a, b) => (b.landing + b.catalog + b.created + b.opened + b.orders) -
+                    (a.landing + a.catalog + a.created + a.opened + a.orders))
+                .slice(0, 30);
+
+            tbody.innerHTML = campaignRows.length ? campaignRows.map(item => `
+                <tr>
+                    <td>${escapeAdminHtml(item.source)}</td>
+                    <td>${escapeAdminHtml(item.campaign)}</td>
+                    <td>${item.landing.toLocaleString('es-EC')}</td>
+                    <td>${item.catalog.toLocaleString('es-EC')}</td>
+                    <td>${item.created.toLocaleString('es-EC')}</td>
+                    <td>${item.opened.toLocaleString('es-EC')}</td>
+                    <td>${item.orders.toLocaleString('es-EC')}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="7" style="padding:22px;text-align:center;color:var(--color-dim);">No hay eventos registrados para este periodo.</td></tr>';
+
+            status.textContent = rows.length
+                ? 'Métricas agregadas actualizadas. Los datos se agrupan por campaña y día.'
+                : 'Todavía no hay eventos para el periodo seleccionado.';
+        } catch (error) {
+            console.error('Campaign metrics unavailable:', error);
+            status.textContent = 'No se pudieron cargar las métricas. Comprueba la migración 013 y la configuración de la Edge Function.';
+            tbody.innerHTML = '<tr><td colspan="7" style="padding:22px;text-align:center;color:#f87171;">Métricas no disponibles.</td></tr>';
         }
     }
 
