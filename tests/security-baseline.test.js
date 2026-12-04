@@ -38,6 +38,7 @@ const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const giftDeliveryCore = read("js/cc-core.js");
 const personalizer = read("personalizar.js");
+const legacyCustomizer = read("personalizar.html");
 const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
 const landingHtml = read("regalo-gratis.html");
@@ -301,6 +302,20 @@ test("obsolete Hub membership is not offered or routed as a checkout plan", () =
   assert.doesNotMatch(checkout, /Membresía Hub|\$2\.50|\bhub\b/i);
   assert.doesNotMatch(admin, /\$2\.50|\bhub\b/i);
   assert.match(checkout, /selectedTier === 'unknown'/);
+});
+
+test("legacy customizer redirects to the server-secure checkout", () => {
+  assert.match(legacyCustomizer, /window\.location\.replace\(target\.href\)/);
+  assert.match(legacyCustomizer, /searchParams\.set\(['"]checkout['"]/);
+  assert.doesNotMatch(legacyCustomizer, /\.from\(['"]orders['"]\)\s*\.insert\(/);
+  assert.match(indexHtml, /requestedCheckoutId|checkout=/);
+});
+
+test("catalog purchase buttons use the secure checkout wizard", () => {
+  assert.match(catalog, /class="btn-comprar" data-id=/);
+  assert.match(preview, /event\.currentTarget/);
+  assert.match(preview, /openCheckoutWizard\(template\.name\)/);
+  assert.doesNotMatch(catalog, /href="personalizar\.html\?t=/);
 });
 
 test("all customer order entry points use secure server creation", () => {
