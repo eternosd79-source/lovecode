@@ -10,6 +10,20 @@
 
 BEGIN;
 
+-- The live project may not have applied the historical 007 migration.
+-- Create the audit table here so this security migration is safe on the
+-- currently deployed schema as well as on fresh installations.
+CREATE TABLE IF NOT EXISTS public.audit_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  action text NOT NULL,
+  table_name text NOT NULL,
+  record_id uuid,
+  old_values jsonb,
+  new_values jsonb,
+  user_id text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- 1) Separate private order tracking from the public gift-sharing URL.
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS tracking_token uuid DEFAULT gen_random_uuid(),
@@ -84,6 +98,18 @@ BEGIN
   END LOOP;
 END;
 $drop_policies$;
+
+-- Retire the case-sensitive legacy table. Current storefront code uses
+-- public.orders; no browser role should retain access to this old table.
+-- The owner/service role keeps its existing access for controlled recovery.
+DO $lock_legacy_pedidos$
+BEGIN
+  IF to_regclass('public."Pedidos"') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE public."Pedidos" ENABLE ROW LEVEL SECURITY';
+    EXECUTE 'REVOKE ALL ON TABLE public."Pedidos" FROM PUBLIC, anon, authenticated';
+  END IF;
+END;
+$lock_legacy_pedidos$;
 
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.affiliates ENABLE ROW LEVEL SECURITY;
