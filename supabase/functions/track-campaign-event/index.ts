@@ -136,10 +136,17 @@ serve(async (request) => {
     const campaign = normalizeAttribution(body.campaign, "unattributed");
     const content = normalizeAttribution(body.content, "none");
 
+    const forwardedFor = request.headers.get("x-forwarded-for")
+      ?.split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    // Prefer gateway-provided single-IP headers. When a proxy appends to
+    // X-Forwarded-For, use the right-most address rather than the caller-
+    // supplied left-most value.
     const ipAddress =
-      request.headers.get("cf-connecting-ip") ||
-      request.headers.get("x-real-ip") ||
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+      request.headers.get("cf-connecting-ip")?.trim() ||
+      request.headers.get("x-real-ip")?.trim() ||
+      forwardedFor?.at(-1);
     const rateLimitSecret = Deno.env.get("CAMPAIGN_RATE_LIMIT_SECRET") || "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
