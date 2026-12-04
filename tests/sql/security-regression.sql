@@ -171,6 +171,33 @@ BEGIN
 END;
 $test_legacy_pedidos$;
 
+-- Legacy views must use caller permissions, not the privileged view owner.
+DO $test_legacy_views$
+DECLARE
+  v_view text;
+BEGIN
+  FOREACH v_view IN ARRAY ARRAY['affiliate_summary', 'orders_with_time_left']
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relname = v_view
+        AND c.relkind = 'v'
+        AND coalesce(c.reloptions, ARRAY[]::text[]) @> ARRAY['security_invoker=true']
+    ) THEN
+      RAISE EXCEPTION 'legacy view % does not enforce security_invoker', v_view;
+    END IF;
+
+    IF has_table_privilege('anon', format('public.%I', v_view), 'SELECT')
+       OR has_table_privilege('authenticated', format('public.%I', v_view), 'SELECT') THEN
+      RAISE EXCEPTION 'browser roles retain direct access to legacy view %', v_view;
+    END IF;
+  END LOOP;
+END;
+$test_legacy_views$;
+
 DO $test_private_photo_upload$
 BEGIN
   -- Valid randomly named image uploads are permitted, but not readable.
