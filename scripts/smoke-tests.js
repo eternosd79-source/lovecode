@@ -111,6 +111,7 @@ function testCatalogIntegrity() {
   assertIncludes(catalog, 'categories.some', 'secondary catalog categories');
   assertIncludes(coverGirl, 'id="magazine-title"', 'Cover Girl editable title target');
   assertIncludes(coverGirl, 'id="sub-highlight"', 'Cover Girl editable subtitle target');
+  assertIncludes(readProjectFile('cover_girl/app.js'), "photo.src = imageUrl.href", 'Cover Girl uses the delivered private photo');
   assertIncludes(perdonOsito, 'id="msgText"', 'reconciliation experience editable message');
 
   console.log('OK: 32 catalog routes, reconciliation filter and editable experience fields passed');
