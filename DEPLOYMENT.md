@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008, 009, 010 y 011 no se han validado en staging. No uses este documento como autorización para publicar directamente.
+**Estado actual (4 de diciembre de 2026):** las ramas `security/hardening-2026-12` y `marketing/stage-1-qr-landing`, `marketing/stage-2-free-gift` y `marketing/stage-3-campaign-metrics` contienen mejoras de código y pruebas. Ninguna de estas ramas está fusionada en `main` ni publicada en producción. Las migraciones Supabase 008–013, la nueva función de métricas y los secretos aún deben validarse en staging. No uses este documento como autorización para publicar directamente.
 
 ## 1. Plataforma y publicación estática
 
@@ -22,13 +22,15 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 2. Crea una instancia de staging y copia la estructura/datos de prueba necesarios.
 3. Confirma que la estructura base y las migraciones 002–007 están aplicadas.
 4. Ejecuta `supabase/migrations/008_security_hardening.sql` en staging.
-5. Ejecuta también `supabase/migrations/009_restaurant_partners.sql` y después `supabase/migrations/010_order_access_rpcs.sql`. Revisa los errores SQL y las políticas activas en Supabase.
-6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
-7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
+5. Ejecuta `supabase/migrations/009_restaurant_partners.sql` y después `supabase/migrations/010_order_access_rpcs.sql`. Revisa errores SQL y las políticas activas.
+6. Ejecuta `supabase/migrations/011_private_gift_photos.sql`, `012_gift_expiry_guard.sql` y `013_campaign_analytics.sql` en ese orden. Revisa cada salida antes de continuar.
+7. Despliega las funciones Edge `get-gift-content` y `track-campaign-event` y configura sus secretos según las secciones 3 y 10 de este documento.
+8. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
+9. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010 y 011. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008–013 al final. No detengas el script antes de completar las seis migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010, 011, 012 y 013. No ejecutes ambas rutas sin verificar la base de datos.
 
 Las migraciones 008–011 incorporan tokens privados/compartibles, RLS, atribución QR por restaurante, permisos por RPC y entrega administrativa de ZIP. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
 
@@ -120,3 +122,24 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función valida ese token contra `get_gift_by_token`, que solo entrega regalos activos; luego firma las fotos privadas durante una hora.
 5. Prueba una foto nueva en staging: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados y URL firmada funcionando solo desde un enlace válido.
 6. Los archivos antiguos de `user_uploads` permanecen públicos para no romper regalos ya compartidos. No muevas ni borres esos objetos hasta completar un procedimiento separado de migración y comprobar los enlaces históricos.
+
+## 10. Entrega de regalos de 24 horas y analítica de campañas QR
+
+### Regalos compartidos
+- Aplica la migración `012_gift_expiry_guard.sql` después de 011. El resolver público debe dejar de devolver datos cuando `expires_at` vence, aunque el job que cambia el estado de la orden se retrase.
+- Despliega `get-gift-content` y prueba el enlace público de regalo desde otro navegador/dispositivo. El token público `gift_token` no es el código privado de seguimiento.
+
+### Métricas QR
+1. Aplica `013_campaign_analytics.sql` después de 012.
+2. Genera un secreto aleatorio de al menos 32 caracteres con `openssl rand -hex 32` y guárdalo como secreto de Supabase:
+   `supabase secrets set CAMPAIGN_RATE_LIMIT_SECRET="VALOR_ALEATORIO_GENERADO"`.
+3. Confirma que la función tiene `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en el entorno del servidor. Nunca copies la clave de servicio al navegador ni a Netlify.
+4. Define `ALLOWED_ORIGINS` con los dominios exactos de producción y staging, separados por comas.
+5. Despliega `track-campaign-event`:
+   `supabase functions deploy track-campaign-event`.
+6. Habilita `pg_cron` en Supabase y programa la limpieza horaria de hashes HMAC antiguos:
+   `select cron.schedule('campaign-rate-limit-cleanup', '15 * * * *', $$select public.cleanup_campaign_rate_limit_hashes();$$);`.
+7. En `admin.html`, comprueba que el panel «Resultados de campañas QR» carga los contadores y distingue visitas, clics, catálogo, regalos, checkout iniciado y pedidos enviados. «Pedidos enviados» no significa pagos aprobados.
+8. Realiza una prueba controlada: escanea el QR, abre el regalo en otro dispositivo y confirma la atribución. Verifica que los registros no incluyen nombres, pedidos, tokens ni IP sin protección.
+
+La analítica es opcional: si la Edge Function no está configurada, debe fallar sin bloquear la creación o la apertura de regalos ni el checkout. La CI usa PostgreSQL de prueba y no aplica migraciones ni secretos a Supabase staging/producción.
