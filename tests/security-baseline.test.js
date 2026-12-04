@@ -17,6 +17,7 @@ const campaignMetricsMigration = read("supabase/migrations/013_campaign_analytic
 const campaignEventFunction = read("supabase/functions/track-campaign-event/index.ts");
 const campaignTracker = read("js/campaign-analytics.js");
 const campaignPrivacy = read("privacidad.html");
+const qualityWorkflow = read(".github/workflows/quality.yml");
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
 const supabaseFunctionConfig = read("supabase/config.toml");
 const restaurantDashboard = read("js/restaurant-dashboard.js");
@@ -558,6 +559,11 @@ test("gift delivery bounds streamed request bodies and rejects non-object JSON",
   assert.match(giftContentFunction, /totalBytes > MAX_REQUEST_BYTES/);
   assert.match(giftContentFunction, /parsed === null \|\| typeof parsed !== "object" \|\| Array\.isArray\(parsed\)/);
   assert.match(giftContentFunction, /error instanceof RequestTooLargeError/);
+});
+
+test("quality workflow type-checks both public gift and campaign Edge Functions", () => {
+  assert.ok(qualityWorkflow.includes("deno check supabase/functions/get-gift-content/index.ts"));
+  assert.ok(qualityWorkflow.includes("deno check supabase/functions/track-campaign-event/index.ts"));
 });
 
 test("campaign event ingestion is server-rate-limited and privacy-minimized", () => {
