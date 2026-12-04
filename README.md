@@ -240,7 +240,7 @@ open http://localhost:8000
 
 El proyecto es un sitio estático HTML/CSS/JavaScript alojado en Netlify. La rama de
 endurecimiento actual no está fusionada ni desplegada. El procedimiento vigente,
-incluyendo el orden de migraciones Supabase 008–011, está en
+incluyendo el orden de migraciones Supabase 008–010, está en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
@@ -255,14 +255,14 @@ Primero ejecuta CI, valida Supabase staging y revisa el pull request.
 - Los pedidos se crean y administran mediante RPCs con validación de rol.
 - El rol `authenticated` no tiene acceso directo a la tabla `orders`.
 - El seguimiento usa un token privado; el enlace público del regalo usa otro token distinto.
-- Los gerentes de restaurantes reciben únicamente una proyección operativa de su propio local.
+- El panel administrativo recibe únicamente las columnas necesarias para gestionar pedidos.
 - Las fotos nuevas se guardan en el bucket privado `gift_photos_private` y se entregan mediante URLs firmadas después de validar el token del regalo.
 - El bucket público `user_uploads` se conserva únicamente para enlaces históricos; no se usa para nuevas subidas.
 - Los pagos todavía requieren verificación y aprobación manual; no hay webhook firmado
   activado en esta versión.
 
 Consulta [SECURITY.md](SECURITY.md)
-antes de usar el sistema con clientes o comercios reales.
+antes de usar el sistema con usuarios reales.
 
 ---
 
