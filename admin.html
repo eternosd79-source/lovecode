@@ -195,7 +195,9 @@
                     <thead>
                         <tr>
                             <th>Origen</th>
+                            <th>Medio</th>
                             <th>Campaña</th>
+                            <th>Ubicación QR</th>
                             <th>Landing</th>
                             <th>Catálogo</th>
                             <th>Regalos creados</th>
@@ -204,7 +206,7 @@
                         </tr>
                     </thead>
                     <tbody id="campaignMetricsRows">
-                        <tr><td colspan="7" style="padding:20px;text-align:center;color:var(--color-dim);">Aún no hay métricas disponibles.</td></tr>
+                        <tr><td colspan="9" style="padding:20px;text-align:center;color:var(--color-dim);">Aún no hay métricas disponibles.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -619,7 +621,7 @@
 
         const days = Number.parseInt(document.getElementById('campaignDays')?.value || '30', 10);
         status.textContent = 'Cargando métricas agregadas…';
-        tbody.innerHTML = '<tr><td colspan="7" style="padding:20px;text-align:center;color:var(--color-dim);">Cargando…</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="padding:20px;text-align:center;color:var(--color-dim);">Cargando…</td></tr>';
 
         try {
             const { data, error } = await adminSupabase.rpc('admin_get_campaign_metrics', {
@@ -652,7 +654,9 @@
                 if (!campaigns.has(key)) {
                     campaigns.set(key, {
                         source: row.source,
+                        medium: row.medium,
                         campaign: row.campaign,
+                        content: row.content,
                         landing: 0,
                         catalog: 0,
                         created: 0,
@@ -677,14 +681,16 @@
             tbody.innerHTML = campaignRows.length ? campaignRows.map(item => `
                 <tr>
                     <td>${escapeAdminHtml(item.source)}</td>
+                    <td>${escapeAdminHtml(item.medium)}</td>
                     <td>${escapeAdminHtml(item.campaign)}</td>
+                    <td>${escapeAdminHtml(item.content)}</td>
                     <td>${item.landing.toLocaleString('es-EC')}</td>
                     <td>${item.catalog.toLocaleString('es-EC')}</td>
                     <td>${item.created.toLocaleString('es-EC')}</td>
                     <td>${item.opened.toLocaleString('es-EC')}</td>
                     <td>${item.orders.toLocaleString('es-EC')}</td>
                 </tr>
-            `).join('') : '<tr><td colspan="7" style="padding:22px;text-align:center;color:var(--color-dim);">No hay eventos registrados para este periodo.</td></tr>';
+            `).join('') : '<tr><td colspan="9" style="padding:22px;text-align:center;color:var(--color-dim);">No hay eventos registrados para este periodo.</td></tr>';
 
             status.textContent = rows.length
                 ? 'Métricas agregadas actualizadas. Los datos se agrupan por campaña y día.'
@@ -692,7 +698,7 @@
         } catch (error) {
             console.error('Campaign metrics unavailable:', error);
             status.textContent = 'No se pudieron cargar las métricas. Comprueba la migración 013 y la configuración de la Edge Function.';
-            tbody.innerHTML = '<tr><td colspan="7" style="padding:22px;text-align:center;color:#f87171;">Métricas no disponibles.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" style="padding:22px;text-align:center;color:#f87171;">Métricas no disponibles.</td></tr>';
         }
     }
 
