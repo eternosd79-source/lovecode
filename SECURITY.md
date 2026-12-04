@@ -10,6 +10,7 @@
 - El estado del pedido se consulta con un token privado. El enlace compartible del regalo utiliza un token distinto.
 - `get_gift_by_token` entrega únicamente los campos necesarios para mostrar el regalo y solo cuando el pedido está pagado.
 - La página de pago del navegador no puede marcar una orden como pagada. La aprobación actual sigue siendo manual desde el panel administrativo.
+- Las vistas heredadas `affiliate_summary` y `orders_with_time_left` cambian a `security_invoker = true` y no quedan disponibles directamente para `anon` ni `authenticated`; las políticas RLS de las tablas base se aplican bajo los permisos del rol consultor.
 - El Service Worker no guarda respuestas de Supabase ni documentos dinámicos en Cache Storage.
 
 ## Migraciones y despliegue
