@@ -22,6 +22,30 @@
         });
     }
 
+    function loadRequiredScript(src, isReady) {
+        if (isReady()) return Promise.resolve(true);
+        return new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = () => resolve(Boolean(isReady()));
+            script.onerror = () => {
+                console.warn('No se pudo cargar un recurso requerido:', src);
+                resolve(false);
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    async function ensureSupabaseEnvironment() {
+        // Shared gift links are opened directly, outside the storefront page.
+        // Load the same public configuration and SDK before initializing CC_Core.
+        await loadRequiredScript('../js/env-config.js?v=1', () =>
+            typeof window.getSupabaseConfig === 'function');
+        await loadRequiredScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', () =>
+            Boolean(window.supabase && typeof window.supabase.createClient === 'function'));
+    }
+
+    await ensureSupabaseEnvironment();
     const Core = await ensureCore();
 
     async function ensureCampaignAnalytics() {
