@@ -83,14 +83,27 @@ function attachCatalogListeners() {
         });
     });
 
-    // Comprar
+    // Comprar: todos los productos usan el checkout seguro del servidor.
     document.querySelectorAll('.btn-comprar').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            if (e.target.tagName === 'A') return;
-            let sName = e.target.closest('button').getAttribute('data-name');
-            let sId   = e.target.closest('button').getAttribute('data-id');
-            activeTemplateInfo = catalogData.find(x => x.id === sId);
-            if (typeof openCheckoutWizard === 'function') openCheckoutWizard(sName);
+        btn.addEventListener('click', (event) => {
+            const button = event.currentTarget;
+            const templateId = button.dataset.id || '';
+            const template = catalogData.find(item => item.id === templateId);
+            if (!template || String(template.badge || '').includes('Gratis')) {
+                if (typeof showToast === 'function') {
+                    showToast('Experiencia no disponible', 'Actualiza el catálogo e inténtalo nuevamente.');
+                }
+                return;
+            }
+            if (typeof openCheckoutWizard !== 'function') {
+                if (typeof showToast === 'function') {
+                    showToast('Checkout no disponible', 'Recarga la página e inténtalo nuevamente.');
+                }
+                return;
+            }
+
+            activeTemplateInfo = template;
+            openCheckoutWizard(template.name);
         });
     });
 
