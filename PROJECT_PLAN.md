@@ -27,6 +27,10 @@ La auditoría anterior fijó una **base estimada del 58%** para el alcance B2C y
 
 La Etapa 2 convierte las experiencias marcadas gratis en pedidos reales: nombre del destinatario, edición de textos, creación server-side, enlace público con `gift_token` separado del token privado de seguimiento y QR para copiar, WhatsApp o descargar. El enlace deja de resolver al superar `expires_at`, aunque el trabajo programado de expiración se retrase.
 
+**Etapa 3 — implementación en progreso (sin cierre de CI):** creada la migración 013 y la Edge Function `track-campaign-event`; se instrumentan landing, catálogo, creación de regalos, aperturas y pedidos enviados. El panel `admin.html` agrupa métricas por origen, medio, campaña y ubicación del QR. La medición usa etiquetas UTM temporales de sesión; no registra nombres, órdenes, enlaces de regalo ni IP sin protección. El limitador usa HMAC de IP y un máximo de 600 eventos por ventana horaria, con rutina de limpieza de hashes de más de 24 horas.
+
+**Pendientes de cierre de la Etapa 3:** CI completa sobre el último commit, aplicación de la migración 013 en Supabase staging, despliegue de la función, configuración de `CAMPAIGN_RATE_LIMIT_SECRET`, `ALLOWED_ORIGINS` y el job horario `pg_cron`, y prueba real de escaneo y apertura en otro dispositivo. La analítica falla de forma independiente y no debe bloquear los regalos ni los pedidos.
+
 **Avance estimado tras validar las Etapas 1 y 2: 75% (58% base + 9 + 8 puntos).** Es una medición ponderada de preparación del proyecto para esta estrategia, no una certificación de operación en producción. Las etapas 3–7 suman 25 puntos pendientes.
 
 **Pendiente antes de promocionar públicamente:** implementar y probar límites antiabuso/rate limiting del regalo gratis (Etapa 6), aplicar y validar migración 012 en Supabase staging y probar el flujo real de extremo a extremo. La CI usa PostgreSQL de pruebas y no aplica cambios a Supabase de producción.
