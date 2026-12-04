@@ -1,3 +1,14 @@
+## [5.2.0-campaign-analytics-preview]
+
+- Añadida la migración `013_campaign_analytics.sql` con métricas diarias agregadas por origen, medio, campaña, ubicación QR y tipo de evento.
+- Añadida la Edge Function `track-campaign-event`: lista de eventos permitidos, validación de UTM, payload máximo 2 KB y limitación por HMAC de IP (600 eventos por ventana horaria).
+- Añadida rutina `cleanup_campaign_rate_limit_hashes()` para borrar hashes de más de 24 horas; requiere programar el job horario `pg_cron` en Supabase.
+- Instrumentadas landing, catálogo, creación de regalos, aperturas y pedidos enviados. El evento de pedido enviado no representa un pago aprobado.
+- Añadido el panel de métricas QR privado en `admin.html` y documentada la medición en `privacidad.html` y `docs/CAMPAIGN_ANALYTICS.md`.
+- La implementación permanece en la rama `marketing/stage-3-campaign-metrics`. **CI del último commit, despliegue en Supabase staging y pruebas reales están pendientes; esta etapa no se marca como completada.**
+
+---
+
 ## [5.1.0-free-gift-claim-and-delivery]
 
 - Las experiencias gratuitas del catálogo ahora crean un pedido real personalizado en lugar de abrir únicamente una plantilla estática.
