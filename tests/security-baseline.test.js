@@ -427,6 +427,9 @@ test("private photo storage is non-public, bounded and unreadable anonymously", 
   assert.match(privatePhotoMigration, /CREATE POLICY gift_photos_private_insert/);
   assert.doesNotMatch(privatePhotoMigration, /CREATE POLICY gift_photos_private_select/);
   assert.doesNotMatch(privatePhotoMigration, /FOR SELECT TO anon|FOR ALL TO anon/);
+  assert.match(migration, /DROP POLICY IF EXISTS "Permitir subidas publicas" ON storage\.objects/);
+  assert.doesNotMatch(migration, /CREATE POLICY "Permitir subida controlada a user_uploads"/);
+  assert.match(read("tests/sql/security-regression.sql"), /legacy public bucket must not accept anonymous uploads/);
 });
 
 test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
