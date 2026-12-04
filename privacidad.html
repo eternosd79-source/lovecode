@@ -89,10 +89,10 @@
     </div>
 
     <div class="legal-content">
-        <span class="legal-date"><i class="fa-solid fa-calendar"></i> Última actualización: Abril 2025</span>
+        <span class="legal-date"><i class="fa-solid fa-calendar"></i> Última actualización: 3 de diciembre de 2026</span>
 
         <div class="highlight-box">
-            <p><strong>Resumen:</strong> Solo recopilamos lo necesario para procesar tu pedido. No vendemos tus datos. No los compartimos con terceros salvo para procesar pagos.</p>
+            <p><strong>Resumen:</strong> Recopilamos los datos necesarios para procesar pedidos y mediciones agregadas de campañas. No vendemos tus datos. No usamos estas métricas para identificarte ni para crear perfiles entre sitios.</p>
         </div>
 
         <h2><i class="fa-solid fa-circle-info"></i> 1. Quiénes somos</h2>
@@ -132,6 +132,26 @@
             <li><strong>Supabase</strong> — Proveedor de base de datos segura (almacenamiento de pedidos)</li>
             <li><strong>PayPal</strong> — Para procesar pagos internacionales</li>
         </ul>
+
+        <h2><i class="fa-solid fa-chart-line"></i> 4.1. Medición de campañas y códigos QR</h2>
+        <p>
+            Cuando visitas la landing de un regalo o el catálogo desde un código QR, podemos registrar eventos
+            agregados como visitas a la landing, entradas al catálogo, creación y apertura de regalos e inicio
+            o envío de pedidos. Los datos se agrupan por fecha y etiquetas de campaña (por ejemplo, origen,
+            medio y nombre de campaña) para medir el rendimiento de la publicidad.
+        </p>
+        <p>
+            Estas métricas no incluyen tu nombre, correo, contenido del regalo, número de pedido ni el enlace o
+            token del regalo. No usamos cookies publicitarias ni identificadores persistentes para esta medición;
+            las etiquetas de campaña se conservan en el almacenamiento temporal de la pestaña del navegador y
+            pueden viajar en el enlace compartido como parámetros UTM.
+        </p>
+        <p>
+            Para evitar el envío automatizado abusivo, el servidor transforma temporalmente la dirección IP en
+            un código HMAC no reversible sin una clave privada. Ese código se usa únicamente para limitar
+            solicitudes durante una ventana horaria y sus registros se eliminan al superar 24 horas. La dirección
+            IP original no se guarda en la tabla de métricas.
+        </p>
 
         <h2><i class="fa-solid fa-lock"></i> 5. Seguridad</h2>
         <p>
