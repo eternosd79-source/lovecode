@@ -244,7 +244,7 @@ incluyendo el orden de migraciones Supabase 008–010, está en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
-Primero ejecuta CI, valida Supabase staging y revisa el pull request.
+Primero ejecuta CI, sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md), valida Supabase staging y revisa el pull request.
 
 ---
 
