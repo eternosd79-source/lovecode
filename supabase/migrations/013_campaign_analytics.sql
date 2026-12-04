@@ -66,7 +66,7 @@ DECLARE
   v_window_start timestamptz := date_trunc('hour', now());
   v_count integer;
 BEGIN
-  IF p_event_name NOT IN (
+  IF p_event_name IS NULL OR p_event_name NOT IN (
     'landing_view', 'catalog_view', 'catalog_cta_click',
     'gift_creation_started', 'free_gift_created', 'gift_opened',
     'paid_checkout_started', 'paid_order_submitted'
