@@ -596,6 +596,7 @@ test("campaign event ingestion is server-rate-limited and privacy-minimized", ()
 test("campaign attribution persists only temporary UTM labels and counts funnel events", () => {
   assert.match(campaignTracker, /sessionStorage/);
   assert.match(campaignTracker, /utm_source/);
+  assert.ok(campaignTracker.includes("attribution.medium"));
   assert.match(campaignTracker, /keepalive: true/);
   assert.doesNotMatch(campaignTracker, /document\.cookie/);
   assert.match(landingHtml, /track\("landing_view"/);
