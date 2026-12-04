@@ -234,8 +234,8 @@ BEGIN
   LOOP
     IF NOT EXISTS (
       SELECT 1
-      FROM unnest(coalesce(v_function.proconfig, ARRAY[]::text[])) AS setting
-      WHERE setting LIKE 'search_path=%'
+      FROM unnest(coalesce(v_function.proconfig, ARRAY[]::text[])) AS cfg(setting)
+      WHERE cfg.setting LIKE 'search_path=%'
     ) THEN
       RAISE EXCEPTION
         'SECURITY DEFINER function %.%(%) has no fixed search_path',
