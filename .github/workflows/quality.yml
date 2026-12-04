@@ -1,3 +1,4 @@
+# Run the complete regression suite for every marketing delivery stage.
 name: Quality checks
 
 on:
