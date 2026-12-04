@@ -67,6 +67,8 @@ function testCatalogIntegrity() {
   const initializer = readProjectFile('js/main-fixed.js');
   const coverGirl = readProjectFile('cover_girl/index.html');
   const perdonOsito = readProjectFile('perdon_osito/index.html');
+  const legacyCustomizer = readProjectFile('personalizar.html');
+  const previewScript = readProjectFile('js/preview.js');
 
   const listStart = catalog.indexOf('const catalogData = [');
   const listEnd = catalog.indexOf('\n];', listStart);
@@ -113,6 +115,12 @@ function testCatalogIntegrity() {
   assertIncludes(coverGirl, 'id="sub-highlight"', 'Cover Girl editable subtitle target');
   assertIncludes(readProjectFile('cover_girl/app.js'), "photo.src = imageUrl.href", 'Cover Girl uses the delivered private photo');
   assertIncludes(perdonOsito, 'id="msgText"', 'reconciliation experience editable message');
+  assertIncludes(catalog, 'class="btn-comprar" data-id=', 'catalog purchase uses a button action');
+  assertIncludes(previewScript, 'openCheckoutWizard(template.name)', 'catalog purchase opens secure checkout');
+  assertIncludes(legacyCustomizer, "window.location.replace(target.href)", 'legacy customizer redirects to secure checkout');
+  if (legacyCustomizer.includes(".from('orders').insert(")) {
+    throw new Error('Legacy customizer must not insert orders directly from the browser.');
+  }
 
   console.log('OK: 32 catalog routes, reconciliation filter and editable experience fields passed');
 }
