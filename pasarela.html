@@ -239,6 +239,10 @@
                         <span class="summary-label">ID Orden</span>
                         <span class="summary-value" id="lblOrderId">...</span>
                     </div>
+                    <div class="summary-item" id="trackingTokenRow" hidden>
+                        <span class="summary-label">Código privado de seguimiento</span>
+                        <span class="summary-value" id="lblTrackingToken">...</span>
+                    </div>
                     <div class="summary-item">
                         <span class="summary-label">Plantilla</span>
                         <span class="summary-value" id="lblPlantilla">...</span>
@@ -254,12 +258,8 @@
                 </div>
 
                 <div class="section-card">
-                    <h3><i class="fa-solid fa-tag"></i> Código de Promoción</h3>
-                    <div class="promo-section">
-                        <input type="text" class="promo-input" id="inpPromoCode" placeholder="Ingresa tu código">
-                        <button class="btn-apply" id="btnApplyPromo" onclick="validatePromoCode()">Validar</button>
-                    </div>
-                    <div id="promoCodeMsg" style="margin-top: 12px; font-size: 0.85rem; display: none;"></div>
+                    <h3><i class="fa-solid fa-tag"></i> Códigos de regalo</h3>
+                    <p>Los códigos promocionales se validan y consumen antes de crear el pedido, dentro del catálogo. Esta pantalla solo recibe comprobantes de pago y no puede activar pedidos ni canjear códigos.</p>
                 </div>
             </div>
 
@@ -478,7 +478,8 @@
             console.log("WhatsApp - Método:", method);
             
             const urlParams = new URLSearchParams(window.location.search);
-            let orderId = urlParams.get('orderId');
+            const rawOrderId = urlParams.get('orderId');
+            let orderId = urlParams.get('orderReference') || (rawOrderId ? rawOrderId.substring(0, 8).toUpperCase() : null);
             const plan = urlParams.get('plan') || 'Básico';
             const template = urlParams.get('template') || 'Desconocida';
             
@@ -495,145 +496,14 @@
             window.open(waUrl, '_blank');
         }
 
-        // Función para validar código de promoción (consulta Supabase)
-        async function validatePromoCode() {
-            console.log("Validando código de promoción...");
-            
-            const inpPromoCode = document.getElementById('inpPromoCode');
-            const btnApply    = document.getElementById('btnApplyPromo');
-            
-            if (!inpPromoCode) return;
-            
-            const code = inpPromoCode.value.trim().toUpperCase();
-            if (!code) {
-                showPromoMessage('Por favor ingresa un código de promoción', 'error');
-                return;
-            }
-
-            // Mostrar cargando
-            btnApply.disabled = true;
-            btnApply.textContent = '...';
-
-            // Intentar usar cliente Supabase global (cargado por config.js)
-            const client = window.db || window.supabaseClient;
-            if (!client) {
-                showPromoMessage('❌ Error de conexión. Recarga la página.', 'error');
-                btnApply.disabled = false;
-                btnApply.textContent = 'Validar';
-                return;
-            }
-
-            try {
-                // Buscar el código en la base de datos
-                const { data, error } = await client
-                    .from('promo_codes')
-                    .select('*')
-                    .eq('code', code)
-                    .eq('is_used', false)
-                    .maybeSingle();
-
-                if (error) throw error;
-
-                if (!data) {
-                    showPromoMessage('❌ Código inválido o ya fue utilizado.', 'error');
-                    btnApply.disabled = false;
-                    btnApply.textContent = 'Validar';
-                    return;
-                }
-
-                // ✅ Código válido — marcar la orden como pagada
-                const urlParams = new URLSearchParams(window.location.search);
-                const orderId = urlParams.get('orderId') || localStorage.getItem('lastOrderId');
-
-                if (orderId) {
-                    // Canjear el código usando la función RPC segura
-                    const { data: redeemed, error: redeemErr } = await client.rpc('redeem_promo_code', {
-                        p_code: code,
-                        p_order_id: orderId
-                    });
-
-                    if (redeemErr || !redeemed) {
-                        showPromoMessage('❌ No se pudo aplicar el código. Intenta de nuevo.', 'error');
-                        btnApply.disabled = false;
-                        btnApply.textContent = 'Validar';
-                        return;
-                    }
-
-                    // Marcar la orden como pagada
-                    await client.from('orders').update({ status: 'paid' }).eq('id', orderId);
-                }
-
-                // Éxito visual
-                showPromoMessage('✅ ¡Código aplicado! Tu pedido está activado sin costo.', 'success');
-                inpPromoCode.disabled = true;
-                btnApply.disabled = true;
-                btnApply.textContent = '✓ Aplicado';
-
-                // Ocultar métodos de pago (ya no necesitan pagar)
-                const payEcuador    = document.getElementById('payEcuador');
-                const payMundo      = document.getElementById('payMundo');
-                const paymentTabs   = document.querySelector('.payment-tabs');
-                if (payEcuador)  payEcuador.style.display  = 'none';
-                if (payMundo)    payMundo.style.display    = 'none';
-                if (paymentTabs) paymentTabs.style.display = 'none';
-
-                // Mostrar botón de ir al rastreador
-                const main = document.querySelector('.payment-main .section-card');
-                if (main) {
-                    main.innerHTML = `
-                        <div style="text-align:center; padding: 20px;">
-                            <div style="font-size: 3rem; margin-bottom: 16px;">🎁</div>
-                            <h3 style="color: #22d3ee; margin: 0 0 8px;">¡Regalo Activado!</h3>
-                            <p style="color: #94a3b8;">Tu pedido está listo. Revísalo en el rastreador.</p>
-                            <a href="index.html#mis-pedidos" style="display:inline-block; margin-top: 20px; padding: 14px 28px; background: linear-gradient(135deg,#ff2d75,#c026d3); color:white; border-radius: 12px; text-decoration:none; font-weight:700;">
-                                🔍 Ver mi pedido
-                            </a>
-                        </div>`;
-                }
-
-            } catch (e) {
-                console.error('Error validando código:', e);
-                showPromoMessage('❌ Error al validar. Intenta de nuevo.', 'error');
-                btnApply.disabled = false;
-                btnApply.textContent = 'Validar';
-            }
-        }
-
-        // Función para mostrar mensajes de promoción
-        function showPromoMessage(message, type) {
-            const promoCodeMsg = document.getElementById('promoCodeMsg');
-            if (promoCodeMsg) {
-                promoCodeMsg.textContent = message;
-                promoCodeMsg.style.display = 'block';
-                
-                if (type === 'success') {
-                    promoCodeMsg.style.color = '#22d3ee';
-                    promoCodeMsg.style.background = 'rgba(34, 211, 238, 0.1)';
-                } else {
-                    promoCodeMsg.style.color = '#f472b6';
-                    promoCodeMsg.style.background = 'rgba(244, 114, 182, 0.1)';
-                }
-                
-                promoCodeMsg.style.padding = '10px';
-                promoCodeMsg.style.borderRadius = '8px';
-                promoCodeMsg.style.fontSize = '0.9rem';
-                promoCodeMsg.style.fontWeight = '600';
-                promoCodeMsg.style.marginTop = '10px';
-                
-                if (type === 'error') {
-                    setTimeout(() => {
-                        promoCodeMsg.style.display = 'none';
-                    }, 5000);
-                }
-            }
-        }
-
         // Función para inicializar resumen del pedido
         function initOrderSummary() {
             console.log("Inicializando resumen del pedido...");
             
             const urlParams = new URLSearchParams(window.location.search);
             const orderId = urlParams.get('orderId');
+            const orderReference = urlParams.get('orderReference') || (orderId ? orderId.substring(0, 8).toUpperCase() : '');
+            const trackingToken = sessionStorage.getItem('pendingTrackingToken') || '';
             const plan = urlParams.get('plan') || 'Básico';
             const template = urlParams.get('template') || urlParams.get('tpl') || 'Desconocida';
             
@@ -642,18 +512,14 @@
             const lblPlan = document.getElementById('lblPlan');
             
             if (lblOrderId) {
-                if (orderId) {
-                    const displayId = orderId.substring(0, 8).toUpperCase();
-                    lblOrderId.textContent = displayId;
-                } else {
-                    const lastOrderId = localStorage.getItem('lastOrderId');
-                    if (lastOrderId) {
-                        const displayId = lastOrderId.substring(0, 8).toUpperCase();
-                        lblOrderId.textContent = displayId;
-                    } else {
-                        lblOrderId.textContent = 'GENERANDO...';
-                    }
-                }
+                lblOrderId.textContent = orderReference || 'PENDIENTE';
+            }
+            const tokenRow = document.getElementById('trackingTokenRow');
+            const tokenLabel = document.getElementById('lblTrackingToken');
+            if (trackingToken && tokenRow && tokenLabel) {
+                tokenLabel.textContent = trackingToken;
+                tokenRow.hidden = false;
+                sessionStorage.removeItem('pendingTrackingToken');
             }
             
             if (lblPlantilla) {
@@ -664,9 +530,7 @@
                 lblPlan.textContent = decodeURIComponent(plan);
             }
             
-            if (orderId) {
-                localStorage.setItem('lastOrderId', orderId);
-            }
+            // No guardamos UUIDs internos ni códigos privados de seguimiento en localStorage.
         }
 
         // Inicializar cuando el DOM esté listo
@@ -679,16 +543,7 @@
             // Configurar pestaña Ecuador por defecto
             setTab('ec');
             
-            // Configurar Enter en input de promoción
-            const inpPromoCode = document.getElementById('inpPromoCode');
-            if (inpPromoCode) {
-                inpPromoCode.addEventListener('keypress', function(e) {
-                    if (e.key === 'Enter') {
-                        validatePromoCode();
-                    }
-                });
-            }
-            
+
             console.log("✅ Pasarela inicializada correctamente");
         });
     </script>
