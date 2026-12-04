@@ -14,6 +14,8 @@ La inspección de solo lectura del proyecto activo encontró:
 - `public.orders` tiene los campos de compra actuales, pero no los tokens separados `tracking_token` y `gift_token` que agrega 008.
 - Existen funciones heredadas de búsqueda por UUID/nombre y vistas antiguas; se comprobó que las RPC heredadas que 008 retira no tienen dependencias registradas en otras vistas.
 - La tabla heredada `public."Pedidos"` existe, no tiene RLS y los roles de navegador conservan permisos históricos.
+- El asesor de Supabase reporta dos problemas críticos adicionales ya cubiertos por 008 (RLS ausente en `Pedidos` y dos vistas heredadas que no aplican permisos del invocador), diez funciones privilegiadas ejecutables por `anon`/ `authenticated`, trece funciones con `search_path` mutable y políticas UPDATE permisivas duplicadas en `orders`.
+- La protección contra contraseñas filtradas está desactivada en Supabase Auth. Es una configuración de autenticación independiente de SQL y debe revisarse/activarse desde la configuración Auth de staging antes de producción.
 - Las vistas `affiliate_summary` y `orders_with_time_left` no tienen `security_invoker`.
 - El bucket histórico `user_uploads` es público y tiene políticas de lectura y subida para `public`. La migración 008 conserva la lectura para regalos ya compartidos, pero elimina las políticas de subida pública. Las fotos nuevas se guardan en `gift_photos_private`.
 - La auditoría de datos existente encontró dos pedidos; sus precios y nombres cumplen los límites previstos. No se encontraron contadores ni saldos negativos en afiliados. Esta comprobación fue agregada y no leyó mensajes ni fotos de clientes.
