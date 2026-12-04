@@ -238,6 +238,11 @@ test("legacy views use security invoker and remain unavailable to browser roles"
   assert.match(read("tests/sql/security-regression.sql"), /test_legacy_views/);
 });
 
+test("orders do not retain overlapping authenticated update policies", () => {
+  assert.match(migration, /CREATE POLICY orders_admin_manage[\s\S]*?ON public\.orders FOR ALL TO authenticated/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_no_duplicate_order_update_policies/);
+});
+
 test("legacy personalizer and payment page use only secure order flows", () => {
   assert.match(legacyPersonalizerHtml, /rpc\(['"]create_order_secure['"]/);
   assert.doesNotMatch(legacyPersonalizerHtml, /\.from\(['"]orders['"]\)\s*\.insert\(/);
