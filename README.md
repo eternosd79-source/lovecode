@@ -256,8 +256,8 @@ Primero ejecuta CI, valida Supabase staging y revisa el pull request.
 - El rol `authenticated` no tiene acceso directo a la tabla `orders`.
 - El seguimiento usa un token privado; el enlace público del regalo usa otro token distinto.
 - Los gerentes de restaurantes reciben únicamente una proyección operativa de su propio local.
-- El bucket de fotos sigue público temporalmente por compatibilidad; no subas fotografías
-  sensibles hasta migrar a almacenamiento privado con URLs firmadas.
+- Las fotos nuevas se guardan en el bucket privado `gift_photos_private` y se entregan mediante URLs firmadas después de validar el token del regalo.
+- El bucket público `user_uploads` se conserva únicamente para enlaces históricos; no se usa para nuevas subidas.
 - Los pagos todavía requieren verificación y aprobación manual; no hay webhook firmado
   activado en esta versión.
 
