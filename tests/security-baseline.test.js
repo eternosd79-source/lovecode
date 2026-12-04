@@ -614,7 +614,11 @@ test("campaign attribution persists only temporary UTM labels and counts funnel 
 test("campaign dashboard reads aggregated metrics through an admin-only RPC", () => {
   assert.match(admin, /admin_get_campaign_metrics/);
   assert.match(admin, /campaignMetricsRows/);
+  assert.match(admin, /campaignMetricClicks/);
+  assert.match(admin, /campaignMetricCheckout/);
   assert.match(admin, /campaignMetricCreated/);
+  assert.ok(admin.includes("<th>Clics CTA</th>"));
+  assert.ok(admin.includes("<th>Checkout iniciado</th>"));
   assert.ok(admin.includes("<th>Medio</th>"));
   assert.ok(admin.includes("<th>Ubicación QR</th>"));
   assert.match(admin, /No se muestran nombres, pedidos individuales, enlaces de regalo/);
