@@ -251,7 +251,7 @@ test("order audit trigger is defined with valid SQL function delimiters", () => 
 test("database migration seeds the complete public template catalog", () => {
   const catalogSource = read("js/catalog.js");
   const catalogEntries = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)"/g)];
-  assert.equal(catalogEntries.length, 31);
+  assert.equal(catalogEntries.length, 32);
   for (const [, slug, name] of catalogEntries) {
     assert.ok(migration.includes("('" + slug + "', '" + name + "')"), slug);
   }
@@ -292,7 +292,7 @@ test("security migration has one transaction boundary", () => {
 test("server template seed matches the public catalog exactly", () => {
   const catalogIds = [...catalog.matchAll(/^        id: "([^"]+)",?\s*$/gm)].map(match => match[1]);
   const seededSlugs = [...migration.matchAll(/^  \('([^']+)',\s*'/gm)].map(match => match[1]);
-  assert.equal(catalogIds.length, 31, "expected 31 catalog templates");
+  assert.equal(catalogIds.length, 32, "expected 32 catalog templates");
   assert.deepEqual(seededSlugs, catalogIds, "server template slugs must follow the same order and values as the storefront catalog");
 });
 
@@ -344,8 +344,8 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.0"));
-  assert.ok(serviceWorker.includes("/style.css?v=7"));
+  assert.ok(serviceWorker.includes("cc-v4.2.0"));
+  assert.ok(serviceWorker.includes("/style.css?v=8"));
   assert.ok(serviceWorker.includes("/logo-mark.svg"));
   assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
   assert.match(indexHtml, /style\.css\?v=7/);
