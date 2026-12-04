@@ -22,7 +22,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 2. Crea una instancia de staging y copia la estructura/datos de prueba necesarios.
 3. Confirma que la estructura base y las migraciones 002–007 están aplicadas.
 4. Ejecuta `supabase/migrations/008_security_hardening.sql` en staging.
-5. Ejecuta también `supabase/migrations/009_restaurant_partners.sql` y después `supabase/migrations/010_order_access_rpcs.sql`. Revisa los errores SQL y las políticas activas en Supabase.
+5. Ejecuta en este orden `supabase/migrations/009_restaurant_partners.sql`, `supabase/migrations/010_order_access_rpcs.sql` y `supabase/migrations/011_private_gift_photos.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
