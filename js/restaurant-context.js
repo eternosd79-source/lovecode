@@ -10,7 +10,16 @@
     const nameNode = document.getElementById('restaurantContextName');
     const tableNode = document.getElementById('restaurantContextTable');
     const campaignNode = document.getElementById('restaurantContextCampaign');
+    const offerNode = document.getElementById('restaurantContextOffer');
+    const giftCta = document.getElementById('restaurantGiftCta');
     if (!banner || !nameNode || !tableNode) return;
+
+    if (giftCta) {
+        giftCta.addEventListener('click', () => {
+            const freeFilter = document.querySelector('.filter-btn[data-cat="Gratis"], .filter-btn[data-filter="Gratis"]');
+            if (freeFilter) freeFilter.click();
+        });
+    }
 
     const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     const showMessage = (isError = false) => {
@@ -19,6 +28,8 @@
         banner.style.borderColor = isError ? 'rgba(248,113,113,.5)' : 'rgba(233,30,140,.3)';
         banner.style.background = isError ? 'rgba(127,29,29,.16)' : 'rgba(233,30,140,.09)';
         banner.setAttribute('role', isError ? 'alert' : 'status');
+        if (offerNode) offerNode.hidden = true;
+        if (giftCta) giftCta.hidden = true;
         banner.hidden = false;
     };
 
@@ -65,6 +76,8 @@
         if (/^#[0-9a-f]{6}$/i.test(context.primary_color || '')) {
             banner.style.borderColor = context.primary_color;
         }
+        if (offerNode) offerNode.hidden = false;
+        if (giftCta) giftCta.hidden = false;
         banner.hidden = false;
     } catch (error) {
         console.warn('[Restaurant QR] Context lookup failed:', error && error.message ? error.message : error);
