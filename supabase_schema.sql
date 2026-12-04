@@ -1328,6 +1328,7 @@ COMMIT;
 -- WHERE email = 'admin@example.com';
 -- Then ask that administrator to sign out and sign in again to refresh the JWT.
 
+-- ============================================================
 -- CORAZONCODIGO — MIGRATION 009
 -- Restaurant QR attribution and tenant-isolated partner dashboard.
 --
