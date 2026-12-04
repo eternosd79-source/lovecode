@@ -2025,7 +2025,7 @@ DECLARE
   v_window_start timestamptz := date_trunc('hour', now());
   v_count integer;
 BEGIN
-  IF p_event_name NOT IN (
+  IF p_event_name IS NULL OR p_event_name NOT IN (
     'landing_view', 'catalog_view', 'catalog_cta_click',
     'gift_creation_started', 'free_gift_created', 'gift_opened',
     'paid_checkout_started', 'paid_order_submitted'
@@ -2058,7 +2058,7 @@ BEGIN
   DO UPDATE SET request_count = public.campaign_event_rate_limits.request_count + 1
   RETURNING request_count INTO v_count;
 
-  IF v_count > 60 THEN
+  IF v_count > 600 THEN
     RETURN false;
   END IF;
 
@@ -2082,6 +2082,26 @@ REVOKE ALL ON FUNCTION public.record_campaign_event(text, text, text, text, text
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_campaign_event(text, text, text, text, text, text)
   TO service_role;
+
+-- Scheduled cleanup is required in addition to opportunistic cleanup on writes.
+CREATE OR REPLACE FUNCTION public.cleanup_campaign_rate_limit_hashes()
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+DECLARE
+  v_deleted bigint;
+BEGIN
+  DELETE FROM public.campaign_event_rate_limits
+   WHERE window_start < date_trunc('hour', now()) - interval '24 hours';
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  RETURN v_deleted;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.cleanup_campaign_rate_limit_hashes() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.cleanup_campaign_rate_limit_hashes() TO service_role;
 
 CREATE OR REPLACE FUNCTION public.admin_get_campaign_metrics(p_days integer DEFAULT 30)
 RETURNS TABLE (
