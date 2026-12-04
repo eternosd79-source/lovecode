@@ -3088,6 +3088,35 @@ iframe {
     font-size: .78rem;
 }
 
+.restaurant-context-offer {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+    color: #f7e6f0;
+    font-size: .8rem;
+    line-height: 1.45;
+}
+
+.restaurant-context-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    margin-top: 5px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    color: #fff;
+    background: linear-gradient(135deg, #e91e8c, #9c27b0);
+    font-size: .8rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform .18s ease, filter .18s ease;
+}
+
+.restaurant-context-cta:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
 @media (max-width: 520px) {
     .restaurant-context-banner {
         justify-content: flex-start;
