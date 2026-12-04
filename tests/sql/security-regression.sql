@@ -284,6 +284,33 @@ SELECT 'free', public.create_order_secure(
   NULL
 );
 
+-- Private photo references must point to the expected bucket and safe object name.
+DO $test_private_photo_reference$
+BEGIN
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Cliente CI',
+      'Ana',
+      'Básico ($1.50, 2 semanas)',
+      'arbol',
+      'Árbol Flores Doradas',
+      (SELECT id FROM public.templates WHERE slug = 'arbol'),
+      NULL,
+      'Mensaje',
+      ARRAY[]::text[],
+      NULL,
+      0,
+      30,
+      '{"flImgStorage":"https://example.com/public-photo.jpg"}'::jsonb,
+      NULL
+    );
+    RAISE EXCEPTION 'external private photo reference unexpectedly accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM <> 'Referencia de fotografía privada inválida' THEN RAISE; END IF;
+  END;
+END;
+$test_private_photo_reference$;
+
 -- Unknown/forged plan labels are rejected by the server whitelist.
 DO $test_invalid_plan$
 BEGIN
