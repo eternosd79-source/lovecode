@@ -2122,7 +2122,7 @@ BEGIN
     RAISE EXCEPTION 'No autorizado';
   END IF;
 
-  IF p_days NOT BETWEEN 1 AND 90 THEN
+  IF p_days IS NULL OR p_days NOT BETWEEN 1 AND 90 THEN
     RAISE EXCEPTION 'Rango de fechas no válido';
   END IF;
 
