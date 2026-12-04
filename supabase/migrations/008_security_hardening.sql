@@ -492,6 +492,8 @@ BEGIN
     'customer_name', v_order.customer_name,
     'target_name', v_order.target_name,
     'plan_name', v_order.plan_name,
+    'price', v_order.price,
+    'expires_at', v_order.expires_at,
     'status', v_order.status,
     'template_id', v_order.template_id,
     'template_name', v_order.template_name
