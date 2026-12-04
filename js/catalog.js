@@ -58,23 +58,22 @@ const catalogData = [
             { id: "mural-signature", label: "Firma Final", default: "Con amor eterno" }
         ]
     },
-    { 
-        id: "boulevard", 
-        name: "Boulevard Pareja", 
-        path: "Boulevard_Pareja/index.html", 
-        icon: "fa-car", 
-        color: "#080808", 
-        badge: "Cinemático", 
-        rating: "5.0", 
-        votes: "42", 
-        desc: "Coche hacia el boulevard con tu foto.", 
-        hasDate: false, 
-        photosInfo: "OBLIGATORIO: Necesitas enviarnos 1 Foto clara.",
+
+    {
+        id: "perdon_osito",
+        name: "¿Me Perdonas?",
+        path: "perdon_osito/index.html",
+        icon: "fa-heart-crack",
+        color: "#050508",
+        badge: "Premium",
+        categories: ["Reconciliación"],
+        desc: "Una experiencia interactiva para pedir perdón y dar paso a una nueva oportunidad.",
+        photosInfo: "No necesita fotografías: personaliza los mensajes de inicio y de respuesta.",
         editableTexts: [
-            { id: "frase-inicio", label: "Frase de Inicio", default: "Hay recuerdos que conducen a lugares especiales...", type: "textarea" },
-            { id: "caja-pregunta-h2", label: "Pregunta Boulevard", default: "¿Quieres ir a ver el boulevard conmigo???", selector: "#caja-pregunta h2" },
-            { id: "modal-confirmacion-h2", label: "Título Confirmación", default: "Bienvenida a nuestro boulevard", selector: "#modal-confirmacion h2" },
-            { id: "modal-confirmacion-p", label: "Texto Confirmación", default: "Donde las personas como yo venimos a sentarnos...", type: "textarea", selector: "#modal-confirmacion p" }
+            { id: "msgTitle", label: "Título de inicio", default: "Sé que me equivoqué..." },
+            { id: "msgText", label: "Mensaje para pedir perdón", default: "Por favor dime que podemos intentarlo una vez más. Prometo hacer las cosas bien.", type: "textarea" },
+            { id: "msgTitle2", label: "Título de respuesta", default: "¡Gracias mi amor!" },
+            { id: "msgText2", label: "Mensaje final", default: "Te juro que no te arrepentirás. Eres lo más importante en mi vida.", type: "textarea" }
         ]
     },
     { 
@@ -555,6 +554,23 @@ const catalogData = [
             { id: "center-text",      label: "Texto frente del corazon", default: "Te Amo" },
             { id: "special-msg",      label: "Mensaje reverso del corazon", default: "Eres especial para mi" }
         ]
+    },
+    {
+        id: "cover_girl",
+        name: "Cover Girl",
+        path: "cover_girl/index.html",
+        icon: "fa-book-open",
+        color: "#1a1008",
+        badge: "Cinemático",
+        desc: "Una portada de revista personalizada con el nombre y la foto de tu persona especial.",
+        photosInfo: "Puedes enviar una foto para sustituir la imagen de muestra de la portada.",
+        editableTexts: [
+            { id: "magazine-title", label: "Título de la revista", default: "COVER GIRL" },
+            { id: "sub-highlight", label: "Frase principal", default: "Eres una superestrella" },
+            { id: "left-bottom-message", label: "Frase lateral izquierda", default: "Es lo que está debajo de tu piel" },
+            { id: "right-top-headline", label: "Frase lateral superior derecha", default: "LA BELLEZA QUE BRILLA DESDE ADENTRO" },
+            { id: "right-bottom-headline", label: "Frase lateral inferior derecha", default: "TÚ ERES LA ÚNICA QUE SACUDE MI MUNDO" }
+        ]
     }
 ];
 
@@ -566,9 +582,23 @@ function renderCatalog(filter = 'all') {
     console.log("Renderizando catálogo con filtro:", filter);
     catalogGrid.innerHTML = "";
     
-    const itemsToRender = filter === 'all' 
-        ? catalogData 
-        : catalogData.filter(item => item.badge.includes(filter));
+    const normalizedFilter = String(filter || 'all').trim().toLocaleLowerCase('es');
+    const itemsToRender = normalizedFilter === 'all'
+        ? catalogData
+        : catalogData.filter(item => {
+            const badge = String(item.badge || '').trim().toLocaleLowerCase('es');
+            const categories = Array.isArray(item.categories) ? item.categories : [];
+            return badge === normalizedFilter
+                || badge.startsWith(normalizedFilter + ' ')
+                || categories.some(category => String(category).trim().toLocaleLowerCase('es') === normalizedFilter);
+        });
+
+    const resultCount = document.getElementById("catalogResultCount");
+    if (resultCount) {
+        resultCount.textContent = normalizedFilter === 'all'
+            ? `${itemsToRender.length} experiencias disponibles`
+            : `${itemsToRender.length} ${itemsToRender.length === 1 ? 'experiencia encontrada' : 'experiencias encontradas'}`;
+    }
 
     let gridHTML = "";
     itemsToRender.forEach(item => {
@@ -578,18 +608,18 @@ function renderCatalog(filter = 'all') {
         const thumbUrl = item.path.replace('index.html', 'thumb.png');
 
         gridHTML += `
-        <div class="product-card">
+        <article class="product-card" aria-labelledby="catalog-title-${item.id}">
             <div class="card-image ${isPremium ? 'premium-bg' : ''}" style="background-color: ${item.color};">
                 ${isPremium ? '<div class="crown-badge"><i class="fa-solid fa-crown"></i></div>' : ''}
                 <i class="fa-solid ${item.icon} screen-icon"></i>
-                <img src="${thumbUrl}" alt="${item.name}" class="card-thumb" loading="lazy">
+                <img src="${thumbUrl}" alt="${item.name}" class="card-thumb" loading="lazy" decoding="async">
                 <span class="preview-badge" style="z-index:2">${item.badge}</span>
             </div>
             <div class="card-body">
-                <h3>${item.name}</h3>
+                <h3 id="catalog-title-${item.id}">${item.name}</h3>
                 <p>${item.desc}</p>
                 <div class="card-actions" style="display:flex; flex-direction:column; gap:10px;">
-                    <button class="btn-secondary btn-preview" data-id="${item.id}" style="width:100%; border-color: rgba(6,182,212,0.5); color:#06b6d4;"><i class="fa-solid fa-eye"></i> Ver Vista Previa</button>
+                    <button type="button" class="btn-secondary btn-preview" data-id="${item.id}" style="width:100%; border-color: rgba(6,182,212,0.5); color:#06b6d4;"><i class="fa-solid fa-eye"></i> Ver Vista Previa</button>
                     ${isGratis ? `
                         <button type="button" class="btn-create-free" data-id="${item.id}" data-name="${item.name}" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(110deg,#10b981,#059669);border:none;color:white;border-radius:10px;font-weight:750;font-size:.9rem;cursor:pointer;padding:12px;">
                             <i class="fa-solid fa-gift"></i> Crear mi regalo GRATIS
@@ -599,12 +629,23 @@ function renderCatalog(filter = 'all') {
                     `}
                 </div>
             </div>
-        </div>
+        </article>
         `;
     });
     
     catalogGrid.innerHTML = gridHTML;
-    
+
+    // A missing thumbnail must never leave a broken-image icon in the card.
+    catalogGrid.querySelectorAll('.card-thumb').forEach(image => {
+        const hideUnavailableImage = () => { image.hidden = true; };
+        image.addEventListener('error', hideUnavailableImage, { once: true });
+        if (image.complete && image.naturalWidth === 0) hideUnavailableImage();
+    });
+
+    if (itemsToRender.length === 0) {
+        catalogGrid.innerHTML = '<p class="catalog-empty-state">Todavía no hay experiencias en esta categoría. Explora todos los regalos disponibles.</p>';
+    }
+
     // Attach event listeners after rendering
     if (typeof attachCatalogListeners === 'function') {
         attachCatalogListeners();
