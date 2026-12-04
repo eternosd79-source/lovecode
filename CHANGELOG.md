@@ -5,6 +5,7 @@
 - Añadida rutina `cleanup_campaign_rate_limit_hashes()` para borrar hashes de más de 24 horas; requiere programar el job horario `pg_cron` en Supabase.
 - Instrumentadas landing, catálogo, creación de regalos, aperturas y pedidos enviados. El evento de pedido enviado no representa un pago aprobado.
 - Añadido el panel de métricas QR privado en `admin.html` y documentada la medición en `privacidad.html` y `docs/CAMPAIGN_ANALYTICS.md`.
+- El panel distingue clics en el CTA y checkouts iniciados, además de visitas, entradas al catálogo, regalos y pedidos enviados. La deduplicación de vistas también diferencia el medio de campaña.
 - La implementación permanece en la rama `marketing/stage-3-campaign-metrics`. **CI del último commit, despliegue en Supabase staging y pruebas reales están pendientes; esta etapa no se marca como completada.**
 
 ---
