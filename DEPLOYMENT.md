@@ -22,7 +22,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 2. Crea una instancia de staging y copia la estructura/datos de prueba necesarios.
 3. Confirma que la estructura base y las migraciones 002–007 están aplicadas.
 4. Ejecuta `supabase/migrations/008_security_hardening.sql` en staging.
-5. Ejecuta en este orden `supabase/migrations/009_restaurant_partners.sql`, `supabase/migrations/010_order_access_rpcs.sql` y `supabase/migrations/011_private_gift_photos.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
+5. Ejecuta en este orden `supabase/migrations/009_order_access_rpcs.sql` y `supabase/migrations/010_private_gift_photos.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
@@ -30,7 +30,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010 y 011. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–011 incorporan tokens privados/compartibles, RLS, atribución QR por restaurante, permisos por RPC y entrega administrativa de ZIP. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
+Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
 
 ## 3. Variables y secretos
 
@@ -90,31 +90,25 @@ En staging, además, completa:
 - El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. Despliega `get-gift-content` para emitir URLs firmadas de una hora a partir de un token de regalo válido.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI no equivale a pruebas E2E ni a pentesting.
-- La infraestructura base de QR, atribución y aislamiento multi-tenant está en la rama de mejora; falta validarla en staging, activar un comercio piloto y acordar operación/comisiones.
+- El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La validación de su experiencia de entrada sigue pendiente en staging.
 
-
-## 8. Piloto de restaurantes (migración 009)
-
-Después de aplicar y validar la migración 008 en staging, ejecuta `supabase/migrations/009_restaurant_partners.sql` y valida ambas migraciones antes de seguir los pasos de `RESTAURANT_ONBOARDING.md` para crear un local, generar un QR por mesa y asignar un gerente. Comprueba con dos usuarios de prueba que cada gerente consulta solo su propio restaurante, sus QR y sus pedidos. El dashboard de gerente no aprueba pagos ni altera pedidos.
-
-No actives ningún piloto en producción hasta completar esa prueba y acordar con el comercio datos, comisiones, soporte y tratamiento de fotos/música.
 
 ## Catálogo de planes
 
 El checkout solo ofrece demo gratuita (24 horas), básico (14 días), con fotos (75 días) y Ultra Premium (180 días o hosting extendido según la opción aprobada). La opción heredada Hub/Membresía de USD 2.50 fue retirada del selector y del panel. El precio y la duración autoritativos se aplican en las RPCs de servidor; nunca uses una etiqueta del navegador como prueba de pago.
 
-## 8. Entrega de código fuente Ultra
+## Entrega de código fuente Ultra
 
 Los pedidos Ultra con opción ZIP deben cumplir uno de estos flujos:
 
 - Pago pendiente: el administrador adjunta el enlace HTTPS del ZIP en la misma aprobación.
 - Cupón prepagado: el pedido se activa inmediatamente; el administrador utiliza la acción **Adjuntar ZIP** del panel para completar la entrega.
 
-La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra y beneficio ZIP. El listado administrativo devuelve solamente `zip_ready`, no la URL privada del archivo. No compartas el enlace ZIP desde el panel del restaurante.
+La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra y beneficio ZIP. El listado administrativo devuelve solamente `zip_ready`, no la URL privada del archivo. No devuelvas la URL ZIP en respuestas accesibles desde el navegador.
 
-## 9. Almacenamiento privado y entrega de regalos (migración 011)
+## Almacenamiento privado y entrega de regalos (migración 010)
 
-1. Aplica `supabase/migrations/011_private_gift_photos.sql` después de 010.
+1. Aplica `supabase/migrations/010_private_gift_photos.sql` después de 009.
 2. Despliega la Edge Function: `supabase functions deploy get-gift-content`.
 3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. Nunca las copies a Netlify ni al navegador.
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función valida ese token contra `get_gift_by_token`, que solo entrega regalos activos; luego firma las fotos privadas durante una hora.
