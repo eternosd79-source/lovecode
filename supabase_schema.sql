@@ -2089,7 +2089,7 @@ RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $$
 DECLARE
   v_deleted bigint;
 BEGIN
@@ -2098,7 +2098,7 @@ BEGIN
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
   RETURN v_deleted;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.cleanup_campaign_rate_limit_hashes() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.cleanup_campaign_rate_limit_hashes() TO service_role;
