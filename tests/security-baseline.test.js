@@ -402,12 +402,19 @@ test("generic campaign QR opens the free-gift offer without attribution", () => 
 test("SECURITY DEFINER functions pin pg_catalog before public in the search path", () => {
   for (const [name, sql] of [
     ["migration 008", migration],
-    ["migration 009", orderAccessMigration],
-    ["migration 010", privatePhotoMigration]
+    ["migration 009", orderAccessMigration]
   ]) {
     assert.doesNotMatch(sql, /SET search_path = public, pg_temp/, name);
     assert.match(sql, /SET search_path = pg_catalog, public, pg_temp|SET search_path = pg_catalog, public/, name);
   }
+});
+
+test("private photo storage is non-public, bounded and unreadable anonymously", () => {
+  assert.match(privatePhotoMigration, /'gift_photos_private',[\s\S]*?false,[\s\S]*?5242880/);
+  assert.match(privatePhotoMigration, /ARRAY\['image\/jpeg', 'image\/png', 'image\/webp', 'image\/gif'\]/);
+  assert.match(privatePhotoMigration, /CREATE POLICY gift_photos_private_insert/);
+  assert.doesNotMatch(privatePhotoMigration, /CREATE POLICY gift_photos_private_select/);
+  assert.doesNotMatch(privatePhotoMigration, /FOR SELECT TO anon|FOR ALL TO anon/);
 });
 
 test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
