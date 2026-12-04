@@ -52,6 +52,8 @@ jobs:
 
       - name: Type-check gift delivery Edge Function
         run: deno check supabase/functions/get-gift-content/index.ts
+      - name: Type-check campaign event Edge Function
+        run: deno check supabase/functions/track-campaign-event/index.ts
 
       - name: Run JavaScript and security regression suite
         run: npm test
