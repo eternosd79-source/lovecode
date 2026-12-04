@@ -146,17 +146,6 @@ CREATE TABLE public.frontend_errors (
   created_at timestamptz DEFAULT now()
 );
 
-CREATE TABLE public.audit_log (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  action text NOT NULL,
-  table_name text NOT NULL,
-  record_id uuid,
-  old_values jsonb,
-  new_values jsonb,
-  user_id text,
-  created_at timestamptz DEFAULT now()
-);
-
 CREATE VIEW public.affiliate_summary AS
 SELECT a.id, a.ref_code, a.customer_name, a.total_referrals,
        a.total_earned, a.status, a.created_at
@@ -301,8 +290,6 @@ CREATE POLICY order_events_insert_public
   ON public.order_events FOR INSERT TO anon WITH CHECK (true);
 CREATE POLICY frontend_errors_insert_public
   ON public.frontend_errors FOR INSERT TO anon WITH CHECK (true);
-CREATE POLICY audit_log_select_admin
-  ON public.audit_log FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Permitir subida publica a user_uploads"
   ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'user_uploads');
 CREATE POLICY "Permitir lectura publica a user_uploads"
