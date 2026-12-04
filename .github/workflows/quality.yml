@@ -1,4 +1,4 @@
-# Run the complete regression suite for every marketing delivery stage.
+# Run syntax, browser, Deno and PostgreSQL regression checks for every marketing delivery stage.
 name: Quality checks
 
 on:
