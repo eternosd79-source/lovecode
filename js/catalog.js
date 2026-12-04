@@ -627,7 +627,7 @@ function renderCatalog(filter = 'all') {
                             <i class="fa-solid fa-gift"></i> Crear mi regalo GRATIS
                         </button>
                     ` : `
-                        <a class="btn-comprar" href="personalizar.html?t=${item.id}" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;"><i class="fa-solid fa-wand-magic-sparkles"></i> Personalizar y Comprar</a>
+                        <button type="button" class="btn-comprar" data-id="${item.id}" data-name="${item.name}" aria-label="Personalizar y comprar ${item.name}" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;"><i class="fa-solid fa-wand-magic-sparkles"></i> Personalizar y Comprar</button>
                     `}
                 </div>
             </div>
