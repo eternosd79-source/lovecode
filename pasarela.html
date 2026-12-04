@@ -253,7 +253,7 @@
                     </div>
                     <div class="summary-item">
                         <span class="summary-label">Total</span>
-                        <span class="summary-value" style="color: var(--accent-pink);">$3.99 USD</span>
+                        <span class="summary-value" id="lblOrderTotal" style="color: var(--accent-pink);">—</span>
                     </div>
                 </div>
 
@@ -510,6 +510,51 @@
             const lblOrderId = document.getElementById('lblOrderId');
             const lblPlantilla = document.getElementById('lblPlantilla');
             const lblPlan = document.getElementById('lblPlan');
+            const lblOrderTotal = document.getElementById('lblOrderTotal');
+            const serverPrice = Number(urlParams.get('price'));
+            if (lblOrderTotal && Number.isFinite(serverPrice) && [0, 1.5, 3, 4.5].includes(serverPrice)) {
+                lblOrderTotal.textContent = '
+            
+            if (lblOrderId) {
+                lblOrderId.textContent = orderReference || 'PENDIENTE';
+            }
+            const tokenRow = document.getElementById('trackingTokenRow');
+            const tokenLabel = document.getElementById('lblTrackingToken');
+            if (trackingToken && tokenRow && tokenLabel) {
+                tokenLabel.textContent = trackingToken;
+                tokenRow.hidden = false;
+                sessionStorage.removeItem('pendingTrackingToken');
+            }
+            
+            if (lblPlantilla) {
+                lblPlantilla.textContent = decodeURIComponent(template);
+            }
+            
+            if (lblPlan) {
+                lblPlan.textContent = decodeURIComponent(plan);
+            }
+            
+            // No guardamos UUIDs internos ni códigos privados de seguimiento en localStorage.
+        }
+
+        // Inicializar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Inicializando pasarela...");
+            
+            // Inicializar resumen del pedido
+            initOrderSummary();
+            
+            // Configurar pestaña Ecuador por defecto
+            setTab('ec');
+            
+
+            console.log("✅ Pasarela inicializada correctamente");
+        });
+    </script>
+</body>
+</html>
+ + serverPrice.toFixed(2) + ' USD';
+            }
             
             if (lblOrderId) {
                 lblOrderId.textContent = orderReference || 'PENDIENTE';
