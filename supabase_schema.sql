@@ -609,7 +609,7 @@ ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.frontend_errors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.audit_log FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.audit_log FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.audit_log TO authenticated;
 ALTER TABLE public.templates ENABLE ROW LEVEL SECURITY;
 
