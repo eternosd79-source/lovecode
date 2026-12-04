@@ -1039,13 +1039,13 @@ DECLARE
   allowed boolean;
   attempt integer;
 BEGIN
-  FOR attempt IN 1..60 LOOP
+  FOR attempt IN 1..600 LOOP
     allowed := public.record_campaign_event(
       'landing_view', 'restaurante', 'qr', 'regalo_bienvenida', 'caja',
       repeat('a', 64)
     );
     IF allowed IS DISTINCT FROM true THEN
-      RAISE EXCEPTION 'campaign rate limiter rejected an event before the 60-event limit';
+      RAISE EXCEPTION 'campaign rate limiter rejected an event before the 600-event limit';
     END IF;
   END LOOP;
 
@@ -1054,7 +1054,7 @@ BEGIN
     repeat('a', 64)
   );
   IF allowed IS DISTINCT FROM false THEN
-    RAISE EXCEPTION 'campaign rate limiter did not reject the 61st event';
+    RAISE EXCEPTION 'campaign rate limiter did not reject the 601st event';
   END IF;
 END;
 $test_campaign_rate_limit$;
@@ -1072,12 +1072,20 @@ BEGIN
       AND content = 'caja'
       AND event_name = 'landing_view'
       AND metric_date = (now() AT TIME ZONE 'UTC')::date
-  ) <> 60 THEN
-    RAISE EXCEPTION 'campaign aggregate should contain exactly 60 accepted events';
+  ) <> 600 THEN
+    RAISE EXCEPTION 'campaign aggregate should contain exactly 600 accepted events';
   END IF;
 
   IF (SELECT count(*) FROM public.campaign_event_rate_limits WHERE ip_hash = repeat('a', 64)) <> 1 THEN
     RAISE EXCEPTION 'campaign rate-limit hash was not stored in one hourly bucket';
+  END IF;
+
+  UPDATE public.campaign_event_rate_limits
+     SET window_start = date_trunc('hour', now()) - interval '25 hours'
+   WHERE ip_hash = repeat('a', 64);
+
+  IF public.cleanup_campaign_rate_limit_hashes() <> 1 THEN
+    RAISE EXCEPTION 'scheduled campaign rate-limit cleanup did not remove the expired hash';
   END IF;
 END;
 $test_campaign_aggregate$;
