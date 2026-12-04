@@ -18,49 +18,6 @@ CREATE TEMP TABLE test_gift_payload (
 );
 GRANT SELECT, INSERT ON test_gift_payload TO anon, authenticated;
 
--- Test-only table grants let the fixture verify row-level filters rather than permission denial.
-GRANT SELECT ON public.restaurants, public.restaurant_qr_codes TO anon;
-
--- Seed one active restaurant and its public QR token for tenant-isolation tests.
-INSERT INTO public.restaurants (id, slug, business_name, status)
-VALUES (
-  '11111111-1111-4111-8111-111111111111',
-  'casa-romantica',
-  'Casa Romántica',
-  'active'
-);
-
-INSERT INTO public.restaurant_qr_codes (
-  id, restaurant_id, qr_token, table_label, campaign_label, active
-) VALUES (
-  '33333333-3333-4333-8333-333333333333',
-  '11111111-1111-4111-8111-111111111111',
-  '22222222-2222-4222-8222-222222222222',
-  'Mesa 08',
-  'Aniversarios',
-  true
-);
-
--- A second tenant proves that manager reads are isolated by signed restaurant_id.
-INSERT INTO public.restaurants (id, slug, business_name, status)
-VALUES (
-  '99999999-9999-4999-8999-999999999999',
-  'bistro-del-parque',
-  'Bistró del Parque',
-  'active'
-);
-
-INSERT INTO public.restaurant_qr_codes (
-  id, restaurant_id, qr_token, table_label, campaign_label, active
-) VALUES (
-  '44444444-4444-4444-8444-444444444444',
-  '99999999-9999-4999-8999-999999999999',
-  '55555555-5555-4555-8555-555555555555',
-  'Mesa 02',
-  'Cumpleaños',
-  true
-);
-
 -- A known private object lets the anonymous-role regression prove it is unreadable.
 INSERT INTO storage.objects (bucket_id, name)
 VALUES (
@@ -125,14 +82,8 @@ BEGIN
   IF (SELECT count(*) FROM public.free_tier_ips) <> 0 THEN
     RAISE EXCEPTION 'anon can read visitor IP records directly';
   END IF;
-  IF (SELECT count(*) FROM public.restaurants) <> 0 THEN
-    RAISE EXCEPTION 'anon can read restaurant records directly';
-  END IF;
   IF (SELECT count(*) FROM storage.objects WHERE bucket_id = 'gift_photos_private') <> 0 THEN
     RAISE EXCEPTION 'anon can read private customer photos';
-  END IF;
-  IF (SELECT count(*) FROM public.restaurant_qr_codes) <> 0 THEN
-    RAISE EXCEPTION 'anon can read restaurant QR records directly';
   END IF;
 END;
 $test_anon_reads$;
@@ -266,22 +217,6 @@ BEGIN
   END IF;
 END;
 $test_private_photo_upload$;
-
--- The public resolver returns only display-safe context for a valid QR.
-DO $test_restaurant_public_context$
-BEGIN
-  IF (SELECT restaurant_name FROM public.get_restaurant_context(
-      '22222222-2222-4222-8222-222222222222'
-    )) <> 'Casa Romántica' THEN
-    RAISE EXCEPTION 'public restaurant QR context was not resolved';
-  END IF;
-  IF (SELECT table_label FROM public.get_restaurant_context(
-      '22222222-2222-4222-8222-222222222222'
-    )) <> 'Mesa 08' THEN
-    RAISE EXCEPTION 'restaurant table label was not returned';
-  END IF;
-END;
-$test_restaurant_public_context$;
 
 -- Anonymous direct table insertion is denied; order creation must use the RPC.
 DO $test_direct_insert$
@@ -458,8 +393,9 @@ BEGIN
 END;
 $test_coupon_validation$;
 
+-- A general campaign QR may open the catalog; order creation stores no external attribution.
 INSERT INTO test_orders(kind, payload)
-SELECT 'restaurant', public.create_order_secure(
+SELECT 'campaign_qr', public.create_order_secure(
   'Cliente QR',
   'María',
   'Básico ($1.50, 2 semanas)',
@@ -467,31 +403,30 @@ SELECT 'restaurant', public.create_order_secure(
   'Árbol Flores Doradas',
   (SELECT id FROM public.templates WHERE slug = 'arbol'),
   NULL,
-  'Celebramos en Casa Romántica',
+  'Un detalle especial',
   ARRAY[]::text[],
   NULL,
   0,
   30,
-  '{"title":"Para María","message":"Celebramos en Casa Romántica","restaurant_qr_token":"22222222-2222-4222-8222-222222222222"}'::jsonb,
+  '{"title":"Para María","message":"Un detalle especial"}'::jsonb,
   NULL
 );
 
--- A second QR creates a real order in the other restaurant tenant.
 INSERT INTO test_orders(kind, payload)
-SELECT 'other_restaurant', public.create_order_secure(
-  'Cliente QR B',
+SELECT 'campaign_qr_repeat', public.create_order_secure(
+  'Cliente QR 2',
   'Pedro',
   'Básico ($1.50, 2 semanas)',
   'arbol',
   'Árbol Flores Doradas',
   (SELECT id FROM public.templates WHERE slug = 'arbol'),
   NULL,
-  'Celebración en Bistró del Parque',
+  'Una sorpresa especial',
   ARRAY[]::text[],
   NULL,
   0,
   30,
-  '{"title":"Para Pedro","message":"Celebración en Bistró del Parque","restaurant_qr_token":"55555555-5555-4555-8555-555555555555"}'::jsonb,
+  '{"title":"Para Pedro","message":"Una sorpresa especial"}'::jsonb,
   NULL
 );
 
@@ -767,114 +702,6 @@ BEGIN
 END;
 $test_non_admin$;
 
--- A restaurant manager can call only its own limited order projection.
-SELECT set_config(
-  'request.jwt.claims',
-  '{"role":"authenticated","app_metadata":{"role":"restaurant_manager","restaurant_id":"11111111-1111-4111-8111-111111111111"}}',
-  true
-);
-DO $test_restaurant_manager$
-DECLARE
-  v_order record;
-  v_order_json jsonb;
-BEGIN
-  IF NOT public.is_restaurant_manager('11111111-1111-4111-8111-111111111111') THEN
-    RAISE EXCEPTION 'restaurant manager claim was not recognized';
-  END IF;
-  IF public.is_restaurant_manager('99999999-9999-4999-8999-999999999999') THEN
-    RAISE EXCEPTION 'restaurant manager can impersonate another tenant';
-  END IF;
-  IF (SELECT count(*) FROM public.get_restaurant_orders(
-      '11111111-1111-4111-8111-111111111111'
-    )) <> 1 THEN
-    RAISE EXCEPTION 'restaurant manager does not receive exactly its own order';
-  END IF;
-  IF (SELECT count(*) FROM public.restaurants) <> 1 THEN
-    RAISE EXCEPTION 'restaurant manager cannot read its restaurant profile';
-  END IF;
-  IF (SELECT count(*) FROM public.restaurant_qr_codes) <> 1 THEN
-    RAISE EXCEPTION 'restaurant manager cannot read its own QR codes';
-  END IF;
-
-  SELECT * INTO v_order
-    FROM public.get_restaurant_orders('11111111-1111-4111-8111-111111111111')
-   LIMIT 1;
-  v_order_json := to_jsonb(v_order);
-
-  IF v_order.restaurant_table_label <> 'Mesa 08'
-     OR v_order.restaurant_campaign <> 'Aniversarios' THEN
-    RAISE EXCEPTION 'restaurant order attribution was not stored correctly';
-  END IF;
-  IF v_order_json ? 'tracking_token'
-     OR v_order_json ? 'gift_token'
-     OR v_order_json ? 'custom_message'
-     OR v_order_json ? 'dynamic_texts'
-     OR v_order_json ? 'final_link'
-     OR v_order_json ? 'zip_url'
-     OR v_order_json ? 'photo_urls'
-     OR v_order_json ? 'music_url'
-     OR v_order_json ? 'price' THEN
-    RAISE EXCEPTION 'manager projection contains private order fields: %', v_order_json;
-  END IF;
-
-  BEGIN
-    PERFORM * FROM public.get_restaurant_orders('99999999-9999-4999-8999-999999999999');
-    RAISE EXCEPTION 'manager RPC exposed another restaurant';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM <> 'No autorizado para este restaurante' THEN RAISE; END IF;
-  END;
-
-  -- The shared authenticated role has no direct SELECT/UPDATE/DELETE on orders.
-  BEGIN
-    PERFORM 1 FROM public.orders;
-    RAISE EXCEPTION 'manager direct order access unexpectedly succeeded';
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
-  BEGIN
-    UPDATE public.orders SET status = 'paid'
-    WHERE restaurant_id = '11111111-1111-4111-8111-111111111111';
-    RAISE EXCEPTION 'manager unexpectedly approved an order directly';
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
-
-  -- Managers may read their own business profile but cannot edit it or create QR codes.
-  UPDATE public.restaurants
-     SET business_name = 'Nombre manipulado'
-   WHERE id = '11111111-1111-4111-8111-111111111111';
-  IF FOUND THEN
-    RAISE EXCEPTION 'restaurant manager unexpectedly updated restaurant profile';
-  END IF;
-
-  BEGIN
-    INSERT INTO public.orders (
-      customer_name, target_name, plan_name, price, template_name, status
-    ) VALUES (
-      'Manager fraud', 'Cliente', 'Básico ($1.50, 2 semanas)', 1.50, 'Árbol Flores Doradas', 'paid'
-    );
-    RAISE EXCEPTION 'restaurant manager unexpectedly inserted an order directly';
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
-
-  BEGIN
-    INSERT INTO public.restaurant_qr_codes (restaurant_id, table_label)
-    VALUES ('11111111-1111-4111-8111-111111111111', 'QR no autorizado');
-    RAISE EXCEPTION 'restaurant manager unexpectedly created a QR code';
-  EXCEPTION WHEN insufficient_privilege THEN
-    NULL;
-  END;
-
-  IF EXISTS (
-    SELECT 1 FROM public.restaurants
-    WHERE id = '99999999-9999-4999-8999-999999999999'
-  ) THEN
-    RAISE EXCEPTION 'restaurant manager can read another tenant profile';
-  END IF;
-END;
-$test_restaurant_manager$;
-
 -- A trusted app_metadata role grants administration access only through RPCs.
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{"role":"admin"}}', true);
 DO $test_admin$
@@ -1090,45 +917,6 @@ BEGIN
   END IF;
 END;
 $test_prepaid_ultra_zip$;
-
--- An administrator pauses the restaurant; the same printed QR must stop working.
-UPDATE public.restaurants
-SET status = 'paused'
-WHERE id = '11111111-1111-4111-8111-111111111111';
-
-DO $test_paused_restaurant$
-BEGIN
-  IF (SELECT count(*) FROM public.get_restaurant_context(
-    '22222222-2222-4222-8222-222222222222'
-  )) <> 0 THEN
-    RAISE EXCEPTION 'paused restaurant QR still resolves public context';
-  END IF;
-
-  BEGIN
-    PERFORM public.create_order_secure(
-      'Cliente QR Pausado',
-      'Ana',
-      'Básico ($1.50, 2 semanas)',
-      'arbol',
-      'Árbol Flores Doradas',
-      (SELECT id FROM public.templates WHERE slug = 'arbol'),
-      NULL,
-      'Pedido con QR pausado',
-      ARRAY[]::text[],
-      NULL,
-      0,
-      30,
-      '{"title":"Para Ana","message":"Pedido pausado","restaurant_qr_token":"22222222-2222-4222-8222-222222222222"}'::jsonb,
-      NULL
-    );
-    RAISE EXCEPTION 'paused restaurant QR unexpectedly created an order';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM <> 'Este código QR de restaurante no está activo' THEN
-      RAISE;
-    END IF;
-  END;
-END;
-$test_paused_restaurant$;
 
 RESET ROLE;
 ROLLBACK;
