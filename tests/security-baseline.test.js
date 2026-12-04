@@ -563,7 +563,7 @@ test("gift delivery bounds streamed request bodies and rejects non-object JSON",
 test("campaign event ingestion is server-rate-limited and privacy-minimized", () => {
   assert.match(campaignMetricsMigration, /CREATE TABLE IF NOT EXISTS public\.campaign_daily_metrics/);
   assert.match(campaignMetricsMigration, /CREATE TABLE IF NOT EXISTS public\.campaign_event_rate_limits/);
-  assert.match(campaignMetricsMigration, /request_count > 60/);
+  assert.match(campaignMetricsMigration, /v_count > 60/);
   assert.match(campaignMetricsMigration, /interval '24 hours'/);
   assert.match(campaignMetricsMigration, /REVOKE ALL ON TABLE public\.campaign_daily_metrics FROM PUBLIC, anon, authenticated/);
   assert.match(campaignMetricsMigration, /TO service_role/);
