@@ -90,6 +90,12 @@ function openCheckoutWizard(templateName) {
         }, 300);
     }
 
+    // Campaign counts are aggregate; do not send names, order IDs or tokens.
+    if (window.CampaignAnalytics) {
+        const isFreeTemplate = String(activeTemplateInfo?.badge || '').includes('Gratis');
+        window.CampaignAnalytics.track(isFreeTemplate ? 'gift_creation_started' : 'paid_checkout_started');
+    }
+
     // Dispatch analytics event
     document.dispatchEvent(new CustomEvent('corazoncodigo:checkout-opened', {
         detail: { templateId: activeTemplateInfo?.id, templateName }
@@ -609,6 +615,13 @@ if (btnFinishOrder) {
             });
         }
 
+        if (window.CampaignAnalytics) {
+            const eventName = getPlanTier(dataForm.plan) === 'free'
+                ? 'free_gift_created'
+                : 'paid_order_submitted';
+            window.CampaignAnalytics.track(eventName);
+        }
+
         processFinalOrder(createdOrder);
         } catch (error) {
             console.error('[Checkout] No se pudo crear el pedido:', error);
@@ -649,6 +662,17 @@ function buildFreeGiftShareUrl(order) {
         .replace(/^-+|-+$/g, '')
         .slice(0, 80);
     if (friendlyName) giftUrl.searchParams.set('para', friendlyName);
+
+    // UTM fields are campaign labels, not personal data. They travel with
+    // the public gift link so a recipient opening it on another device is
+    // attributed to the original QR campaign.
+    const attribution = window.CampaignAnalytics?.getAttribution?.();
+    if (attribution) {
+        if (attribution.source) giftUrl.searchParams.set('utm_source', attribution.source);
+        if (attribution.medium) giftUrl.searchParams.set('utm_medium', attribution.medium);
+        if (attribution.campaign) giftUrl.searchParams.set('utm_campaign', attribution.campaign);
+        if (attribution.content) giftUrl.searchParams.set('utm_content', attribution.content);
+    }
 
     return giftUrl.href;
 }
