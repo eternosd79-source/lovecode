@@ -17,7 +17,7 @@ La unidad es el evento, no una persona única. Las vistas de página se deduplic
 
 ## Protección antiabuso
 
-La Edge Function `track-campaign-event` valida origen, método, tamaño, evento y etiquetas UTM. Aplica un máximo de 60 eventos por ventana horaria y origen de red. La IP no se persiste: se transforma en HMAC-SHA-256 con una clave privada del servidor y una marca de hora; el hash temporal se conserva un máximo de 24 horas.
+La Edge Function `track-campaign-event` valida origen, método, tamaño, evento y etiquetas UTM. Aplica un máximo de 600 eventos por ventana horaria y origen de red para no bloquear escaneos legítimos desde redes compartidas. La IP no se persiste: se transforma en HMAC-SHA-256 con una clave privada del servidor y una marca de hora; la tabla conserva solo hashes temporales y se limpia al superar 24 horas.
 
 La función falla de forma cerrada para analítica si falta la clave HMAC o la configuración del servidor. El catálogo, checkout y entrega de regalos no dependen de este endpoint: la medición es opcional y nunca debe bloquear una compra o un regalo.
 
@@ -39,7 +39,7 @@ La función falla de forma cerrada para analítica si falta la clave HMAC o la c
    ```
 
 6. Configurar `ALLOWED_ORIGINS` con los dominios exactos que servirán la web, separados por comas. No añadir comodines.
-7. Abrir `admin.html) con una cuenta cuyo `app_metadata.role` sea `admin` y verificar que el panel «Resultados de campañas QR» carga los contadores.
+7. Abrir `admin.html` con una cuenta cuyo `app_metadata.role` sea `admin` y verificar que el panel «Resultados de campañas QR» carga los contadores.
 
 ## Verificaciones de lanzamiento
 
@@ -50,4 +50,4 @@ La función falla de forma cerrada para analítica si falta la clave HMAC o la c
 - Probar 61 solicitudes dentro de una ventana horaria desde el entorno de pruebas; la última debe ser limitada.
 - Confirmar que un origen no autorizado no recibe permiso CORS.
 
-La CI usa una instancia PostgreSQL de prueba. La migración, el secreto y la función aún deben aplicarse/configurarse en Supabase staging antes de habilitar la medición real en producción.
+La CI usa una instancia PostgreSQL de prueba. La migración, el secreto, la función y el job de limpieza aún deben aplicarse/configurarse en Supabase staging antes de habilitar la medición real en producción.
