@@ -8,7 +8,7 @@ fi
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/supabase-fixture.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/008_security_hardening.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/009_order_access_rpcs.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/009_order_access_rpcs.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/010_private_gift_photos.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/security-regression.sql
 
