@@ -225,7 +225,7 @@ test("database migration seeds the complete public template catalog", () => {
 });
 
 test("security migration creates its audit table and locks the legacy Pedidos table", () => {
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\\.audit_log/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.audit_log/);
   assert.match(migration, /ALTER TABLE public\."Pedidos" ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /REVOKE ALL ON TABLE public\."Pedidos" FROM PUBLIC, anon, authenticated/);
   assert.match(sqlFixture, /CREATE TABLE public\."Pedidos"/);
@@ -336,11 +336,11 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.0"));
-  assert.ok(serviceWorker.includes("/style.css?v=7"));
+  assert.ok(serviceWorker.includes("cc-v4.1.1"));
+  assert.ok(serviceWorker.includes("/style.css?v=8"));
   assert.ok(serviceWorker.includes("/logo-mark.svg"));
   assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
-  assert.match(indexHtml, /style\.css\?v=7/);
+  assert.match(indexHtml, /style\.css\?v=8/);
   assert.match(indexHtml, /fonts\.gstatic\.com/);
   assert.match(indexHtml, /PayPhone\.jpeg["'][^>]*loading="lazy"/);
 });
