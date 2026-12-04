@@ -27,6 +27,8 @@ const botFlow = read("js/bot-flow.js");
 const tracking = read("js/tracking.js");
 const admin = read("admin.html");
 const payment = read("pasarela.js");
+const paymentHtml = read("pasarela.html");
+const legacyPersonalizerHtml = read("personalizar.html");
 const serviceWorker = read("sw.js");
 const emailFunction = read("supabase/functions/send-order-email/index.ts");
 const giftDeliveryCore = read("js/cc-core.js");
@@ -209,6 +211,25 @@ test("database migration seeds the complete public template catalog", () => {
   assert.ok(migration.includes("FROM public.templates AS t"));
   assert.ok(migration.includes("p_template_id <> v_template.id"));
   assert.ok(migration.includes("lower(trim(p_template_name)) <> lower(v_template.name)"));
+});
+
+test("security migration creates its audit table and locks the legacy Pedidos table", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\\.audit_log/);
+  assert.match(migration, /ALTER TABLE public\."Pedidos" ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\."Pedidos" FROM PUBLIC, anon, authenticated/);
+  assert.match(sqlFixture, /CREATE TABLE public\."Pedidos"/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_legacy_pedidos/);
+});
+
+test("legacy personalizer and payment page use only secure order flows", () => {
+  assert.match(legacyPersonalizerHtml, /rpc\(['"]create_order_secure['"]/);
+  assert.doesNotMatch(legacyPersonalizerHtml, /\.from\(['"]orders['"]\)\s*\.insert\(/);
+  assert.doesNotMatch(legacyPersonalizerHtml, /LC-\$\{Math\.random/);
+  assert.match(legacyPersonalizerHtml, /pendingTrackingToken/);
+  assert.doesNotMatch(paymentHtml, /\.from\(['"]orders['"]\)/);
+  assert.doesNotMatch(paymentHtml, /\.from\(['"]promo_codes['"]\)|redeem_promo_code/);
+  assert.match(paymentHtml, /códigos promocionales se validan y consumen antes de crear el pedido/i);
+  assert.match(paymentHtml, /Código privado de seguimiento/);
 });
 
 test("public order lookup requires the private tracking token", () => {
