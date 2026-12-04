@@ -565,6 +565,8 @@ test("campaign event ingestion is server-rate-limited and privacy-minimized", ()
   assert.match(campaignMetricsMigration, /CREATE TABLE IF NOT EXISTS public\.campaign_event_rate_limits/);
   assert.match(campaignMetricsMigration, /v_count > 600/);
   assert.match(campaignMetricsMigration, /cleanup_campaign_rate_limit_hashes/);
+  assert.match(campaignMetricsMigration, /p_days IS NULL OR p_days NOT BETWEEN 1 AND 90/);
+  assert.match(campaignMetricsMigration, /GRANT EXECUTE ON FUNCTION public\\.cleanup_campaign_rate_limit_hashes\\(\\) TO service_role/);
   assert.match(campaignMetricsMigration, /interval '24 hours'/);
   assert.match(campaignMetricsMigration, /REVOKE ALL ON TABLE public\.campaign_daily_metrics FROM PUBLIC, anon, authenticated/);
   assert.match(campaignMetricsMigration, /TO service_role/);
