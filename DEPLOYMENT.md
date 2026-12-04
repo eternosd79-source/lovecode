@@ -12,6 +12,8 @@ El sitio está construido con HTML, CSS y JavaScript vanilla. Para una publicaci
 - Asegúrate de que Netlify publica el archivo `_headers`.
 - Mantén HTTPS activo y redirige HTTP a HTTPS.
 
+**Integración de Cloudflare pendiente de aclaración:** GitHub muestra un check «Workers Builds: lovecod» que apunta a un servicio Cloudflare Workers externo. Este repositorio no contiene `wrangler.toml`, `wrangler.json` ni `wrangler.jsonc`, y el destino documentado del sitio es Netlify estático. El check de Cloudflare falló el 4 de diciembre de 2026, pero GitHub no expone la causa del build. Antes de usar Cloudflare como destino de publicación, revisa en su panel la configuración del servicio `lovecod`, su comando de build y el directorio de publicación. No añadas un Worker ni cambies el destino de producción hasta confirmar esa configuración.
+
 El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ## 2. Base de datos Supabase
