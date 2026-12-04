@@ -588,8 +588,10 @@ function renderCatalog(filter = 'all') {
         : catalogData.filter(item => {
             const badge = String(item.badge || '').trim().toLocaleLowerCase('es');
             const categories = Array.isArray(item.categories) ? item.categories : [];
+            const suiteIncludedAsPremium = normalizedFilter === 'premium' && badge.includes('suite');
             return badge === normalizedFilter
                 || badge.startsWith(normalizedFilter + ' ')
+                || suiteIncludedAsPremium
                 || categories.some(category => String(category).trim().toLocaleLowerCase('es') === normalizedFilter);
         });
 
