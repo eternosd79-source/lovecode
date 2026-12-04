@@ -237,7 +237,7 @@ test("legacy personalizer and payment page use only secure order flows", () => {
   assert.doesNotMatch(legacyPersonalizerHtml, /\.from\(['"]orders['"]\)\s*\.insert\(/);
   assert.doesNotMatch(legacyPersonalizerHtml, /LC-\$\{Math\.random/);
   assert.match(legacyPersonalizerHtml, /pendingTrackingToken/);
-  assert.match(legacyPersonalizerHtml, /storage\.from\(['"]gift_photos_private['"]\)/);
+  assert.match(legacyPersonalizerHtml, /\.storage\s*\.from\(['"]gift_photos_private['"]\)/);
   assert.match(legacyPersonalizerHtml, /storage:\/\/gift_photos_private\//);
   assert.doesNotMatch(legacyPersonalizerHtml, /storage\.from\(['"]user_uploads['"]\)/);
   assert.match(legacyPersonalizerHtml, /if \(plan\.foto && \(fotoStorageRef \|\| fotoUrl\)\)/);
