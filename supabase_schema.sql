@@ -601,7 +601,7 @@ VALUES
   ('arbol', 'Árbol Flores Doradas'),
   ('agencia', 'Agencia de Osos'),
   ('burbujas', 'Razones en Burbujas'),
-  ('boulevard', 'Boulevard Pareja'),
+  ('perdon_osito', '¿Me Perdonas?'),
   ('matrix', 'Lluvia Matrix'),
   ('latido', 'Corazón Latido Ruby'),
   ('osos', 'Osito Tirador'),
@@ -628,7 +628,8 @@ VALUES
   ('poema', 'Poema Escrito'),
   ('ruleta', 'Ruleta de Citas'),
   ('ventana', 'Ventana al Cielo'),
-  ('vibrante', 'Corazón Fuego')
+  ('vibrante', 'Corazón Fuego'),
+  ('cover_girl', 'Cover Girl')
 ON CONFLICT (slug) DO UPDATE
 SET name = EXCLUDED.name;
 
