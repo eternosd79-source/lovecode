@@ -1,3 +1,16 @@
+## [5.3.0-catalog-conversion-preview]
+
+- Corregido el catálogo: se retiró la tarjeta «Boulevard Pareja» porque su ruta no existe en el repositorio.
+- Incorporadas las experiencias existentes «¿Me Perdonas?» y «Cover Girl»; ambas permiten editar los textos expuestos por sus plantillas.
+- El catálogo pasa de 31 tarjetas declaradas (incluida una ruta rota) a 32 experiencias con rutas existentes.
+- El filtro «Reconciliación» ahora encuentra «¿Me Perdonas?»; el filtrado también admite categorías secundarias y enlaces directos sin problemas de tildes.
+- Añadido un contador accesible de resultados, estado `aria-pressed`, estado vacío y fallback para miniaturas ausentes.
+- Mejorado el grid para móviles y equilibrada la altura/contenido de las tarjetas.
+- Smoke tests ampliados para comprobar el total de productos, todas las rutas del catálogo, la categoría de reconciliación y los campos personalizables.
+- Cambios aislados en `marketing/stage-4-catalog-conversion`. **CI y prueba visual de todas las experiencias pendientes; no se considera cerrada la etapa.**
+
+---
+
 ## [5.2.0-campaign-analytics-preview]
 
 - Añadida la migración `013_campaign_analytics.sql` con métricas diarias agregadas por origen, medio, campaña, ubicación QR y tipo de evento.
