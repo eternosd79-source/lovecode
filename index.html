@@ -16,24 +16,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     
     <!-- SEO -->
-    <meta name="description" content="Crea experiencias web mágicas y personalizadas para esa persona especial. 31 experiencias románticas con tu música, fotos y mensajes. Desde $1.50 USD.">
+    <meta name="description" content="Crea experiencias web mágicas y personalizadas para esa persona especial. 32 experiencias románticas con tu música, fotos y mensajes. Desde $1.50 USD.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://corazoncodigo.me">
     
     <!-- Open Graph & Twitter -->
     <meta property="og:title" content="CorazónCódigo — Código para amarte">
-    <meta property="og:description" content="31 experiencias web inmersivas personalizadas con tu música, tus fotos y tus palabras. Desde $1.50 USD.">
+    <meta property="og:description" content="32 experiencias web inmersivas personalizadas con tu música, tus fotos y tus palabras. Desde $1.50 USD.">
     <meta property="og:image" content="https://corazoncodigo.me/logo.png">
     <meta property="og:url" content="https://corazoncodigo.me">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="CorazónCódigo — Código para amarte">
-    <meta name="twitter:description" content="31 experiencias web inmersivas desde $1.50 USD">
+    <meta name="twitter:description" content="32 experiencias web inmersivas desde $1.50 USD">
     <meta name="twitter:image" content="https://corazoncodigo.me/logo.png">
 
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="fa/all.min.css">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=8">
 
 </head>
 <body>
@@ -131,7 +131,7 @@
             </p>
             <div class="hero-cta-row">
                 <a href="#catalogo" class="btn-hero-primary" id="heroCta">
-                    <i class="fa-solid fa-heart"></i> Ver los 31 Regalos
+                    <i class="fa-solid fa-heart"></i> Ver los 32 Regalos
                 </a>
                 <a href="#precios" class="btn-hero-ghost">
                     Desde $1.50 USD &rarr;
@@ -152,7 +152,7 @@
     <!-- STATS BAR ROMÁNTICO -->
     <div class="stats-romantic reveal">
         <div class="stat-romantic">
-            <div class="stat-romantic-number">31</div>
+            <div class="stat-romantic-number">32</div>
             <div class="stat-romantic-label">Experiencias únicas</div>
         </div>
         <div class="stat-romantic">
@@ -201,23 +201,24 @@
     <section class="section" id="catalogo">
         <div class="section-header reveal">
             <p class="section-eyebrow">Elige tu experiencia</p>
-            <h2>31 <span class="neon-text">Regalos</span> únicos</h2>
+            <h2>32 <span class="neon-text">Regalos</span> únicos</h2>
             <p>Pruébalos todos antes de decidir — ¡son completamente diferentes!</p>
         </div>
 
-        <!-- Filtros de categorias -->
-        <div class="category-filters" id="catFilters">
-            <button class="filter-btn active" data-cat="all">✨ Todos</button>
-            <button class="filter-btn" data-cat="Gratis">🎁 Gratis</button>
-            <button class="filter-btn" data-cat="Premium">👑 Premium</button>
-            <button class="filter-btn" data-cat="Interactivo">🎮 Interactivos</button>
-            <button class="filter-btn" data-cat="Cinemático">🎬 Cinemáticos</button>
-            <button class="filter-btn" data-cat="Hacker">💻 Hacker</button>
-            <button class="filter-btn" data-cat="Divertido">😄 Divertidos</button>
-            <button class="filter-btn" data-cat="Juego">🎲 Juegos</button>
-            <button class="filter-btn" data-cat="Reconciliación">💔 Reconciliación</button>
-            <button class="filter-btn" data-cat="Naturaleza">🌿 Naturaleza</button>
+        <!-- Filtros accesibles del catálogo -->
+        <div class="category-filters" id="catFilters" role="group" aria-label="Filtrar experiencias por categoría">
+            <button type="button" class="filter-btn active" data-cat="all" aria-pressed="true" aria-controls="catalogGrid">✨ Todos</button>
+            <button type="button" class="filter-btn" data-cat="Gratis" aria-pressed="false" aria-controls="catalogGrid">🎁 Gratis</button>
+            <button type="button" class="filter-btn" data-cat="Premium" aria-pressed="false" aria-controls="catalogGrid">👑 Premium</button>
+            <button type="button" class="filter-btn" data-cat="Interactivo" aria-pressed="false" aria-controls="catalogGrid">🎮 Interactivos</button>
+            <button type="button" class="filter-btn" data-cat="Cinemático" aria-pressed="false" aria-controls="catalogGrid">🎬 Cinemáticos</button>
+            <button type="button" class="filter-btn" data-cat="Hacker" aria-pressed="false" aria-controls="catalogGrid">💻 Hacker</button>
+            <button type="button" class="filter-btn" data-cat="Divertido" aria-pressed="false" aria-controls="catalogGrid">😄 Divertidos</button>
+            <button type="button" class="filter-btn" data-cat="Juego" aria-pressed="false" aria-controls="catalogGrid">🎲 Juegos</button>
+            <button type="button" class="filter-btn" data-cat="Reconciliación" aria-pressed="false" aria-controls="catalogGrid">💔 Reconciliación</button>
+            <button type="button" class="filter-btn" data-cat="Naturaleza" aria-pressed="false" aria-controls="catalogGrid">🌿 Naturaleza</button>
         </div>
+        <p class="catalog-result-count" id="catalogResultCount" role="status" aria-live="polite">32 experiencias disponibles</p>
 
         <div class="catalog-grid" id="catalogGrid">
             <!-- RENDER DESDE CATALOG.JS -->
@@ -1048,7 +1049,7 @@
     <!-- Módulos CorazónCódigo (orden crítico) -->
     <script src="js/config.js?v=6"></script>
     <script src="js/restaurant-context.js?v=1"></script>
-    <script src="js/catalog.js?v=7"></script>
+    <script src="js/catalog.js?v=8"></script>
     <script src="js/audio-editor.js?v=6"></script>
     <script src="js/preview.js?v=6"></script>
     <script src="js/checkout.js?v=7"></script>
@@ -1058,7 +1059,7 @@
     <script src="js/three-preview.js?v=7"></script>
     <script src="js/ui.js?v=7"></script>
     <script src="js/observability.js?v=1"></script>
-    <script src="js/main-fixed.js?v=7"></script>
+    <script src="js/main-fixed.js?v=8"></script>
 
     <!-- ✨ EFECTO PARTÍCULAS ROMÁNTICAS (Corazones / Estrellas Flotantes) -->
     <canvas id="heartCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.3;"></canvas>
