@@ -45,6 +45,7 @@ Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquem
 - **Afiliados:** las operaciones de afiliados están pausadas en el cliente hasta que existan RPCs con autorización y validación server-side.
 - **Correo:** la función `send-order-email` exige `EDGE_SHARED_SECRET`, pero el checkout no la invoca. El envío se debe reactivar mediante un evento server-to-server.
 - **Pagos:** PayPhone y las transferencias no disponen todavía de confirmación automática mediante webhook firmado. El flujo actual requiere conciliación y aprobación manual.
+- **Autenticación:** el asesor actual de Supabase indica que la protección contra contraseñas filtradas está desactivada. Activarla y comprobar el flujo de inicio de sesión en staging antes de producción.
 - **Abuso:** la validación de promociones y creación de pedidos necesita rate limiting server-side antes de una campaña de alto tráfico.
 
 ## Pruebas
