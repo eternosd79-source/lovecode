@@ -18,6 +18,12 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ## 2. Base de datos Supabase
 
+### Estado de la instancia Supabase actualmente conectada — auditoría 3 de diciembre de 2026
+
+La conexión disponible muestra un único proyecto activo; no hay un entorno staging separado confirmado. El historial de migraciones visible contiene `002`, `003` y `20260413215000_init_schema`. La lista de Edge Functions desplegadas está vacía y las migraciones 008–013 no aparecen aplicadas. Esta instancia no debe tratarse como staging ni recibir las migraciones de esta rama hasta confirmar su propósito y disponer de respaldo y entorno de prueba aislado.
+
+El asesor de seguridad detecta como crítico que `public.Pedidos` tiene RLS desactivado. También detecta las vistas `affiliate_summary` y `orders_with_time_left` con comportamiento SECURITY DEFINER, 10 funciones SECURITY DEFINER ejecutables por `anon` y/o `authenticated`, 13 funciones con `search_path` mutable, protección de contraseñas filtradas desactivada y políticas permisivas duplicadas en `orders`. Revisar permisos, dependencias y uso real antes de modificar estos objetos. No habilitar RLS de forma aislada: sin políticas diseñadas y probadas se bloqueará el acceso.
+
 ### Si ya existe una instancia con pedidos
 
 1. Haz un backup completo.
