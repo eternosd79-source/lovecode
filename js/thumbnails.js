@@ -6,6 +6,7 @@
 
 const THUMB_STYLES = {
     arbol:       { bg: ['#1f0814','#3d1a00'], accent: '#fbbf24', icon: '🌳', label: 'ÁRBOL FLORES' },
+    perdon_osito: { bg: ['#050508','#1a1a2e'], accent: '#ff2d75', icon: '💗', label: '¿ME PERDONAS?' },
     agencia:     { bg: ['#0b0006','#1a0533'], accent: '#f9a8d4', icon: '🐻', label: 'AGENCIA OSOS' },
     burbujas:    { bg: ['#00131c','#001a2e'], accent: '#67e8f9', icon: '🫧', label: 'BURBUJAS' },
     boulevard:   { bg: ['#080808','#111827'], accent: '#e2e8f0', icon: '🚗', label: 'BOULEVARD' },
@@ -35,7 +36,8 @@ const THUMB_STYLES = {
     poema:       { bg: ['#1a1a1a','#222'],   accent: '#f3e8ff', icon: '✍️', label: 'POEMA ESCRITO' },
     ruleta:      { bg: ['#220505','#380a0a'], accent: '#fca5a5', icon: '🎡', label: 'RULETA CITAS' },
     ventana:     { bg: ['#000a1a','#001030'], accent: '#bae6fd', icon: '🌙', label: 'VENTANA CIELO' },
-    vibrante:    { bg: ['#000000','#150000'], accent: '#ff6b35', icon: '🔥', label: 'CORAZÓN FUEGO' }
+    vibrante:    { bg: ['#000000','#150000'], accent: '#ff6b35', icon: '🔥', label: 'CORAZÓN FUEGO' },
+    cover_girl:  { bg: ['#1a1008','#4a2335'], accent: '#D4AF37', icon: '💃', label: 'COVER GIRL' }
 };
 
 /**
