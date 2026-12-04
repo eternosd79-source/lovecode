@@ -136,7 +136,21 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => splash.style.display = 'none', 500);
         }, 800);
     }
-    // 11. Exit Intent (Retener abandono en Desktop)
+    // 11. Compatibilidad de enlaces antiguos: abrir el producto en el checkout seguro.
+    const requestedCheckoutId = pageParams.get('checkout');
+    if (requestedCheckoutId) {
+        const checkoutTemplate = Array.isArray(catalogData)
+            ? catalogData.find(item => item.id === requestedCheckoutId)
+            : null;
+        if (checkoutTemplate && typeof openCheckoutWizard === 'function') {
+            activeTemplateInfo = checkoutTemplate;
+            window.setTimeout(() => openCheckoutWizard(checkoutTemplate.name), splash ? 1350 : 0);
+        } else if (typeof window.showToast === 'function') {
+            window.showToast('Regalo no disponible', 'Selecciona una experiencia del catálogo para continuar.');
+        }
+    }
+
+    // 12. Exit Intent (Retener abandono en Desktop)
     let exitIntentShown = false;
     document.addEventListener('mouseleave', (e) => {
         if (e.clientY < 0 && !exitIntentShown) {
