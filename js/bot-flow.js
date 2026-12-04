@@ -135,7 +135,7 @@ if (btnBotComprar) {
         botLoading.style.display = 'block';
         botLoadingText.innerText = file ? 'Subiendo imagen a los servidores...' : 'Procesando tu pedido mágico...';
 
-        let imagenPublica = null;
+        let imagenPrivadaRef = null;
 
         // Subir foto al Bucket de Supabase
         if (file && window.db) {
@@ -152,9 +152,16 @@ if (btnBotComprar) {
                 }
                 const uploadId = window.crypto?.randomUUID
                     ? window.crypto.randomUUID()
-                    : Array.from(window.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-                const fileName = `custom_photo_${uploadId}.${ext}`;
-                const { data, error } = await window.db.storage.from('user_uploads').upload(fileName, file, {
+                    : (() => {
+                        if (!window.crypto?.getRandomValues) throw new Error('Este navegador no permite subir fotos de forma segura.');
+                        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+                        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+                        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+                        const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+                        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+                    })();
+                const fileName = `gift_photo_${uploadId}.${ext}`;
+                const { data, error } = await window.db.storage.from('gift_photos_private').upload(fileName, file, {
                     cacheControl: '3600',
                     upsert: false,
                     contentType: file.type
@@ -164,10 +171,9 @@ if (btnBotComprar) {
                     throw new Error(error.message);
                 }
 
-                // Generar Link público
-                const { data: linkData } = window.db.storage.from('user_uploads').getPublicUrl(fileName);
-                imagenPublica = linkData.publicUrl;
-                botLoadingText.innerText = 'Foto lista. Creando tu regalo...';
+                // Keep only an opaque path. The delivery function signs it after validating the gift token.
+                imagenPrivadaRef = `storage://gift_photos_private/${data.path || fileName}`;
+                botLoadingText.innerText = 'Foto privada lista. Creando tu regalo...';
                 
             } catch (err) {
                 console.error("Error al subir imagen:", err);
@@ -201,8 +207,9 @@ if (btnBotComprar) {
         dataForm.message = mensaje;
         dataForm.plan = securePlanName;
         dataForm.template = currentBotTemplate.name;
-        if (imagenPublica) {
-            dataForm.flImg = imagenPublica;
+        dataForm.flImgStorageRef = imagenPrivadaRef;
+        dataForm.flImg = null;
+        if (imagenPrivadaRef) {
             dataForm.flS = "50";
             dataForm.flX = "50";
             dataForm.flY = "50";
@@ -224,8 +231,8 @@ if (btnBotComprar) {
             title: 'Para ' + destino,
             ultra_benefit: 'zip'
         };
-        if (imagenPublica) {
-            dynamicTexts.flImg = imagenPublica;
+        if (imagenPrivadaRef) {
+            dynamicTexts.flImgStorage = imagenPrivadaRef;
             dynamicTexts.flS = "50";
             dynamicTexts.flX = "50";
             dynamicTexts.flY = "50";
