@@ -58,6 +58,13 @@
             if (/^[a-zA-Z0-9_-]{1,80}$/.test(templateId)) {
                 target.searchParams.set('checkout', templateId);
             }
+
+            // Preserve only campaign attribution and the QR context.
+            ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'qr'].forEach(key => {
+                const value = params.get(key);
+                if (value) target.searchParams.set(key, value);
+            });
+
             target.hash = 'catalogo';
 
             const fallbackLink = document.getElementById('secureCheckout');
