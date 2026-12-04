@@ -73,6 +73,18 @@ CREATE TABLE public.orders (
   created_at timestamptz DEFAULT now()
 );
 
+-- Legacy case-sensitive table still present in the live project.
+CREATE TABLE public."Pedidos" (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at timestamptz DEFAULT now(),
+  token text,
+  tipo_plantilla text,
+  mensaje text,
+  url_foto text,
+  musica_link text
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public."Pedidos" TO anon, authenticated;
+
 CREATE TABLE public.affiliates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid REFERENCES public.orders(id) ON DELETE SET NULL,
