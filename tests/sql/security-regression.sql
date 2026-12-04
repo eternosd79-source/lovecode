@@ -198,6 +198,24 @@ BEGIN
 END;
 $test_legacy_views$;
 
+-- The migration must not leave overlapping authenticated UPDATE policies.
+DO $test_no_duplicate_order_update_policies$
+DECLARE
+  v_policy_count integer;
+BEGIN
+  SELECT count(*) INTO v_policy_count
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'orders'
+    AND cmd IN ('UPDATE', 'ALL')
+    AND 'authenticated' = ANY(roles);
+
+  IF v_policy_count > 1 THEN
+    RAISE EXCEPTION 'orders has % overlapping authenticated UPDATE policies', v_policy_count;
+  END IF;
+END;
+$test_no_duplicate_order_update_policies$;
+
 DO $test_private_photo_upload$
 BEGIN
   -- Valid randomly named image uploads are permitted, but not readable.
