@@ -70,8 +70,10 @@
     if (!ALLOWED_EVENTS.has(event)) return Promise.resolve(false);
 
     const settings = options && typeof options === "object" ? options : {};
+    const attribution = getAttribution();
     if (settings.once) {
-      const onceKey = "cc_campaign_once_v1:" + event + ":" + window.location.pathname;
+      const onceKey = "cc_campaign_once_v1:" + event + ":" + window.location.pathname +
+        ":" + attribution.source + ":" + attribution.campaign + ":" + attribution.content;
       try {
         if (sessionStorage.getItem(onceKey) === "1") return Promise.resolve(false);
         sessionStorage.setItem(onceKey, "1");
@@ -85,7 +87,7 @@
       : null;
     if (!config?.url || !config?.key) return Promise.resolve(false);
 
-    const payload = { event_name: event, ...getAttribution() };
+    const payload = { event_name: event, ...attribution };
     return fetch(config.url.replace(/\/+$/, "") + "/functions/v1/track-campaign-event", {
       method: "POST",
       mode: "cors",
