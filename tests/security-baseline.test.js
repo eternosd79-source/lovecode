@@ -574,7 +574,7 @@ test("campaign event ingestion is server-rate-limited and privacy-minimized", ()
   assert.match(campaignEventFunction, /CAMPAIGN_RATE_LIMIT_SECRET/);
   assert.match(campaignEventFunction, /HMAC/);
   assert.match(campaignEventFunction, /x-forwarded-for/);
-  assert.match(campaignEventFunction, /forwardedFor\\?\\.at\\(-1\\)/);
+  assert.ok(campaignEventFunction.includes("forwardedFor?.at(-1)"));
   assert.match(campaignEventFunction, /MAX_REQUEST_BYTES = 2048/);
   assert.match(campaignEventFunction, /ALLOWED_EVENTS/);
   assert.match(campaignEventFunction, /p_ip_hash: ipHash/);
@@ -603,8 +603,8 @@ test("campaign dashboard reads aggregated metrics through an admin-only RPC", ()
   assert.match(admin, /admin_get_campaign_metrics/);
   assert.match(admin, /campaignMetricsRows/);
   assert.match(admin, /campaignMetricCreated/);
-  assert.match(admin, /<th>Medio<\\/th>/);
-  assert.match(admin, /<th>Ubicación QR<\\/th>/);
+  assert.ok(admin.includes("<th>Medio</th>"));
+  assert.ok(admin.includes("<th>Ubicación QR</th>"));
   assert.match(admin, /No se muestran nombres, pedidos individuales, enlaces de regalo/);
   assert.match(supabaseFunctionConfig, /\[functions\.track-campaign-event\][\s\S]*?verify_jwt = false/);
   assert.match(campaignMetricsMigration, /REVOKE ALL ON FUNCTION public\.admin_get_campaign_metrics\(integer\) FROM PUBLIC, anon/);
