@@ -514,6 +514,86 @@
             const serverPrice = Number(urlParams.get('price'));
             if (lblOrderTotal && Number.isFinite(serverPrice) && [0, 1.5, 3, 4.5].includes(serverPrice)) {
                 lblOrderTotal.textContent = '
+                lblOrderId.textContent = orderReference || 'PENDIENTE';
+            }
+            const tokenRow = document.getElementById('trackingTokenRow');
+            const tokenLabel = document.getElementById('lblTrackingToken');
+            if (trackingToken && tokenRow && tokenLabel) {
+                tokenLabel.textContent = trackingToken;
+                tokenRow.hidden = false;
+                sessionStorage.removeItem('pendingTrackingToken');
+            }
+            
+            if (lblPlantilla) {
+                lblPlantilla.textContent = decodeURIComponent(template);
+            }
+            
+            if (lblPlan) {
+                lblPlan.textContent = decodeURIComponent(plan);
+            }
+            
+            // No guardamos UUIDs internos ni códigos privados de seguimiento en localStorage.
+        }
+
+        // Inicializar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Inicializando pasarela...");
+            
+            // Inicializar resumen del pedido
+            initOrderSummary();
+            
+            // Configurar pestaña Ecuador por defecto
+            setTab('ec');
+            
+
+            console.log("✅ Pasarela inicializada correctamente");
+        });
+    </script>
+</body>
+</html>
+ + serverPrice.toFixed(2) + ' USD';
+            }
+            
+            if (lblOrderId) {
+                lblOrderId.textContent = orderReference || 'PENDIENTE';
+            }
+            const tokenRow = document.getElementById('trackingTokenRow');
+            const tokenLabel = document.getElementById('lblTrackingToken');
+            if (trackingToken && tokenRow && tokenLabel) {
+                tokenLabel.textContent = trackingToken;
+                tokenRow.hidden = false;
+                sessionStorage.removeItem('pendingTrackingToken');
+            }
+            
+            if (lblPlantilla) {
+                lblPlantilla.textContent = decodeURIComponent(template);
+            }
+            
+            if (lblPlan) {
+                lblPlan.textContent = decodeURIComponent(plan);
+            }
+            
+            // No guardamos UUIDs internos ni códigos privados de seguimiento en localStorage.
+        }
+
+        // Inicializar cuando el DOM esté listo
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Inicializando pasarela...");
+            
+            // Inicializar resumen del pedido
+            initOrderSummary();
+            
+            // Configurar pestaña Ecuador por defecto
+            setTab('ec');
+            
+
+            console.log("✅ Pasarela inicializada correctamente");
+        });
+    </script>
+</body>
+</html>
+ + serverPrice.toFixed(2) + ' USD';
+            }
             
             if (lblOrderId) {
                 lblOrderId.textContent = orderReference || 'PENDIENTE';
