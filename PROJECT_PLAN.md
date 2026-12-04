@@ -19,7 +19,7 @@
 - **Seguridad 91%:** RLS, roles, pedidos/cupones server-side, tokens separados, auditoría, bucket privado y vistas heredadas configuradas con `security_invoker` están en la rama; faltan staging real, retención de archivos y pruebas con roles reales. La auditoría de la instancia Supabase activa todavía reporta hallazgos críticos; el código de la rama no significa que producción ya esté corregida.
 - **Backend 78%:** además de pedido, precio, cupón y atribución QR, una Edge Function valida el token de regalo y firma las fotos privadas durante una hora. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones y rate limiting.
 - **Frontend 80%:** seguimiento privado, QR interno, dashboard de gerente y subida privada de fotos con preview temporal. La sección pública de alianzas y sus enlaces/estilos fueron retirados; se conserva la lógica QR interna. Faltan pruebas visuales en dispositivos, accesibilidad y revisión final de formularios.
-- **Pruebas 97%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 56 pruebas Node y 31 bloques SQL de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
+- **Pruebas 97%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 57 pruebas Node y 32 bloques DO de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
 - **Rendimiento 55%:** Service Worker v4.1.2 con caché sincronizada a CSS v9, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 66%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
@@ -93,7 +93,7 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Smoke tests de catálogo y planes integrados a `npm test`; el plan retirado Hub se rechaza como desconocido.
 - [x] La función de regalos limita el cuerpo HTTP transmitido a 2 KB y rechaza JSON que no sea un objeto; regresión automatizada incluida.
 - [x] GitHub Actions ejecuta sintaxis JS, scripts inline, validación PWA, pruebas Node, Deno check y regresiones PostgreSQL 008–011.
-- [x] CI verde en GitHub: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos PWA, 56/56 pruebas Node, `deno check` y migraciones 008–011 con 31 bloques DO de regresión PostgreSQL (última ejecución confirmada: commit `e39650fe`, GitHub Actions run 47270412038).
+- [x] CI verde en GitHub: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos PWA, 57/57 pruebas Node, `deno check` y migraciones 008–011 con 32 bloques DO de regresión PostgreSQL (última ejecución confirmada: commit `c1b789d9`, GitHub Actions runs 47270873037 y 47270876532).
 - [x] Confirmar en el head actual la comprobación `deno check` de `get-gift-content`.
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
