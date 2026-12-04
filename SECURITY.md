@@ -18,8 +18,8 @@
 ### Proyecto Supabase existente
 
 1. Realiza un backup y crea una instancia de staging.
-2. Comprueba que el esquema base y las migraciones 002–007 están aplicados.
-3. Ejecuta `supabase/migrations/008_security_hardening.sql` en staging.
+2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El historial de migraciones no registra todas las políticas/funciones que existen en el esquema; no vuelvas a ejecutar 004–007 a ciegas.
+3. Sobre un clon de staging, realiza el preflight completo antes de ejecutar `supabase/migrations/008_security_hardening.sql`.
 4. Crea/autoriza un usuario administrador y asigna el rol mediante `auth.users.raw_app_meta_data` desde SQL Editor como propietario del proyecto:
 
 ```sql
@@ -35,7 +35,7 @@ WHERE email = 'admin@example.com';
 
 ### Instalación nueva
 
-Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–011. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
+Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–010. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
 
 ## Riesgos y funciones pendientes
 
