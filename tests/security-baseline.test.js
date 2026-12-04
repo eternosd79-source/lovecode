@@ -36,6 +36,7 @@ const giftDeliveryCore = read("js/cc-core.js");
 const personalizer = read("personalizar.js");
 const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
+const stylesheet = read("style.css");
 const logoMark = read("logo-mark.svg");
 const manifest = read("manifest.json");
 const packageConfig = read("package.json");
@@ -47,12 +48,11 @@ const errorHandler = read("js/error-handler.js");
 const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
 
-test("restaurant partner section is transparent about pilot readiness", () => {
-  assert.match(indexHtml, /id="restaurantes"/);
-  assert.match(indexHtml, /restaurant-partner-cta/);
-  assert.match(indexHtml, /fase piloto/i);
-  assert.match(indexHtml, /wa\.me\/593990480389/);
-  assert.match(indexHtml, /rel="noopener noreferrer"/);
+test("storefront does not publicly advertise restaurant or cafe partnerships", () => {
+  assert.doesNotMatch(indexHtml, /id="restaurantes"|href="#restaurantes"/);
+  assert.doesNotMatch(indexHtml, /Para restaurantes y cafeterías|¿Tienes un restaurante o cafetería\\?/i);
+  assert.doesNotMatch(indexHtml, /restaurant-partner-section|restaurant-partner-cta|Conversar sobre un piloto/i);
+  assert.doesNotMatch(stylesheet, /restaurant-partner-section|restaurant-partner-steps|restaurant-step-card/);
 });
 
 test("restaurant QR route advertises and filters free 24-hour experiences", () => {
