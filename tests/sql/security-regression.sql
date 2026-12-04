@@ -216,6 +216,37 @@ BEGIN
 END;
 $test_no_duplicate_order_update_policies$;
 
+-- Every SECURITY DEFINER function exposed in public must pin search_path.
+DO $test_security_definer_search_paths$
+DECLARE
+  v_function record;
+BEGIN
+  FOR v_function IN
+    SELECT
+      n.nspname,
+      p.proname,
+      pg_get_function_identity_arguments(p.oid) AS identity_arguments,
+      p.proconfig
+    FROM pg_proc AS p
+    JOIN pg_namespace AS n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef IS TRUE
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM unnest(coalesce(v_function.proconfig, ARRAY[]::text[])) AS setting
+      WHERE setting LIKE 'search_path=%'
+    ) THEN
+      RAISE EXCEPTION
+        'SECURITY DEFINER function %.%(%) has no fixed search_path',
+        v_function.nspname,
+        v_function.proname,
+        v_function.identity_arguments;
+    END IF;
+  END LOOP;
+END;
+$test_security_definer_search_paths$;
+
 DO $test_private_photo_upload$
 BEGIN
   -- Valid randomly named image uploads are permitted, but not readable.
