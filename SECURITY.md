@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado:** endurecimiento de código en la rama `security/hardening-2026-12`. Los cambios no están desplegados ni validados contra una base Supabase de staging; por tanto, este documento no certifica que la instancia activa sea segura. La migración 009 amplía el modelo con QR y roles de gerente por restaurante.
+**Estado:** endurecimiento de código en la rama `security/hardening-2026-12`. Los cambios no están desplegados ni validados contra una base Supabase de staging; por tanto, este documento no certifica que la instancia activa sea segura.
 
 ## Modelo de seguridad actual
 
@@ -66,16 +66,9 @@ La suite verifica sintaxis JavaScript e invariantes estáticas. No reemplaza pru
 - No declarar el producto listo para producción hasta completar los controles operativos anteriores.
 
 
-## Restaurantes (migración 009)
+## Acceso a pedidos — migración 009
 
-La migración `supabase/migrations/009_restaurant_partners.sql` añade locales, códigos QR por mesa/campaña, atribución server-side y lectura multi-tenant. El rol firmado en `app_metadata` asigna cada gerente a un único `restaurant_id`. La tabla de pedidos y el dashboard siguen siendo read-only para el gerente; aprobar pagos queda reservado al administrador global.
-
-Consulta `RESTAURANT_ONBOARDING.md` para el procedimiento de alta. Aplica 009 en staging después de 008 y verifica que dos cuentas de gerente no puedan verse los pedidos ni QR entre sí.
-
-
-## Acceso a pedidos — migración 010
-
-La migración `supabase/migrations/010_order_access_rpcs.sql` revoca SELECT/INSERT/UPDATE/DELETE directos sobre `public.orders` para `anon` y `authenticated` y sustituye las consultas por RPCs de proyección limitada: `admin_list_orders`, `get_restaurant_orders`, `admin_approve_order`, `admin_revoke_order` y `admin_delete_order`. El contador público utiliza `get_public_paid_order_count`, que devuelve un agregado y no registros de pedidos. Aplica 010 después de 009 y valida en staging.
+La migración `supabase/migrations/009_order_access_rpcs.sql` revoca SELECT/INSERT/UPDATE/DELETE directos sobre `public.orders` para `anon` y `authenticated` y expone únicamente RPCs administrativas con comprobación de rol: `admin_list_orders`, `admin_approve_order`, `admin_revoke_order`, `admin_delete_order` y `admin_set_order_zip`. El contador público utiliza `get_public_paid_order_count`, que devuelve un agregado y no registros de pedidos. Aplica 009 después de 008 y valida en staging.
 
 ## Verificación adicional de expiración y catálogo
 
@@ -85,13 +78,13 @@ El producto heredado "Membresía Hub" de USD 2.50 se retiró del selector, del r
 
 ## Entrega de código fuente Ultra
 
-La migración 010 incluye `admin_set_order_zip` para completar pedidos Ultra prepagados que hayan seleccionado ZIP. El listado administrativo expone solo un indicador booleano `zip_ready`, nunca la URL del archivo. La RPC verifica `app_metadata.role = admin`, que el pedido esté activo y que el beneficio registrado sea ZIP. Los gerentes de restaurante no reciben ni pueden modificar enlaces de descarga.
+La migración 009 incluye `admin_set_order_zip` para completar pedidos Ultra prepagados que hayan seleccionado ZIP. El listado administrativo expone solo un indicador booleano `zip_ready`, nunca la URL del archivo. La RPC verifica `app_metadata.role = admin`, que el pedido esté activo y que el beneficio registrado sea ZIP. El enlace de descarga no se incluye en listados administrativos ni en respuestas públicas.
 
-## Fotografías privadas — migración 011
+## Fotografías privadas — migración 010
 
-La migración `supabase/migrations/011_private_gift_photos.sql` crea `gift_photos_private` como bucket no público, limita tamaño y MIME, y permite únicamente INSERT de nombres UUID con extensiones permitidas. No crea ninguna política de lectura anónima.
+La migración `supabase/migrations/010_private_gift_photos.sql` crea `gift_photos_private` como bucket no público, limita tamaño y MIME, y permite únicamente INSERT de nombres UUID con extensiones permitidas. No crea ninguna política de lectura anónima.
 
-El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. Despliega la Edge Function después de aplicar la migración 011.
+El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. Despliega la Edge Function después de aplicar la migración 010.
 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 
