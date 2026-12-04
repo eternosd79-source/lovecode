@@ -229,6 +229,8 @@ test("legacy personalizer and payment page use only secure order flows", () => {
   assert.match(legacyPersonalizerHtml, /storage\.from\(['"]gift_photos_private['"]\)/);
   assert.match(legacyPersonalizerHtml, /storage:\/\/gift_photos_private\//);
   assert.doesNotMatch(legacyPersonalizerHtml, /storage\.from\(['"]user_uploads['"]\)/);
+  assert.match(legacyPersonalizerHtml, /if \(plan\.foto && \(fotoStorageRef \|\| fotoUrl\)\)/);
+  assert.match(legacyPersonalizerHtml, /currentPlan === 'ultra' \? \{ \.\.\.dynTxts, ultra_benefit: 'zip' \} : dynTxts/);
   assert.doesNotMatch(legacyPersonalizerHtml, /localStorage\.setItem\(['"]lastOrderId['"]/);
   assert.doesNotMatch(paymentHtml, /\.from\(['"]orders['"]\)/);
   assert.doesNotMatch(paymentHtml, /\.from\(['"]promo_codes['"]\)|redeem_promo_code/);
