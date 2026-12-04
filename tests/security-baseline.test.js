@@ -234,6 +234,10 @@ test("legacy personalizer and payment page use only secure order flows", () => {
   assert.doesNotMatch(paymentHtml, /\.from\(['"]promo_codes['"]\)|redeem_promo_code/);
   assert.match(paymentHtml, /códigos promocionales se validan y consumen antes de crear el pedido/i);
   assert.match(paymentHtml, /Código privado de seguimiento/);
+  assert.match(legacyPersonalizerHtml, /createdOrder\.price/);
+  assert.match(migration, /'price', v_order\.price/);
+  assert.match(payment, /urlParams\.get\(['"]orderReference['"]\)/);
+  assert.match(paymentHtml, /id="lblOrderTotal"/);
 });
 
 test("public order lookup requires the private tracking token", () => {
