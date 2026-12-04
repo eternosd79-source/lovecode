@@ -1130,6 +1130,20 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
+
+  BEGIN
+    PERFORM public.cleanup_campaign_rate_limit_hashes();
+    RAISE EXCEPTION 'anonymous user unexpectedly called the campaign hash cleanup routine';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
+    PERFORM 1 FROM public.campaign_event_rate_limits;
+    RAISE EXCEPTION 'anonymous user unexpectedly read campaign rate-limit hashes';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 END;
 $test_campaign_anon_denied$;
 
