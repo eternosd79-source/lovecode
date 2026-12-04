@@ -18,6 +18,8 @@ La inspección de solo lectura del proyecto activo encontró:
 - El bucket histórico `user_uploads` es público y tiene políticas de lectura y subida para `public`. La migración 008 conserva la lectura para regalos ya compartidos, pero elimina las políticas de subida pública. Las fotos nuevas se guardan en `gift_photos_private`.
 - La auditoría de datos existente encontró dos pedidos; sus precios y nombres cumplen los límites previstos. No se encontraron contadores ni saldos negativos en afiliados. Esta comprobación fue agregada y no leyó mensajes ni fotos de clientes.
 - En el código, los flujos nuevos ya usan `create_order_secure`, seguimiento privado, token de regalo separado y almacenamiento privado de fotos.
+- La cuenta conectada solo muestra un proyecto Supabase activo y ninguna Edge Function desplegada. `get-gift-content` está en el repositorio y pasa Deno CI, pero todavía debe desplegarse después de validar sus dependencias y secretos en staging.
+- No hay staging disponible en la cuenta conectada. La creación de una rama de base de datos puede generar cargos, por lo que no se crea bajo el requisito de mantener el plan gratuito.
 
 ## Migraciones objetivo de esta rama
 
