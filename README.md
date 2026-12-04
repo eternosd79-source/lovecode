@@ -367,7 +367,7 @@ La rama de endurecimiento prepara el flujo de regalos con pedidos creados en el 
 
 El QR promocional abre el catálogo con una invitación a probar una experiencia gratuita durante 24 horas. El enlace de campaña es:
 
-`https://corazoncodigo.me/?promo=regalo#catalogo`
+`https://corazoncodigo.me/?promo=regalo`
 
 Este QR no identifica a quien lo distribuye ni guarda atribución personal. El QR de seguimiento de un regalo se genera por separado después de crear el pedido.
 
