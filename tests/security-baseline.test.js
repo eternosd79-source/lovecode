@@ -348,7 +348,7 @@ test("service worker cache version and precache list match current critical asse
   assert.ok(serviceWorker.includes("/style.css?v=8"));
   assert.ok(serviceWorker.includes("/logo-mark.svg"));
   assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
-  assert.match(indexHtml, /style\.css\?v=7/);
+  assert.match(indexHtml, /style\.css\?v=8/);
   assert.match(indexHtml, /fonts\.gstatic\.com/);
   assert.match(indexHtml, /PayPhone\.jpeg["'][^>]*loading="lazy"/);
 });
