@@ -6,8 +6,12 @@
 - El filtro «Reconciliación» ahora encuentra «¿Me Perdonas?»; el filtrado también admite categorías secundarias y enlaces directos sin problemas de tildes.
 - Añadido un contador accesible de resultados, estado `aria-pressed`, estado vacío y fallback para miniaturas ausentes.
 - Mejorado el grid para móviles y equilibrada la altura/contenido de las tarjetas.
-- Smoke tests ampliados para comprobar el total de productos, todas las rutas del catálogo, la categoría de reconciliación y los campos personalizables.
-- Cambios aislados en `marketing/stage-4-catalog-conversion`. **CI y prueba visual de todas las experiencias pendientes; no se considera cerrada la etapa.**
+- Sincronizados los 32 slugs y nombres del catálogo con la migración 008 y el esquema inicial de Supabase.
+- Los filtros admiten categorías secundarias y Premium incluye la Suite 3 Actos. Añadidos contador accesible, estado vacío y miniaturas canvas para experiencias nuevas.
+- Los botones de compra abren el checkout seguro del servidor; `personalizar.html?t=...` redirige a ese flujo y conserva las etiquetas UTM y el token contextual del QR.
+- Cover Girl usa la imagen privada firmada para personalizar la portada; se versionaron los scripts y la caché del Service Worker.
+- CI aprobada: GitHub Actions `47261695874`, 61 pruebas Node sin fallos, 64 archivos JS, 12 bloques inline en 49 HTML, dos chequeos Deno y regresiones PostgreSQL.
+- Cambios aislados en `marketing/stage-4-catalog-conversion`. **Pendiente QA visual/manual de las 32 experiencias en escritorio, tablet y móvil; la etapa no se cierra todavía.**
 
 ---
 
