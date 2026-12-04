@@ -371,9 +371,15 @@ BEGIN
   IF coalesce(p_dynamic_texts, '{}'::jsonb) ? 'flImgStorage' THEN
     IF length(coalesce(p_dynamic_texts ->> 'flImgStorage', '')) > 512
        OR coalesce(p_dynamic_texts ->> 'flImgStorage', '') !~*
-         '^storage://gift_photos_private/gift_photo_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|gif)
-    RAISE EXCEPTION 'Demasiadas fotografías';
-  END IF;
+          '^storage://gift_photos_private/gift_photo_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|gif)
+     THEN
+       RAISE EXCEPTION 'Referencia de fotografía privada inválida';
+     END IF;
+   END IF;
+
+   IF coalesce(cardinality(p_photo_urls), 0) > 10 THEN
+     RAISE EXCEPTION 'Demasiadas fotografías';
+   END IF;
 
   FOREACH v_photo_url IN ARRAY coalesce(p_photo_urls, ARRAY[]::text[])
   LOOP
