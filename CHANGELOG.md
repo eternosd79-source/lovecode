@@ -1,3 +1,12 @@
+## [4.10.0-view-security-and-homepage-cleanup]
+
+- Las vistas heredadas `affiliate_summary` y `orders_with_time_left` se configuran con `security_invoker = true`; se revoca el acceso directo de roles de navegador y se agregan pruebas SQL de regresión.
+- Eliminada de la página pública la sección promocional de alianzas, junto con sus enlaces de navegación, referencia junto a precios y estilos; se mantiene la infraestructura QR interna.
+- Actualizada la hoja de estilos a `style.css?v=9` y el Service Worker a `cc-v4.1.2` para invalidar la caché anterior.
+- CI en el commit `e39650fe`: 56/56 pruebas Node, verificación Deno y migraciones 008–011 con regresiones PostgreSQL aprobadas.
+
+---
+
 ## [4.9.0-admin-output-and-plan-smoke-hardening]
 
 - El panel administrativo escapa el mensaje de error remoto del generador de cupones antes de insertarlo en HTML.
