@@ -1278,7 +1278,73 @@ BEGIN
 END;
 $retire_legacy$;
 
--- 9) Keep the legacy bucket readable for already-delivered gifts, but
+-- 9) Data-integrity constraints and indexes that were missing from the
+-- live migration history. NOT VALID avoids an eager scan at ADD time;
+-- validation below confirms all existing records comply before COMMIT.
+DO $integrity_constraints$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.orders'::regclass
+      AND conname = 'check_price_range'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT check_price_range
+      CHECK (price >= 0 AND price <= 9999) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.orders'::regclass
+      AND conname = 'check_customer_name_length'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT check_customer_name_length
+      CHECK (length(customer_name) > 0 AND length(customer_name) <= 200) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.orders'::regclass
+      AND conname = 'check_target_name_length'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT check_target_name_length
+      CHECK (length(target_name) > 0 AND length(target_name) <= 200) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.affiliates'::regclass
+      AND conname = 'check_referrals_count'
+  ) THEN
+    ALTER TABLE public.affiliates
+      ADD CONSTRAINT check_referrals_count CHECK (total_referrals >= 0) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.affiliates'::regclass
+      AND conname = 'check_earned_amount'
+  ) THEN
+    ALTER TABLE public.affiliates
+      ADD CONSTRAINT check_earned_amount CHECK (total_earned >= 0) NOT VALID;
+  END IF;
+END;
+$integrity_constraints$;
+
+ALTER TABLE public.orders VALIDATE CONSTRAINT check_price_range;
+ALTER TABLE public.orders VALIDATE CONSTRAINT check_customer_name_length;
+ALTER TABLE public.orders VALIDATE CONSTRAINT check_target_name_length;
+ALTER TABLE public.affiliates VALIDATE CONSTRAINT check_referrals_count;
+ALTER TABLE public.affiliates VALIDATE CONSTRAINT check_earned_amount;
+
+CREATE INDEX IF NOT EXISTS idx_orders_template_name
+  ON public.orders (template_name);
+CREATE INDEX IF NOT EXISTS idx_referrals_status
+  ON public.referrals (status);
+
+-- 10) Keep the legacy bucket readable for already-delivered gifts, but
 -- disable all anonymous writes. All new customer photos use the private bucket.
 UPDATE storage.buckets
 SET file_size_limit = 5242880,
@@ -1289,7 +1355,7 @@ DROP POLICY IF EXISTS "Permitir subida publica a user_uploads" ON storage.object
 DROP POLICY IF EXISTS "Permitir subida controlada a user_uploads" ON storage.objects;
 DROP POLICY IF EXISTS "Permitir subidas publicas" ON storage.objects;
 
--- 10) Fail migration if any unexpected anonymous SELECT/ALL policy remains.
+-- 11) Fail migration if any unexpected anonymous SELECT/ALL policy remains.
 DO $policy_check$
 DECLARE
   v_table text;
