@@ -1499,7 +1499,7 @@ async function generarPedido() {
         const params = new URLSearchParams({
             orderReference,
             plan: plan.label,
-            price: String(plan.price),
+            price: String(createdOrder.price ?? plan.price),
             tpl: tpl.name,
             name: para
         });
