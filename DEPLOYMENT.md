@@ -20,8 +20,8 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 1. Haz un backup completo.
 2. Crea una instancia de staging y copia la estructura/datos de prueba necesarios.
-3. Confirma que la estructura base y las migraciones 002–007 están aplicadas.
-4. Ejecuta `supabase/migrations/008_security_hardening.sql` en staging.
+3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El historial real de la instancia no refleja todas las políticas y funciones que ya existen; no vuelvas a ejecutar 004–007 a ciegas.
+4. En el clon de staging, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
 5. Ejecuta en este orden `supabase/migrations/009_order_access_rpcs.sql` y `supabase/migrations/010_private_gift_photos.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
@@ -30,7 +30,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009 y 010 al final. No detengas el script antes de completar las tres migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009 y 010. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
+Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
 
 ## 3. Variables y secretos
 
