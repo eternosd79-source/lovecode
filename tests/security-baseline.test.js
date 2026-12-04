@@ -591,6 +591,8 @@ test("campaign attribution persists only temporary UTM labels and counts funnel 
   assert.match(checkout, /paid_order_submitted/);
   assert.match(checkout, /utm_source/);
   assert.match(personalizer, /campaign-analytics\.js/);
+  assert.match(personalizer, /env-config\.js/);
+  assert.match(personalizer, /supabase-js@2/);
   assert.match(personalizer, /gift_opened/);
   assert.match(campaignPrivacy, /24 horas/);
 });
