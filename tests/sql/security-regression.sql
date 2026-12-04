@@ -46,6 +46,16 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'private photos must not have anonymous object read policies';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage'
+      AND tablename = 'objects'
+      AND cmd IN ('INSERT', 'ALL')
+      AND ('anon' = ANY(roles) OR 'public' = ANY(roles))
+      AND coalesce(with_check, '') ILIKE '%user_uploads%'
+  ) THEN
+    RAISE EXCEPTION 'legacy public bucket must not accept anonymous uploads';
+  END IF;
 END;
 $test_private_bucket_config$;
 
