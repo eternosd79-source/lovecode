@@ -73,7 +73,8 @@
     const attribution = getAttribution();
     if (settings.once) {
       const onceKey = "cc_campaign_once_v1:" + event + ":" + window.location.pathname +
-        ":" + attribution.source + ":" + attribution.campaign + ":" + attribution.content;
+        ":" + attribution.source + ":" + attribution.medium + ":" +
+        attribution.campaign + ":" + attribution.content;
       try {
         if (sessionStorage.getItem(onceKey) === "1") return Promise.resolve(false);
         sessionStorage.setItem(onceKey, "1");
