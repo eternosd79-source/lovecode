@@ -37,6 +37,10 @@ La Etapa 2 convierte las experiencias marcadas gratis en pedidos reales: nombre 
 
 **Hallazgos críticos que pasan a la Etapa 6:** `public.Pedidos` tiene RLS desactivado; existen dos vistas con comportamiento SECURITY DEFINER (`affiliate_summary` y `orders_with_time_left`); 10 funciones SECURITY DEFINER son ejecutables por `anon` y/o `authenticated`; 13 funciones tienen `search_path` mutable; la protección de contraseñas filtradas está desactivada y existe una combinación de políticas permisivas duplicadas en `orders`. Debe revisarse el uso de cada objeto y definirse sus permisos antes de corregirlos; habilitar RLS sin políticas apropiadas puede bloquear el sistema. No se aplicó ninguna remediación automática.
 
+**Etapa 4 — catálogo y conversión (implementación en progreso, sin cierre CI):** el catálogo tiene 32 productos con rutas existentes; se retiró la referencia rota a `Boulevard_Pareja` y se añadieron las experiencias existentes `perdon_osito` y `cover_girl` con sus textos personalizables. El filtro `Reconciliación` ahora muestra la experiencia de perdón; los filtros aceptan categorías secundarias, enlaces directos sin distinción de tildes y exponen el estado accesible/contador de resultados. El grid se ajustó para pantallas móviles y las miniaturas ausentes no dejan iconos de imagen rota.
+
+**Pendientes de cierre de la Etapa 4:** CI completa de esta rama, prueba visual y funcional de las 32 vistas previas, verificación del paso de personalización/checkout por tipo de producto, pruebas de foto y texto, revisión de precios/condiciones y validación móvil. No sumar sus 5 puntos hasta completar estos controles.
+
 **Avance ponderado cerrado: 75% (58% base + 9 + 8 puntos).** La etapa 3 ya tiene código y CI aprobados, pero sus seis puntos no se suman al avance cerrado hasta validar la integración en staging y el recorrido real. Esta cifra mide hitos validados, no certifica operación en producción.
 
 **Pendiente antes de promocionar públicamente:** implementar y probar límites antiabuso/rate limiting del regalo gratis (Etapa 6), aplicar y validar las migraciones en un Supabase staging real y completar pruebas de extremo a extremo.
