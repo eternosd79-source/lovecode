@@ -2853,87 +2853,46 @@ iframe {
 }
 
 
-/* RESTAURANT QR CONTEXT BANNER */
-.restaurant-context-banner {
-    position: relative;
-    z-index: 4;
+/* Generic free-gift QR offer banner */
+.qr-offer-banner {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
+    align-items: flex-start;
+    gap: 14px;
     width: min(760px, calc(100% - 32px));
-    margin: 16px auto -4px;
-    padding: 12px 16px;
+    margin: 16px auto 0;
+    padding: 16px 18px;
     color: #fff5f8;
-    border: 1px solid rgba(233,30,140,.3);
-    border-radius: 14px;
-    background: rgba(233,30,140,.09);
-    box-shadow: 0 8px 28px rgba(0,0,0,.16);
+    border: 1px solid rgba(233,30,140,.28);
+    border-radius: 16px;
+    background: rgba(233,30,140,.08);
+    box-shadow: 0 8px 28px rgba(0,0,0,.14);
 }
-
-.restaurant-context-banner[hidden] {
-    display: none;
-}
-
-.restaurant-context-banner > i {
-    color: #f9a8d4;
-    font-size: 1.1rem;
-}
-
-.restaurant-context-banner div {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 7px;
-}
-
-.restaurant-context-banner strong {
-    font-size: .9rem;
-}
-
-.restaurant-context-banner span {
-    color: #d0b7ca;
-    font-size: .78rem;
-}
-
-.restaurant-context-offer {
-    flex-basis: 100%;
-    margin: 4px 0 0;
+.qr-offer-banner[hidden] { display: none; }
+.qr-offer-icon { font-size: 1.7rem; line-height: 1; }
+.qr-offer-content { display: grid; gap: 7px; }
+.qr-offer-content strong { font-size: .98rem; }
+.qr-offer-content p {
+    margin: 0;
     color: #f7e6f0;
-    font-size: .8rem;
-    line-height: 1.45;
+    font-size: .86rem;
+    line-height: 1.5;
 }
-
-.restaurant-context-cta {
+.qr-offer-cta {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: fit-content;
-    margin-top: 5px;
-    padding: 8px 13px;
-    border-radius: 9px;
+    margin-top: 3px;
+    padding: 9px 14px;
+    border-radius: 10px;
     color: #fff;
     background: linear-gradient(135deg, #e91e8c, #9c27b0);
-    font-size: .8rem;
+    font-size: .84rem;
     font-weight: 700;
     text-decoration: none;
     transition: transform .18s ease, filter .18s ease;
 }
-
-.restaurant-context-cta:hover {
-    filter: brightness(1.12);
-    transform: translateY(-1px);
-}
-
+.qr-offer-cta:hover { filter: brightness(1.12); transform: translateY(-1px); }
 @media (max-width: 520px) {
-    .restaurant-context-banner {
-        justify-content: flex-start;
-        align-items: flex-start;
-        margin-top: 10px;
-    }
-
-    .restaurant-context-banner div {
-        flex-direction: column;
-        gap: 2px;
-    }
+    .qr-offer-banner { width: calc(100% - 24px); margin-top: 10px; padding: 13px; }
 }
