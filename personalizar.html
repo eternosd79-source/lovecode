@@ -1429,66 +1429,67 @@ async function generarPedido() {
         dynTxts.flD   = document.getElementById('inpFlD')?.value || '20';
     }
 
-    const orderData = {
-        customer_name:  para,
-        target_name:    para,
-        plan_name:      plan.label,
-        price:          plan.price,
-        template_id:    null,
-        template_name:  tpl?.name || 'N/A',
-        custom_date:    fecha,
-        custom_message: dynTxts.message || dynTxts.title || para,
-        photo_urls:     fotoUrl ? [fotoUrl] : [],
-        music_url:      selectedSong || '',
-        music_start:    parseInt(document.getElementById('inpMStart')?.value) || 0,
-        music_duration: parseInt(document.getElementById('inpMDur')?.value)   || 30,
-        dynamic_texts:  dynTxts,
-        status:         'pending',
+    const serverPlanNames = {
+        basico: 'Básico ($1.50, 2 semanas)',
+        personalizado: 'Con Fotos ($3, 2.5 mes., Fotos)',
+        ultra: 'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'
     };
-
-    console.log("CC_Personalizar: Guardando pedido en Supabase...", orderData);
-
-    let displayId = `LC-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
-    let fullId    = displayId;
-
-    try {
-        if (db) {
-            // Intentar obtener ID real de la plantilla si existe en la tabla templates
-            try {
-                const { data: t, error: tErr } = await db.from('templates').select('id').eq('slug', tpl?.id).maybeSingle();
-                if (t) {
-                    orderData.template_id = t.id;
-                } else {
-                    console.warn("CC_Personalizar: Template slug no encontrado en tabla templates:", tpl?.id);
-                }
-            } catch (e) {
-                console.warn("CC_Personalizar: Error consultando template_id:", e);
-            }
-
-            const { data: ins, error } = await db.from('orders').insert([orderData]).select();
-            if (error) {
-                console.error("CC_Personalizar: Error al insertar orden:", error);
-                throw error;
-            }
-
-            if (ins && ins[0]) {
-                fullId    = ins[0].id;
-                displayId = fullId.substring(0, 8).toUpperCase();
-                localStorage.setItem('lastOrderId', fullId);
-                console.log("CC_Personalizar: Pedido guardado exitosamente con ID:", fullId);
-            }
-        } else {
-            console.error("CC_Personalizar: No hay conexión con la base de datos Supabase");
-        }
-    } catch (e) {
-        console.warn('[Supabase] Error crítico de persistencia, usando ID local:', e);
-        alert("Hubo un problema al guardar tu personalización en la nube. Intentaremos continuar de forma local, pero el link podría no funcionar después.");
+    const serverPlanName = serverPlanNames[currentPlan];
+    if (!serverPlanName || !tpl?.id || !tpl?.name) {
+        alert('No se pudo validar la plantilla o el plan. Vuelve al catálogo e inténtalo nuevamente.');
+        btnPay.disabled = false;
+        document.getElementById('spinIcoPay').style.display = 'none';
+        document.getElementById('payIco').style.display = 'inline-block';
+        return;
     }
 
-    // Redirigir a pasarela con toda la información necesaria
-    const targetUrl = `pasarela.html?orderId=${encodeURIComponent(fullId)}&plan=${encodeURIComponent(plan.label)}&price=${plan.price}&tpl=${encodeURIComponent(tpl?.name || '')}&name=${encodeURIComponent(para)}`;
-    console.log("CC_Personalizar: Redirigiendo a pasarela:", targetUrl);
-    window.location.href = targetUrl;
+    // Los pedidos se crean solo mediante la RPC segura: el servidor determina
+    // precio, estado, vigencia y tokens. Nunca se genera un ID local de respaldo.
+    try {
+        if (!db || typeof db.rpc !== 'function') {
+            throw new Error('No hay conexión segura con el servicio de pedidos. Inténtalo nuevamente.');
+        }
+
+        const { data: createdOrder, error } = await db.rpc('create_order_secure', {
+            p_customer_name: para,
+            p_target_name: para,
+            p_plan_name: serverPlanName,
+            p_template_slug: tpl.id,
+            p_template_name: tpl.name,
+            p_custom_date: fecha || null,
+            p_custom_message: dynTxts.message || dynTxts.title || para,
+            p_photo_urls: fotoUrl ? [fotoUrl] : [],
+            p_music_url: selectedSong || null,
+            p_music_start: Number.parseInt(document.getElementById('inpMStart')?.value, 10) || 0,
+            p_music_duration: Number.parseInt(document.getElementById('inpMDur')?.value, 10) || 30,
+            p_dynamic_texts: { ...dynTxts, ultra_benefit: 'zip' },
+            p_promo_code: null
+        });
+
+        if (error) throw error;
+        if (!createdOrder?.id || !createdOrder?.tracking_token) {
+            throw new Error('El servidor no devolvió un pedido válido.');
+        }
+
+        const orderReference = String(createdOrder.id).slice(0, 8).toUpperCase();
+        sessionStorage.setItem('lastOrderReference', orderReference);
+        sessionStorage.setItem('pendingTrackingToken', createdOrder.tracking_token);
+
+        const params = new URLSearchParams({
+            orderReference,
+            plan: plan.label,
+            price: String(plan.price),
+            tpl: tpl.name,
+            name: para
+        });
+        window.location.href = 'pasarela.html?' + params.toString();
+    } catch (error) {
+        console.error('[CC_Personalizar] No se pudo crear el pedido:', error);
+        alert(error?.message || 'No se pudo crear el pedido. Inténtalo nuevamente.');
+        btnPay.disabled = false;
+        document.getElementById('spinIcoPay').style.display = 'none';
+        document.getElementById('payIco').style.display = 'inline-block';
+    }
 }
 </script>
 </body>
