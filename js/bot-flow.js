@@ -224,14 +224,6 @@ if (btnBotComprar) {
             title: 'Para ' + destino,
             ultra_benefit: 'zip'
         };
-        const restaurantQrToken = new URLSearchParams(window.location.search).get('qr');
-        if (restaurantQrToken) {
-            const qrUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-            if (!qrUuidPattern.test(restaurantQrToken)) {
-                throw new Error('El código QR del restaurante no es válido. Vuelve a escanearlo.');
-            }
-            dynamicTexts.restaurant_qr_token = restaurantQrToken;
-        }
         if (imagenPublica) {
             dynamicTexts.flImg = imagenPublica;
             dynamicTexts.flS = "50";
