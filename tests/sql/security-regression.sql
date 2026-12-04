@@ -59,6 +59,46 @@ BEGIN
 END;
 $test_private_bucket_config$;
 
+DO $test_integrity_constraints$
+DECLARE
+  v_name text;
+BEGIN
+  FOREACH v_name IN ARRAY ARRAY[
+    'check_price_range',
+    'check_customer_name_length',
+    'check_target_name_length'
+  ] LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'public.orders'::regclass
+        AND conname = v_name
+        AND convalidated
+    ) THEN
+      RAISE EXCEPTION 'validated order integrity constraint missing: %', v_name;
+    END IF;
+  END LOOP;
+
+  FOREACH v_name IN ARRAY ARRAY[
+    'check_referrals_count',
+    'check_earned_amount'
+  ] LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'public.affiliates'::regclass
+        AND conname = v_name
+        AND convalidated
+    ) THEN
+      RAISE EXCEPTION 'validated affiliate integrity constraint missing: %', v_name;
+    END IF;
+  END LOOP;
+
+  IF to_regclass('public.idx_orders_template_name') IS NULL
+     OR to_regclass('public.idx_referrals_status') IS NULL THEN
+    RAISE EXCEPTION 'expected supporting order/referral index is missing';
+  END IF;
+END;
+$test_integrity_constraints$;
+
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
