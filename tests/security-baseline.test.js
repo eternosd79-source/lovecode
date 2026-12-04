@@ -20,6 +20,7 @@ const restaurantAdminHtml = read("restaurant-admin.html");
 const restaurantDashboardHtml = read("restaurant-dashboard.html");
 const headers = read("_headers");
 const restaurantContext = read("js/restaurant-context.js");
+const mainFixed = read("js/main-fixed.js");
 const bootstrapSchema = read("supabase_schema.sql");
 const checkout = read("js/checkout.js");
 const catalog = read("js/catalog.js");
@@ -52,6 +53,16 @@ test("restaurant partner section is transparent about pilot readiness", () => {
   assert.match(indexHtml, /fase piloto/i);
   assert.match(indexHtml, /wa\.me\/593990480389/);
   assert.match(indexHtml, /rel="noopener noreferrer"/);
+});
+
+test("restaurant QR route advertises and filters free 24-hour experiences", () => {
+  assert.match(indexHtml, /id="restaurantGiftCta"/);
+  assert.match(indexHtml, /experiencia digital gratis durante 24 horas/i);
+  assert.match(indexHtml, /conserva sus textos originales/i);
+  assert.match(restaurantContext, /freeFilter\.click\(\)/);
+  assert.match(restaurantContext, /if \(giftCta\) giftCta\.hidden = false/);
+  assert.match(mainFixed, /btn\.dataset\.filter \|\| btn\.dataset\.cat \|\| 'all'/);
+  assert.match(checkout, /dynamicTexts\.restaurant_qr_token = restaurantQrToken/);
 });
 
 test("all template pages include the shared personalization bridge", () => {
