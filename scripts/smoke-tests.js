@@ -68,21 +68,30 @@ function testCatalogIntegrity() {
   const coverGirl = readProjectFile('cover_girl/index.html');
   const perdonOsito = readProjectFile('perdon_osito/index.html');
 
-  const catalogMatch = catalog.match(/const catalogData = \\[([\\s\\S]*?)\\n\\];/);
-  if (!catalogMatch) throw new Error('Catalog data array not found.');
+  const listStart = catalog.indexOf('const catalogData = [');
+  const listEnd = catalog.indexOf('\n];', listStart);
+  if (listStart < 0 || listEnd < 0) throw new Error('Catalog data array not found.');
 
-  const productBlocks = Array.from(catalogMatch[1].matchAll(/^ {4}\\{([\\s\\S]*?)^ {4}\\},?$/gm));
-  const products = productBlocks.map(match => {
-    const block = match[1];
-    const id = (block.match(/^\\s*id:\\s*"([^"]+)"/m) || [])[1];
-    const productPath = (block.match(/^\\s*path:\\s*"([^"]+)"/m) || [])[1];
-    const badge = (block.match(/^\\s*badge:\\s*"([^"]+)"/m) || [])[1] || '';
-    const categoriesMatch = block.match(/^\\s*categories:\\s*\\[([^\\]]*)\\]/m);
-    const categories = categoriesMatch
-      ? Array.from(categoriesMatch[1].matchAll(/"([^"]+)"/g)).map(value => value[1])
-      : [];
-    return { id, path: productPath, badge, categories };
-  }).filter(product => product.id);
+  const listBody = catalog.slice(listStart, listEnd);
+  const productBlocks = listBody.split('\n    {').slice(1).map(entry => {
+    let end = entry.indexOf('\n    },');
+    if (end < 0) end = entry.indexOf('\n    }');
+    return entry.slice(0, end < 0 ? entry.length : end);
+  });
+  const readStringField = (block, field) => {
+    const marker = field + ': "';
+    const startAt = block.indexOf(marker);
+    if (startAt < 0) return '';
+    const valueStart = startAt + marker.length;
+    const valueEnd = block.indexOf('"', valueStart);
+    return valueEnd < 0 ? '' : block.slice(valueStart, valueEnd);
+  };
+  const products = productBlocks.map(block => ({
+    id: readStringField(block, 'id'),
+    path: readStringField(block, 'path'),
+    reconciliation: block.includes('badge: "Reconciliación"')
+      || block.includes('categories: ["Reconciliación"]')
+  })).filter(product => product.id);
 
   assertEqual(products.length, 32, 'published catalog product count');
 
@@ -92,9 +101,7 @@ function testCatalogIntegrity() {
     }
   });
 
-  assertEqual(products.filter(product =>
-    product.badge.startsWith('Reconciliación') || product.categories.includes('Reconciliación')
-  ).length, 1, 'reconciliation filter has a real product');
+  assertEqual(products.filter(product => product.reconciliation).length, 1, 'reconciliation filter has a real product');
   assertEqual(products.filter(product => product.id === 'perdon_osito').length, 1, 'apology experience is listed');
   assertEqual(products.filter(product => product.id === 'cover_girl').length, 1, 'Cover Girl experience is listed');
 
