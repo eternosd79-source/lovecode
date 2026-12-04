@@ -857,6 +857,483 @@ BEGIN
     END IF;
   END IF;
 
+  IF coalesce(p_dynamic_texts, '{}'::jsonb) ? 'flImgStorage' THEN
+    IF length(coalesce(p_dynamic_texts ->> 'flImgStorage', '')) > 512
+       OR coalesce(p_dynamic_texts ->> 'flImgStorage', '') !~*
+         '^storage://gift_photos_private/gift_photo_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|gif)
+    RAISE EXCEPTION 'Demasiadas fotografías';
+  END IF;
+
+  FOREACH v_photo_url IN ARRAY coalesce(p_photo_urls, ARRAY[]::text[])
+  LOOP
+    IF length(v_photo_url) > 2048 OR v_photo_url !~* '^https://' THEN
+      RAISE EXCEPTION 'URL de fotografía no permitida';
+    END IF;
+  END LOOP;
+
+  IF p_music_url IS NOT NULL
+     AND (length(p_music_url) > 2048 OR p_music_url !~* '^https://') THEN
+    RAISE EXCEPTION 'URL de música no permitida';
+  END IF;
+
+  IF coalesce(p_music_start, 0) < 0
+     OR coalesce(p_music_duration, 30) NOT BETWEEN 1 AND 600 THEN
+    RAISE EXCEPTION 'Parámetros de música inválidos';
+  END IF;
+
+  -- Free demo orders activate automatically; paid plans stay pending
+  -- until a verified administrator approves the receipt.
+  IF v_price = 0.00 THEN
+    v_status := 'paid';
+  END IF;
+
+  -- Validate and lock coupons again at the point of purchase.
+  IF nullif(trim(coalesce(p_promo_code, '')), '') IS NOT NULL THEN
+    SELECT *
+      INTO v_promo
+      FROM public.promo_codes
+      WHERE upper(code) = upper(trim(p_promo_code))
+      FOR UPDATE;
+
+    IF NOT FOUND OR v_promo.is_used IS DISTINCT FROM false THEN
+      RAISE EXCEPTION 'Código promocional inválido o ya utilizado';
+    END IF;
+
+    IF v_promo.template_id IS NOT NULL
+       AND lower(v_promo.template_id) <> lower(p_template_slug) THEN
+      RAISE EXCEPTION 'El código no corresponde a esta plantilla';
+    END IF;
+
+    IF v_promo.plan_name IS NOT NULL THEN
+      IF (lower(v_promo.plan_name) = 'basico' AND v_price <> 1.50)
+         OR (lower(v_promo.plan_name) = 'personalizado' AND v_price <> 3.00)
+         OR (lower(v_promo.plan_name) = 'ultra' AND v_price <> 4.50)
+         OR lower(v_promo.plan_name) NOT IN ('basico', 'personalizado', 'ultra') THEN
+        RAISE EXCEPTION 'El código no corresponde al plan seleccionado';
+      END IF;
+    END IF;
+
+    v_status := 'paid';
+  END IF;
+
+  -- Assign the expiration timestamp inside the same transaction so free
+  -- demos and pre-paid coupons do not depend on a later UPDATE trigger.
+  IF v_status = 'paid' THEN
+    CASE v_price
+      WHEN 0.00 THEN v_expires_at := now() + interval '24 hours';
+      WHEN 1.50 THEN v_expires_at := now() + interval '14 days';
+      WHEN 3.00 THEN v_expires_at := now() + interval '75 days';
+      WHEN 4.50 THEN
+        IF coalesce(p_dynamic_texts ->> 'ultra_benefit', 'zip') = 'hosting' THEN
+          v_expires_at := now() + interval '273 days';
+        ELSE
+          v_expires_at := now() + interval '180 days';
+        END IF;
+      ELSE RAISE EXCEPTION 'No hay duración configurada para este plan';
+    END CASE;
+  END IF;
+
+  INSERT INTO public.orders (
+    customer_name,
+    target_name,
+    plan_name,
+    price,
+    template_id,
+    template_name,
+    custom_date,
+    custom_message,
+    photo_urls,
+    music_url,
+    music_start,
+    music_duration,
+    dynamic_texts,
+    status,
+    created_at,
+    expires_at
+  ) VALUES (
+    trim(p_customer_name),
+    trim(p_target_name),
+    trim(p_plan_name),
+    v_price,
+    v_template.id,
+    v_template.name,
+    nullif(trim(coalesce(p_custom_date, '')), ''),
+    nullif(trim(coalesce(p_custom_message, '')), ''),
+    coalesce(p_photo_urls, ARRAY[]::text[]),
+    nullif(trim(coalesce(p_music_url, '')), ''),
+    coalesce(p_music_start, 0),
+    coalesce(p_music_duration, 30),
+    coalesce(p_dynamic_texts, '{}'::jsonb),
+    v_status,
+    now(),
+    v_expires_at
+  )
+  RETURNING * INTO v_order;
+
+  IF p_promo_code IS NOT NULL AND nullif(trim(p_promo_code), '') IS NOT NULL THEN
+    UPDATE public.promo_codes
+       SET is_used = true,
+           used_by = v_order.id
+     WHERE code = v_promo.code;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'id', v_order.id,
+    'tracking_token', v_order.tracking_token,
+    'gift_token', v_order.gift_token,
+    'customer_name', v_order.customer_name,
+    'target_name', v_order.target_name,
+    'plan_name', v_order.plan_name,
+    'price', v_order.price,
+    'expires_at', v_order.expires_at,
+    'status', v_order.status,
+    'template_id', v_order.template_id,
+    'template_name', v_order.template_name
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_order_secure(
+  text, text, text, text, text, uuid, text, text, text[], text,
+  integer, integer, jsonb, text
+) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_order_secure(
+  text, text, text, text, text, uuid, text, text, text[], text,
+  integer, integer, jsonb, text
+) TO anon, authenticated;
+
+-- 5) Limited coupon validation. No listing, used_by ID, or other coupons exposed.
+CREATE OR REPLACE FUNCTION public.validate_promo_code(
+  p_code text,
+  p_template_slug text,
+  p_plan_name text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+  v_promo public.promo_codes%ROWTYPE;
+  v_price_label text;
+BEGIN
+  IF length(trim(coalesce(p_code, ''))) NOT BETWEEN 4 AND 40 THEN
+    RETURN jsonb_build_object('valid', false, 'message', 'Código inválido o ya utilizado');
+  END IF;
+
+  SELECT *
+    INTO v_promo
+    FROM public.promo_codes
+    WHERE upper(code) = upper(trim(p_code));
+
+  IF NOT FOUND OR v_promo.is_used IS DISTINCT FROM false THEN
+    RETURN jsonb_build_object('valid', false, 'message', 'Código inválido o ya utilizado');
+  END IF;
+
+  IF v_promo.template_id IS NOT NULL
+     AND lower(v_promo.template_id) <> lower(coalesce(p_template_slug, '')) THEN
+    RETURN jsonb_build_object('valid', false, 'message', 'Código válido para otra plantilla');
+  END IF;
+
+  IF v_promo.plan_name IS NOT NULL THEN
+    v_price_label := substring(coalesce(p_plan_name, '') from '\$([0-9]+(\.[0-9]{1,2})?)');
+    IF (lower(v_promo.plan_name) = 'basico' AND v_price_label <> '1.50')
+       OR (lower(v_promo.plan_name) = 'personalizado' AND v_price_label NOT IN ('3', '3.00'))
+       OR (lower(v_promo.plan_name) = 'ultra' AND v_price_label <> '4.50')
+       OR lower(v_promo.plan_name) NOT IN ('basico', 'personalizado', 'ultra') THEN
+      RETURN jsonb_build_object('valid', false, 'message', 'El código no corresponde al plan seleccionado');
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'valid', true,
+    'code', v_promo.code,
+    'template_id', v_promo.template_id,
+    'plan_name', v_promo.plan_name,
+    'message', 'Código válido'
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.validate_promo_code(text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.validate_promo_code(text, text, text) TO anon, authenticated;
+
+-- 6) Private order lookup. It accepts only the unguessable tracking token
+-- and does not return the tracking token itself.
+DROP FUNCTION IF EXISTS public.search_order_by_id(text);
+DROP FUNCTION IF EXISTS public.get_order_safe(text);
+DROP FUNCTION IF EXISTS public.get_order_by_id(uuid);
+DROP FUNCTION IF EXISTS public.get_order_by_target_name(text);
+DROP FUNCTION IF EXISTS public.get_order_status_info(uuid);
+
+CREATE OR REPLACE FUNCTION public.search_order_by_id(p_tracking_token text)
+RETURNS TABLE (
+  id uuid,
+  template_name text,
+  plan_name text,
+  target_name text,
+  status text,
+  final_link text,
+  zip_url text,
+  created_at timestamptz,
+  expires_at timestamptz,
+  template_id uuid,
+  ultra_benefit text,
+  gift_token uuid
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+  SELECT
+    o.id,
+    o.template_name,
+    o.plan_name,
+    o.target_name,
+    o.status,
+    CASE WHEN o.status = 'paid' THEN o.final_link ELSE NULL END,
+    CASE WHEN o.status = 'paid' THEN o.zip_url ELSE NULL END,
+    o.created_at,
+    o.expires_at,
+    o.template_id,
+    CASE WHEN o.status = 'paid' THEN o.dynamic_texts ->> 'ultra_benefit' ELSE NULL END,
+    CASE WHEN o.status = 'paid' THEN o.gift_token ELSE NULL END
+  FROM public.orders AS o
+  WHERE o.tracking_token::text = lower(trim(coalesce(p_tracking_token, '')))
+  LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.search_order_by_id(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.search_order_by_id(text) TO anon, authenticated;
+
+-- 7) Public gift-view RPC. The gift token is a separate shareable capability;
+-- it returns gift content only, and only after the order is paid/active.
+CREATE OR REPLACE FUNCTION public.get_gift_by_token(p_gift_token text)
+RETURNS TABLE (
+  target_name text,
+  custom_date text,
+  custom_message text,
+  photo_urls text[],
+  music_url text,
+  music_start integer,
+  music_duration integer,
+  dynamic_texts jsonb
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+  SELECT
+    o.target_name,
+    o.custom_date,
+    o.custom_message,
+    o.photo_urls,
+    o.music_url,
+    o.music_start,
+    o.music_duration,
+    o.dynamic_texts
+  FROM public.orders AS o
+  WHERE o.gift_token::text = lower(trim(coalesce(p_gift_token, '')))
+    AND o.status = 'paid'
+  LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
+
+-- 8) Secure the legacy expiry trigger chain and retire obsolete public RPCs.
+-- Migrations 002 and the historical bootstrap schema installed several expiry
+-- helpers. Their update trigger must not overwrite a server-selected expiry.
+
+CREATE OR REPLACE FUNCTION public.get_plan_duration_hours(plan_text text)
+RETURNS integer
+LANGUAGE plpgsql
+IMMUTABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF plan_text ILIKE '%$0%' OR plan_text ILIKE '%Gratis%' OR plan_text ILIKE '%Demo%' THEN
+    RETURN 24;
+  ELSIF plan_text ILIKE '%$4.50%' OR plan_text ILIKE '%Ultra%' OR plan_text ILIKE '%Premium%' THEN
+    RETURN 4320;
+  ELSIF plan_text ILIKE '%$3%' OR plan_text ILIKE '%Personalizado%' OR plan_text ILIKE '%Fotograf%' THEN
+    RETURN 1800;
+  ELSIF plan_text ILIKE '%$1.50%' OR plan_text ILIKE '%Básico%' OR plan_text ILIKE '%Basico%' THEN
+    RETURN 336;
+  ELSE
+    RETURN 336;
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_payment()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF NEW.status = 'paid'
+     AND OLD.status IS DISTINCT FROM 'paid'
+     AND NEW.expires_at IS NULL THEN
+    NEW.expires_at := now() + (public.get_plan_duration_hours(NEW.plan_name) * interval '1 hour');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF NEW.status = 'paid' AND NEW.expires_at IS NULL THEN
+    NEW.expires_at := now() + (public.get_plan_duration_hours(NEW.plan_name) * interval '1 hour');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Historical bootstrap also installed this trigger as SECURITY DEFINER.
+-- No elevated access is needed to set NEW.expires_at, so use INVOKER.
+CREATE OR REPLACE FUNCTION public.set_expires_at_on_paid()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF NEW.status = 'paid' AND NEW.expires_at IS NULL THEN
+    NEW.expires_at := now() + (public.get_plan_duration_hours(NEW.plan_name) * interval '1 hour');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- The expiry job remains callable by its owner/pg_cron role, with a pinned path.
+CREATE OR REPLACE FUNCTION public.expire_old_orders()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+  expired_count integer;
+BEGIN
+  UPDATE public.orders
+     SET status = 'expired'
+   WHERE status = 'paid'
+     AND expires_at IS NOT NULL
+     AND expires_at < now();
+
+  GET DIAGNOSTICS expired_count = ROW_COUNT;
+  IF expired_count > 0 THEN
+    RAISE NOTICE 'CorazónCódigo: % orden(es) expiradas procesadas', expired_count;
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.expire_old_orders() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.log_order_changes() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_plan_duration_hours(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.set_expires_at_on_payment() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.set_expires_at_on_insert() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.set_expires_at_on_paid() FROM PUBLIC, anon, authenticated;
+
+-- Full-row status lookup and legacy counters have been replaced by narrow,
+-- capability-scoped tracking/gift RPCs and the public aggregate count.
+DROP FUNCTION IF EXISTS public.get_order_status_info(uuid);
+DROP FUNCTION IF EXISTS public.get_total_paid_orders();
+DROP FUNCTION IF EXISTS public.get_paid_orders_count();
+
+DO $retire_legacy$
+BEGIN
+  IF to_regprocedure('public.insert_order_safe(text,text,text,numeric,uuid,text,text)') IS NOT NULL THEN
+    EXECUTE 'DROP FUNCTION public.insert_order_safe(text,text,text,numeric,uuid,text,text)';
+  END IF;
+  IF to_regprocedure('public.redeem_promo_code(text,uuid)') IS NOT NULL THEN
+    EXECUTE 'DROP FUNCTION public.redeem_promo_code(text,uuid)';
+  END IF;
+  IF to_regprocedure('public.get_order_by_target_name(text)') IS NOT NULL THEN
+    EXECUTE 'DROP FUNCTION public.get_order_by_target_name(text)';
+  END IF;
+
+  IF to_regclass('public.affiliate_summary') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated';
+  END IF;
+  IF to_regclass('public.orders_with_time_left') IS NOT NULL THEN
+    EXECUTE 'REVOKE ALL ON TABLE public.orders_with_time_left FROM PUBLIC, anon, authenticated';
+  END IF;
+END;
+$retire_legacy$;
+
+-- 9) Enforce upload size and MIME allow-list in Storage.
+-- The bucket remains public temporarily so existing gifts keep working;
+-- move customer photos to a private bucket and signed URLs before launch.
+UPDATE storage.buckets
+SET file_size_limit = 5242880,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+WHERE id = 'user_uploads';
+
+DROP POLICY IF EXISTS "Permitir subida publica a user_uploads" ON storage.objects;
+DROP POLICY IF EXISTS "Permitir subida controlada a user_uploads" ON storage.objects;
+
+CREATE POLICY "Permitir subida controlada a user_uploads"
+  ON storage.objects FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    bucket_id = 'user_uploads'
+    AND lower(storage.extension(name)) IN ('jpg', 'jpeg', 'png', 'webp', 'gif')
+    AND name LIKE 'custom_photo_%'
+  );
+
+-- 10) Fail migration if any unexpected anonymous SELECT/ALL policy remains.
+DO $policy_check$
+DECLARE
+  v_table text;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY[
+    'orders',
+    'affiliates',
+    'referrals',
+    'promo_codes',
+    'free_tier_ips',
+    'newsletter_subscribers',
+    'order_events',
+    'frontend_errors',
+    'audit_log'
+  ]
+  LOOP
+    IF EXISTS (
+      SELECT 1
+      FROM pg_policies
+      WHERE schemaname = 'public'
+        AND tablename = v_table
+        AND cmd IN ('SELECT', 'ALL')
+        AND ('anon' = ANY(roles) OR 'public' = ANY(roles))
+    ) THEN
+      RAISE EXCEPTION 'Anonymous read policy still exists on %', v_table;
+    END IF;
+  END LOOP;
+END;
+$policy_check$;
+
+COMMIT;
+
+-- ADMIN SETUP (run as project owner after creating the auth user):
+-- UPDATE auth.users
+-- SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+--   || '{"role":"admin"}'::jsonb
+-- WHERE email = 'admin@example.com';
+-- Then ask that administrator to sign out and sign in again to refresh the JWT.
+
+    THEN
+      RAISE EXCEPTION 'Referencia de fotografía privada inválida';
+    END IF;
+  END IF;
+
   IF coalesce(cardinality(p_photo_urls), 0) > 10 THEN
     RAISE EXCEPTION 'Demasiadas fotografías';
   END IF;
