@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008, 009 y 010 no se han validado en staging. No uses este documento como autorización para publicar directamente.
+**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada, las migraciones 008–010 no están validadas en staging y el proyecto Supabase conectado no tiene Edge Functions desplegadas ni un entorno staging. No uses este documento como autorización para publicar directamente.
 
 ## 1. Plataforma y publicación estática
 
