@@ -1267,9 +1267,12 @@ BEGIN
   END IF;
 
   IF to_regclass('public.affiliate_summary') IS NOT NULL THEN
+    -- Views must enforce the querying role's table privileges and RLS.
+    EXECUTE 'ALTER VIEW public.affiliate_summary SET (security_invoker = true)';
     EXECUTE 'REVOKE ALL ON TABLE public.affiliate_summary FROM PUBLIC, anon, authenticated';
   END IF;
   IF to_regclass('public.orders_with_time_left') IS NOT NULL THEN
+    EXECUTE 'ALTER VIEW public.orders_with_time_left SET (security_invoker = true)';
     EXECUTE 'REVOKE ALL ON TABLE public.orders_with_time_left FROM PUBLIC, anon, authenticated';
   END IF;
 END;
