@@ -3,9 +3,9 @@
 // Estrategia de caching: Network-First para dinámico, Cache-First para estático
 // ============================================================
 
-const CACHE_NAME = 'cc-v4.1.2';
+const CACHE_NAME = 'cc-v4.1.3';
 const STATIC_ASSETS = [
-    '/style.css?v=9',
+    '/style.css?v=10',
     '/logo-mark.svg'
 ];
 
