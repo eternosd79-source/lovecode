@@ -15,6 +15,13 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END;
 $roles$;
 
+DO $roles$
+BEGIN
+  CREATE ROLE service_role NOLOGIN BYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END;
+$roles$;
+
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS storage;
 
@@ -37,9 +44,9 @@ AS $$
   SELECT NULLIF(auth.jwt() ->> 'sub', '')::uuid;
 $$;
 
-GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated;
+GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
 GRANT TEMP ON DATABASE lovecode_test TO anon, authenticated;
 
 CREATE TABLE public.templates (
