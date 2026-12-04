@@ -1,5 +1,6 @@
 ## [4.10.0-view-security-and-homepage-cleanup]
 
+- Se añadió una regresión PostgreSQL para comprobar que todas las funciones `SECURITY DEFINER` en `public` fijan `search_path`; CI confirma 58/58 pruebas Node y 33 bloques DO SQL en PostgreSQL 16.
 - Las vistas heredadas `affiliate_summary` y `orders_with_time_left` se configuran con `security_invoker = true`; se revoca el acceso directo de roles de navegador y se agregan pruebas SQL de regresión.
 - Eliminada de la página pública la sección promocional de alianzas, junto con sus enlaces de navegación, referencia junto a precios y estilos; se mantiene la infraestructura QR interna.
 - Actualizada la hoja de estilos a `style.css?v=9` y el Service Worker a `cc-v4.1.2` para invalidar la caché anterior.
