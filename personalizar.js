@@ -24,6 +24,19 @@
 
     const Core = await ensureCore();
 
+    async function ensureCampaignAnalytics() {
+        if (window.CampaignAnalytics) return true;
+        return new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = '../js/campaign-analytics.js?v=1';
+            script.onload = () => resolve(Boolean(window.CampaignAnalytics));
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+    }
+
+    await ensureCampaignAnalytics();
+
     function safeHttpsUrl(value) {
         if (typeof value !== 'string' || !value.trim()) return '';
         try {
@@ -46,6 +59,10 @@
 
         // Cargar datos
         const data = await Core.loadData();
+        const giftToken = Core.getParams()?.giftToken;
+        if (giftToken && data && !data.giftUnavailable) {
+            window.CampaignAnalytics?.track('gift_opened', { once: true });
+        }
         window.ccData = data;
         window.loveCodeData = data; // Doble compatibilidad
 
