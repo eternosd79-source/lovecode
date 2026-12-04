@@ -11,6 +11,10 @@ on:
       - main
       - "security/**"
 
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
