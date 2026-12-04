@@ -9,17 +9,10 @@ const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 const migration = read("supabase/migrations/008_security_hardening.sql");
-const restaurantMigration = read("supabase/migrations/009_restaurant_partners.sql");
-const orderAccessMigration = read("supabase/migrations/010_order_access_rpcs.sql");
-const privatePhotoMigration = read("supabase/migrations/011_private_gift_photos.sql");
+const orderAccessMigration = read("supabase/migrations/009_order_access_rpcs.sql");
+const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.sql");
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
 const supabaseFunctionConfig = read("supabase/config.toml");
-const restaurantDashboard = read("js/restaurant-dashboard.js");
-const restaurantAdmin = read("js/restaurant-admin.js");
-const restaurantAdminHtml = read("restaurant-admin.html");
-const restaurantDashboardHtml = read("restaurant-dashboard.html");
-const headers = read("_headers");
-const restaurantContext = read("js/restaurant-context.js");
 const mainFixed = read("js/main-fixed.js");
 const bootstrapSchema = read("supabase_schema.sql");
 const checkout = read("js/checkout.js");
@@ -36,6 +29,7 @@ const giftDeliveryCore = read("js/cc-core.js");
 const personalizer = read("personalizar.js");
 const sqlFixture = read("tests/sql/supabase-fixture.sql");
 const indexHtml = read("index.html");
+const qrOffer = read("js/qr-offer.js");
 const stylesheet = read("style.css");
 const logoMark = read("logo-mark.svg");
 const manifest = read("manifest.json");
@@ -47,23 +41,6 @@ const config = read("js/config.js");
 const errorHandler = read("js/error-handler.js");
 const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
-
-test("storefront does not publicly advertise restaurant or cafe partnerships", () => {
-  assert.doesNotMatch(indexHtml, /id="restaurantes"|href="#restaurantes"/);
-  assert.doesNotMatch(indexHtml, /Para restaurantes y cafeterías|¿Tienes un restaurante o cafetería\\?/i);
-  assert.doesNotMatch(indexHtml, /restaurant-partner-section|restaurant-partner-cta|Conversar sobre un piloto/i);
-  assert.doesNotMatch(stylesheet, /restaurant-partner-section|restaurant-partner-steps|restaurant-step-card/);
-});
-
-test("restaurant QR route advertises and filters free 24-hour experiences", () => {
-  assert.match(indexHtml, /id="restaurantGiftCta"/);
-  assert.match(indexHtml, /experiencia digital gratis durante 24 horas/i);
-  assert.match(indexHtml, /conserva sus textos originales/i);
-  assert.match(restaurantContext, /freeFilter\.click\(\)/);
-  assert.match(restaurantContext, /if \(giftCta\) giftCta\.hidden = false/);
-  assert.match(mainFixed, /btn\.dataset\.filter \|\| btn\.dataset\.cat \|\| 'all'/);
-  assert.match(checkout, /dynamicTexts\.restaurant_qr_token = restaurantQrToken/);
-});
 
 test("all template pages include the shared personalization bridge", () => {
   const directories = fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory());
@@ -124,24 +101,20 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds migrations 008–011 without drift", () => {
+test("bootstrap schema embeds migrations 008–010 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
-  const marker11 = "-- CORAZONCODIGO — MIGRATION 011";
   const i8 = bootstrapSchema.lastIndexOf(marker8);
   const i9 = bootstrapSchema.lastIndexOf(marker9);
   const i10 = bootstrapSchema.lastIndexOf(marker10);
-  const i11 = bootstrapSchema.lastIndexOf(marker11);
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10, "bootstrap schema contains migrations 008–011");
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9, "bootstrap schema contains migrations 008–010");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
-  assert.equal(bootstrapSchema.slice(h9, h10).trim(), restaurantMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10, h11).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h11).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
 });
 
 test("orders require an admin role for direct table access", () => {
@@ -394,31 +367,6 @@ test("affiliate module no longer accesses protected tables from browser code", (
   assert.match(affiliates, /window\.renderAffiliateDashboard/);
 });
 
-test("restaurant QR banner renders restaurant, table and campaign labels as text", () => {
-  assert.match(indexHtml, /id="restaurantContextCampaign"/);
-  assert.match(restaurantContext, /campaignNode\.textContent = context\.campaign_label/);
-  assert.match(restaurantContext, /nameNode\.textContent = 'Una experiencia de ' \+ context\.restaurant_name/);
-});
-
-test("restaurant QR token is carried by both customer order entry points", () => {
-  assert.match(checkout, /restaurant_qr_token\s*=\s*restaurantQrToken/);
-  assert.match(botFlow, /restaurant_qr_token\s*=\s*restaurantQrToken/);
-  assert.match(restaurantContext, /rpc\('get_restaurant_context'/);
-  assert.match(restaurantContext, /waitForSupabaseClient/);
-});
-
-test("restaurant manager dashboard is read-only, noindex and tenant-scoped", () => {
-  assert.match(restaurantDashboardHtml, /name="robots" content="noindex, nofollow"/);
-  assert.match(restaurantDashboardHtml, /restaurant-dashboard\.js/);
-  assert.match(headers, /\/restaurant-dashboard\.html[\s\S]*?Cache-Control: no-store[\s\S]*?X-Robots-Tag: noindex, nofollow/);
-  assert.match(restaurantDashboard, /app_metadata\?\.role/);
-  assert.match(restaurantDashboard, /role !== 'restaurant_manager'/);
-  assert.match(restaurantDashboard, /rpc\('get_restaurant_orders'/);
-  assert.match(restaurantDashboard, /\.eq\('id', restaurantId\)/);
-  assert.doesNotMatch(restaurantDashboard, /\.from\(['"]orders['"]\)/);
-  assert.doesNotMatch(restaurantDashboard, /service_role|sb_secret/i);
-});
-
 test("bootstrap SQL embeds current migrations without copy drift", () => {
   const i8 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 008");
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
@@ -426,47 +374,10 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const i10 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 010");
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 011");
-  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9);
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
-  assert.equal(bootstrapSchema.slice(h9, h10).trim(), restaurantMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10, h11).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h11).trim(), privatePhotoMigration.trim());
-});
-
-test("global admin can manage restaurants and QR without browser service-role secrets", () => {
-  assert.match(admin, /restaurant-admin\.html/);
-  assert.match(restaurantAdminHtml, /name="robots" content="noindex, nofollow"/);
-  assert.match(restaurantAdminHtml, /restaurant-admin\.js/);
-  assert.match(headers, /\/restaurant-admin\.html[\s\S]*?Cache-Control: no-store[\s\S]*?X-Robots-Tag: noindex, nofollow/);
-  assert.match(restaurantAdmin, /app_metadata\?\.role\s*!==\s*'admin'/);
-  assert.match(restaurantAdmin, /from\('restaurants'\)\.insert/);
-  assert.match(restaurantAdmin, /from\('restaurant_qr_codes'\)\.insert/);
-  assert.match(restaurantAdmin, /from\('restaurant_qr_codes'\)[\s\S]*?\.update\(\{ active:/);
-  assert.match(restaurantAdmin, /makeManagerSql/);
-  assert.doesNotMatch(restaurantAdmin, /service_role|sb_secret|auth\.admin/);
-});
-
-test("global admin can pause and reactivate a restaurant", () => {
-  assert.match(restaurantAdmin, /restaurant\.status === 'active' \? 'paused' : 'active'/);
-  assert.match(restaurantAdmin, /\.update\(\{ status: nextStatus \}\)/);
-  assert.match(restaurantMigration, /r\.status = 'active'/);
-});
-
-test("restaurant managers can download QR images from their own dashboard", () => {
-  assert.match(restaurantDashboard, /toDataURL\('image\/png'\)/);
-  assert.match(restaurantDashboard, /link\.download = 'corazoncodigo-qr-/);
-  assert.match(restaurantDashboard, /navigator\.clipboard\.writeText/);
-});
-
-test("restaurant managers never receive direct order table access", () => {
-  assert.match(restaurantMigration, /app_metadata[^\n]*restaurant_id/);
-  assert.ok(restaurantMigration.includes("public.is_restaurant_manager(restaurant_id)"));
-  assert.ok(restaurantMigration.includes("public.is_restaurant_manager(id)"));
-  assert.ok(restaurantMigration.includes("GRANT SELECT, INSERT, UPDATE, DELETE ON public.restaurants TO authenticated"));
-  assert.doesNotMatch(restaurantMigration, /GRANT SELECT ON public\.orders TO authenticated/);
-  assert.ok(restaurantMigration.includes("REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, anon, authenticated"));
+  assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {
@@ -477,11 +388,22 @@ test("homepage displays only an aggregate paid-order count", () => {
   assert.ok(orderAccessMigration.includes("GRANT EXECUTE ON FUNCTION public.get_public_paid_order_count() TO anon, authenticated"));
 });
 
+test("generic campaign QR opens the free-gift offer without attribution", () => {
+  assert.match(indexHtml, /id="qrOfferBanner"/);
+  assert.match(indexHtml, /js\/qr-offer\.js/);
+  assert.match(qrOffer, /params\.get\('promo'\)/);
+  assert.match(qrOffer, /'regalo'/);
+  assert.match(qrOffer, /data-cat="Gratis"/);
+  assert.match(qrOffer, /banner\.hidden = false/);
+  assert.doesNotMatch(checkout, /params\.get\('qr'\)/);
+  assert.doesNotMatch(botFlow, /params\.get\('qr'\)/);
+});
+
 test("SECURITY DEFINER functions pin pg_catalog before public in the search path", () => {
   for (const [name, sql] of [
     ["migration 008", migration],
-    ["migration 009", restaurantMigration],
-    ["migration 010", orderAccessMigration]
+    ["migration 009", orderAccessMigration],
+    ["migration 010", privatePhotoMigration]
   ]) {
     assert.doesNotMatch(sql, /SET search_path = public, pg_temp/, name);
     assert.match(sql, /SET search_path = pg_catalog, public, pg_temp|SET search_path = pg_catalog, public/, name);
@@ -498,14 +420,6 @@ test("aggregate paid-order RPC uses valid dollar-quoted SQL", () => {
   assert.match(aggregateFunction, /^\$\$/m);
 });
 
-test("restaurant order projection omits customer identity and gift/private fields", () => {
-  const fnStart = orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.get_restaurant_orders");
-  const fnEnd = orderAccessMigration.indexOf("REVOKE ALL ON FUNCTION public.get_restaurant_orders", fnStart);
-  const projection = orderAccessMigration.slice(fnStart, fnEnd);
-  assert.doesNotMatch(projection, /customer_name|tracking_token|gift_token|final_link|zip_url|custom_message|photo_urls|music_url/);
-  assert.match(restaurantDashboard, /'Pedido #' \+ String\(order\.id/);
-});
-
 test("Ultra approval requires the benefit selected by the customer and a ZIP link when applicable", () => {
   const approval = orderAccessMigration.slice(
     orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.admin_approve_order"),
@@ -519,7 +433,6 @@ test("Ultra approval requires the benefit selected by the customer and a ZIP lin
 test("admin can fulfill prepaid Ultra ZIP orders without exposing download URLs", () => {
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_set_order_zip/);
   assert.match(orderAccessMigration, /zip_ready boolean/);
-  assert.match(restaurantAdminHtml, /noindex, nofollow/);
   assert.match(admin, /attachOrderZip/);
   assert.ok(sqlFixture.includes("PROMOULTRA1"));
   assert.ok(sqlFixture.includes("PROMOULTRA1"));
@@ -529,17 +442,8 @@ test("admin can fulfill prepaid Ultra ZIP orders without exposing download URLs"
 
 test("order access is role-checked and returns minimized projections", () => {
   assert.match(orderAccessMigration, /REVOKE ALL ON TABLE public\.orders FROM PUBLIC, anon, authenticated/);
-  assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_list_orders/);
+  assert.match(orderAccessMigration, /CREATE FUNCTION public\.admin_list_orders/);
   assert.match(orderAccessMigration, /IF NOT public\.is_app_admin\(\) THEN/);
-  assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.get_restaurant_orders/);
-  const managerProjection = orderAccessMigration.slice(
-    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.get_restaurant_orders"),
-    orderAccessMigration.indexOf("CREATE OR REPLACE FUNCTION public.admin_approve_order")
-  );
-  assert.doesNotMatch(managerProjection, /price numeric|o\.price/);
-  assert.match(restaurantDashboard, /partnerPendingOrders/);
-  assert.doesNotMatch(restaurantDashboard, /partnerTotalSales|partnerTotalOrders.*price/);
-  assert.match(orderAccessMigration, /IF NOT public\.is_restaurant_manager\(p_restaurant_id\) THEN/);
   assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_approve_order/);
   assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_revoke_order/);
   assert.match(orderAccessMigration, /REVOKE ALL ON FUNCTION public\.admin_delete_order/);
@@ -549,23 +453,7 @@ test("order access is role-checked and returns minimized projections", () => {
   assert.match(admin, /rpc\('admin_revoke_order'/);
   assert.match(admin, /rpc\('admin_delete_order'/);
   assert.doesNotMatch(admin, /\.from\(['"]orders['"]\)/);
-  assert.match(restaurantDashboard, /rpc\('get_restaurant_orders'/);
 });
-
-test("restaurant QR attribution is validated and tenant-isolated", () => {
-  assert.ok(restaurantMigration.includes("CREATE TABLE IF NOT EXISTS public.restaurants"));
-  assert.ok(restaurantMigration.includes("CREATE TABLE IF NOT EXISTS public.restaurant_qr_codes"));
-  assert.ok(restaurantMigration.includes("CREATE POLICY restaurants_manager_read"));
-  assert.ok(restaurantMigration.includes("CREATE POLICY orders_restaurant_manager_read"));
-  assert.ok(restaurantMigration.includes("CREATE OR REPLACE FUNCTION public.get_restaurant_context"));
-  assert.ok(restaurantMigration.includes("CREATE TRIGGER orders_attach_restaurant_qr"));
-  assert.ok(restaurantMigration.includes("- 'restaurant_qr_token'"));
-  assert.ok(restaurantMigration.includes("REVOKE ALL ON FUNCTION public.attach_restaurant_qr_attribution() FROM PUBLIC, anon, authenticated"));
-  assert.ok(restaurantDashboard.includes(".eq('id', restaurantId)"));
-  assert.ok(restaurantDashboard.includes(".eq('restaurant_id', restaurantId)"));
-  assert.ok(restaurantContext.includes("p_qr_token: qrToken"));
-});
-
 test("personalizer validates dynamic text URL keys before DOM lookup", () => {
   assert.ok(personalizer.includes("const targetId = key.slice(4)"));
   assert.ok(personalizer.includes("if (!/^[a-zA-Z0-9_-]{1,80}$/.test(targetId)) return;"));
