@@ -137,6 +137,40 @@ BEGIN
 END;
 $test_anon_reads$;
 
+-- The legacy table must be inaccessible to browser roles even if it existed
+-- before the hardened schema was installed.
+DO $test_legacy_pedidos$
+DECLARE
+  v_rls_enabled boolean;
+BEGIN
+  SELECT c.relrowsecurity INTO v_rls_enabled
+  FROM pg_class c
+  WHERE c.oid = 'public."Pedidos"'::regclass;
+
+  IF v_rls_enabled IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'legacy Pedidos table must have RLS enabled';
+  END IF;
+
+  IF has_table_privilege('anon', 'public."Pedidos"', 'SELECT')
+     OR has_table_privilege('anon', 'public."Pedidos"', 'INSERT')
+     OR has_table_privilege('anon', 'public."Pedidos"', 'UPDATE')
+     OR has_table_privilege('anon', 'public."Pedidos"', 'DELETE')
+     OR has_table_privilege('authenticated', 'public."Pedidos"', 'SELECT')
+     OR has_table_privilege('authenticated', 'public."Pedidos"', 'INSERT')
+     OR has_table_privilege('authenticated', 'public."Pedidos"', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public."Pedidos"', 'DELETE') THEN
+    RAISE EXCEPTION 'browser roles retain privileges on legacy Pedidos table';
+  END IF;
+
+  BEGIN
+    PERFORM 1 FROM public."Pedidos";
+    RAISE EXCEPTION 'anon can read legacy Pedidos table';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$test_legacy_pedidos$;
+
 DO $test_private_photo_upload$
 BEGIN
   -- Valid randomly named image uploads are permitted, but not readable.
