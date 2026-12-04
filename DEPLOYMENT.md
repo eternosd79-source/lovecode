@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008, 009, 010 y 011 no se han validado en staging. No uses este documento como autorización para publicar directamente.
+**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada y las migraciones Supabase 008, 009 y 010 no se han validado en staging. No uses este documento como autorización para publicar directamente.
 
 ## 1. Plataforma y publicación estática
 
@@ -28,7 +28,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010 y 011. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009 y 010 al final. No detengas el script antes de completar las tres migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009 y 010. No ejecutes ambas rutas sin verificar la base de datos.
 
 Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara un procedimiento de recuperación para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado.
 
@@ -48,7 +48,7 @@ La configuración `window.__ENV` solo se utiliza si existe un paso de inyección
 
 ## 4. Pagos y operación administrativa
 
-El navegador no tiene permisos directos sobre la tabla `orders`; el administrador y el gerente usan RPCs que validan el rol y limitan las columnas devueltas. El navegador no puede cambiar un pedido a `paid`. En esta versión, los pagos por transferencia y PayPhone requieren que una persona autorizada verifique el comprobante y apruebe el pedido desde el panel. No presentes el pago como automático hasta tener un webhook firmado o conciliación de pago verificada.
+El navegador no tiene permisos directos sobre la tabla `orders`; el administrador utiliza RPCs que validan el rol y limitan las columnas devueltas. El navegador no puede cambiar un pedido a `paid`. En esta versión, los pagos por transferencia y PayPhone requieren que una persona autorizada verifique el comprobante y apruebe el pedido desde el panel. No presentes el pago como automático hasta tener un webhook firmado o conciliación de pago verificada.
 
 Las operaciones de afiliados y el correo automático están temporalmente desactivados hasta migrarlos a procesos de servidor.
 
