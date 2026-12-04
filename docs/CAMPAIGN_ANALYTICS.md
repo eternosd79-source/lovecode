@@ -47,7 +47,7 @@ La función falla de forma cerrada para analítica si falta la clave HMAC o la c
 - Continuar al catálogo y verificar que se conserva la atribución UTM.
 - Crear un regalo de prueba y abrirlo desde otro navegador/dispositivo; el evento `gift_opened` debe quedar atribuido a la misma campaña.
 - Verificar que el dashboard solo devuelve conteos agregados y nunca filas de usuarios o pedidos.
-- Probar 61 solicitudes dentro de una ventana horaria desde el entorno de pruebas; la última debe ser limitada.
+- Probar 601 solicitudes dentro de una ventana horaria desde el entorno de pruebas; la última debe ser limitada.
 - Confirmar que un origen no autorizado no recibe permiso CORS.
 
 La CI usa una instancia PostgreSQL de prueba. La migración, el secreto, la función y el job de limpieza aún deben aplicarse/configurarse en Supabase staging antes de habilitar la medición real en producción.
