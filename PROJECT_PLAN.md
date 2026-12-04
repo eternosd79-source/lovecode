@@ -1,26 +1,26 @@
 # CorazónCódigo — Plan de mejora y control de entregas
 
-## Avance medido de esta rama — 2 de diciembre de 2026
+## Avance medido de esta rama — 3 de diciembre de 2026
 
-**Avance global estimado: 80%** (ponderado por el peso de cada etapa; se refiere a trabajo implementado en el repositorio, no a producción).
+**Avance global estimado: 80,3%** (ponderado por el peso de cada etapa; se refiere al trabajo implementado y validado en el repositorio, no a la preparación de producción).
 
 | Etapa | Peso | Avance | Aporte al total |
 |---|---:|---:|---:|
-| 1. Seguridad | 25% | 90% | 22.50% |
+| 1. Seguridad | 25% | 91% | 22.75% |
 | 2. Backend | 20% | 78% | 15.60% |
 | 3. Frontend | 15% | 80% | 12.00% |
-| 4. Pruebas | 15% | 96% | 14.40% |
+| 4. Pruebas | 15% | 97% | 14.55% |
 | 5. Rendimiento | 10% | 55% | 5.50% |
 | 6. Comercialización | 15% | 66% | 9.90% |
-| **Total ponderado** | **100%** | | **79.90% ≈ 80%** |
+| **Total ponderado** | **100%** | | **80.30% ≈ 80%** |
 
 ### Qué significa cada porcentaje
 
-- **Seguridad 90%:** RLS, roles, pedidos/cupones server-side, tokens separados, auditoría y bucket privado para fotos nuevas están en código; faltan staging real, retención de archivos y prueba con usuarios/roles reales.
+- **Seguridad 91%:** RLS, roles, pedidos/cupones server-side, tokens separados, auditoría, bucket privado y vistas heredadas configuradas con `security_invoker` están en la rama; faltan staging real, retención de archivos y pruebas con roles reales. La auditoría de la instancia Supabase activa todavía reporta hallazgos críticos; el código de la rama no significa que producción ya esté corregida.
 - **Backend 78%:** además de pedido, precio, cupón y atribución QR, una Edge Function valida el token de regalo y firma las fotos privadas durante una hora. Faltan webhook/verificación PayPhone, afiliados server-side, notificaciones y rate limiting.
-- **Frontend 80%:** seguimiento privado, QR de restaurante, dashboard del gerente y subida privada de fotos con preview temporal separado de la ruta persistida; faltan pruebas visuales en dispositivos y optimización final del flujo comercial.
-- **Pruebas 96%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 52 pruebas Node y 28 bloques SQL de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
-- **Rendimiento 55%:** Service Worker v4.1 con caché sincronizada, CSS versionado, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
+- **Frontend 80%:** seguimiento privado, QR interno, dashboard de gerente y subida privada de fotos con preview temporal. La sección pública de alianzas y sus enlaces/estilos fueron retirados; se conserva la lógica QR interna. Faltan pruebas visuales en dispositivos, accesibilidad y revisión final de formularios.
+- **Pruebas 97%:** sintaxis de 63 archivos JS, 10 scripts inline en 47 HTML, 3 recursos PWA existentes, 56 pruebas Node y 31 bloques SQL de regresión en PostgreSQL 16 para migraciones 008–011; faltan E2E multi-navegador, staging Supabase real, Lighthouse y pentest.
+- **Rendimiento 55%:** Service Worker v4.1.2 con caché sincronizada a CSS v9, SVG liviano en cabecera, preconnect de fuentes, carga diferida de QR de pago, headers y respeto de movimiento reducido; faltan mediciones Lighthouse y optimización con datos reales.
 - **Comercialización 66%:** QR por mesa/campaña, atribución en la transacción, dashboard de gerente multi-tenant y descarga PNG de QR están implementados y simulados en PostgreSQL; faltan onboarding real, acuerdos comerciales, comisiones y piloto.
 
 ## Objetivo
@@ -57,6 +57,7 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Auditoría de pedidos ampliada a inserciones, actualizaciones y eliminaciones.
 - [x] Función de email exige secreto de servidor y escapa datos HTML.
 - [x] Fotos nuevas usan bucket privado `gift_photos_private`, límite de 5 MB y MIME permitido; no hay política de lectura anónima.
+- [x] Las vistas heredadas `affiliate_summary` y `orders_with_time_left` se cambian a `security_invoker = true` y se revoca su acceso directo a roles de navegador.
 - [x] Edge Function `get-gift-content` firma medios privados solo después de validar el token de regalo; URLs con una hora de vigencia.
 - [ ] Definir retención y limpieza automática de fotos privadas huérfanas.
 - [ ] Aplicar la migración en Supabase de staging y comprobar políticas reales.
@@ -79,6 +80,7 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Campo de rastreo solicita el token privado completo.
 - [x] Las fotos locales se suben a un bucket privado; el preview usa un `blob:` temporal que nunca se persiste en el pedido.
 - [x] Banner de contexto QR y dashboard de gerente con consultas explícitas por comercio.
+- [x] Retirada la sección pública promocional de alianzas, sus enlaces en ambos menús, la referencia junto a precios y sus estilos; el mecanismo QR interno no se elimina.
 - [ ] Prueba visual en móviles reales y tablets.
 - [ ] Revisión WCAG de contraste, teclado, etiquetas y foco.
 - [ ] Revisión de formularios, mensajes de error y estados de carga.
@@ -91,15 +93,15 @@ una rama separada; no se despliegan automáticamente a producción.
 - [x] Smoke tests de catálogo y planes integrados a `npm test`; el plan retirado Hub se rechaza como desconocido.
 - [x] La función de regalos limita el cuerpo HTTP transmitido a 2 KB y rechaza JSON que no sea un objeto; regresión automatizada incluida.
 - [x] GitHub Actions ejecuta sintaxis JS, scripts inline, validación PWA, pruebas Node, Deno check y regresiones PostgreSQL 008–011.
-- [x] CI verde en GitHub: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos PWA, 52/52 pruebas Node y migraciones 008–011 con 28 bloques SQL de regresión PostgreSQL (última ejecución confirmada: 3 de diciembre de 2026).
-- [ ] Confirmar en el head actual la comprobación `deno check` de `get-gift-content`.
+- [x] CI verde en GitHub: 63 archivos JavaScript, 10 scripts inline en 47 HTML, 3 recursos PWA, 56/56 pruebas Node, `deno check` y migraciones 008–011 con 31 bloques DO de regresión PostgreSQL (última ejecución confirmada: commit `e39650fe`, GitHub Actions run 47270412038).
+- [x] Confirmar en el head actual la comprobación `deno check` de `get-gift-content`.
 - [ ] Pruebas de integración contra Supabase staging.
 - [ ] Pruebas E2E en Chromium, Firefox y WebKit.
 - [ ] Pentest controlado y revisión de hallazgos.
 
 ### Etapa 5 — Rendimiento
 - [x] API y documentos dinámicos excluidos del Cache Storage.
-- [x] Cache PWA v4.1 sincronizada con CSS v7 y logo SVG vectorial.
+- [x] Cache PWA v4.1.2 sincronizada con CSS v9 y logo SVG vectorial.
 - [x] Recursos de pago diferidos y preconnect para fuentes.
 - [x] Cache version actualizado para invalidar caché antigua.
 - [x] Encabezados HTTP básicos añadidos para Netlify.
@@ -119,6 +121,8 @@ una rama separada; no se despliegan automáticamente a producción.
 - [ ] Despliegue de producción, monitoreo y plan de rollback.
 
 ## Riesgos y requisitos para el despliegue
+
+**Bloqueo operativo confirmado:** la auditoría de la instancia Supabase activa reporta hallazgos críticos de RLS y vistas heredadas, además de funciones `SECURITY DEFINER` históricas. La rama incluye la corrección propuesta y las pruebas PostgreSQL pasan en CI, pero no está aplicada en Supabase real. No fusionar ni ejecutar en producción hasta validar en staging y resolver estos hallazgos. La rama de Supabase existente aparece con `MIGRATIONS_FAILED`; no se debe asumir que es un staging sano.
 
 1. Hacer backup de la base de datos antes de aplicar las migraciones 008–011.
 2. Aplicar las migraciones base y 002–007 en staging; después aplicar 008, 009, 010 y 011 en ese orden.
