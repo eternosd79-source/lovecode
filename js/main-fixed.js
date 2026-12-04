@@ -8,17 +8,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 1. Renderizar catálogo. Las campañas QR pueden abrirlo filtrado por categoría.
     const pageParams = new URLSearchParams(window.location.search);
-    const requestedCategory = (pageParams.get('categoria') || pageParams.get('category') || '').trim().toLowerCase();
-    const initialFilter = ['gratis', 'free'].includes(requestedCategory) ? 'Gratis' : 'all';
+    const normalizeCategory = value => String(value || '')
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    const requestedCategory = normalizeCategory(pageParams.get('categoria') || pageParams.get('category'));
+    const categoryAlias = requestedCategory === 'free' ? 'gratis' : requestedCategory;
+    const initialFilterButton = Array.from(document.querySelectorAll('.filter-btn'))
+        .find(button => normalizeCategory(button.dataset.filter || button.dataset.cat || 'all') === categoryAlias);
+    const initialFilter = initialFilterButton
+        ? (initialFilterButton.dataset.filter || initialFilterButton.dataset.cat || 'all')
+        : 'all';
 
     if (typeof renderCatalog === 'function') {
         renderCatalog(initialFilter);
-        const initialFilterButton = Array.from(document.querySelectorAll('.filter-btn'))
-            .find(button => (button.dataset.filter || button.dataset.cat || 'all') === initialFilter);
-        if (initialFilterButton) {
-            document.querySelectorAll('.filter-btn').forEach(button => button.classList.remove('active'));
-            initialFilterButton.classList.add('active');
-        }
+        document.querySelectorAll('.filter-btn').forEach(button => {
+            const isActive = button === initialFilterButton
+                || (!initialFilterButton && normalizeCategory(button.dataset.filter || button.dataset.cat || 'all') === 'all');
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
+        });
         // Inyectar thumbnails canvas (lazy)
         setTimeout(() => {
             if (typeof injectThumbnails === 'function') injectThumbnails();
@@ -35,8 +45,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Filtros de catálogo
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            document.querySelectorAll('.filter-btn').forEach(button => {
+                const isActive = button === btn;
+                button.classList.toggle('active', isActive);
+                button.setAttribute('aria-pressed', String(isActive));
+            });
             const filter = btn.dataset.filter || btn.dataset.cat || 'all';
             if (typeof renderCatalog === 'function') {
                 renderCatalog(filter);
