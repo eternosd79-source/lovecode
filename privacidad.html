@@ -150,8 +150,8 @@
             Para evitar el envío automatizado abusivo, el servidor transforma temporalmente la dirección IP en
             un código HMAC no reversible sin una clave privada. Ese código se usa únicamente para limitar
             solicitudes durante una ventana horaria (hasta 600 eventos por origen de red y hora). La dirección
-            IP original no se guarda en la tabla de métricas; los hashes temporales se eliminan mediante una
-            rutina de limpieza programada y al procesar nuevos eventos.
+            IP original no se guarda en la tabla de métricas; los hashes temporales se eliminan en un plazo
+            máximo de 24 horas mediante una rutina de limpieza programada y al procesar nuevos eventos.
         </p>
 
         <h2><i class="fa-solid fa-lock"></i> 5. Seguridad</h2>
