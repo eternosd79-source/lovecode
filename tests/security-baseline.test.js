@@ -336,11 +336,11 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.1"));
-  assert.ok(serviceWorker.includes("/style.css?v=8"));
+  assert.ok(serviceWorker.includes("cc-v4.1.2"));
+  assert.ok(serviceWorker.includes("/style.css?v=9"));
   assert.ok(serviceWorker.includes("/logo-mark.svg"));
   assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
-  assert.match(indexHtml, /style\.css\?v=8/);
+  assert.match(indexHtml, /style\.css\?v=9/);
   assert.match(indexHtml, /fonts\.gstatic\.com/);
   assert.match(indexHtml, /PayPhone\.jpeg["'][^>]*loading="lazy"/);
 });
