@@ -790,9 +790,8 @@ BEGIN
 END;
 $retire_legacy$;
 
--- 9) Enforce upload size and MIME allow-list in Storage.
--- The bucket remains public temporarily so existing gifts keep working;
--- move customer photos to a private bucket and signed URLs before launch.
+-- 9) Keep the legacy bucket readable for already-delivered gifts, but
+-- disable all anonymous writes. All new customer photos use the private bucket.
 UPDATE storage.buckets
 SET file_size_limit = 5242880,
     allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
@@ -800,14 +799,7 @@ WHERE id = 'user_uploads';
 
 DROP POLICY IF EXISTS "Permitir subida publica a user_uploads" ON storage.objects;
 DROP POLICY IF EXISTS "Permitir subida controlada a user_uploads" ON storage.objects;
-
-CREATE POLICY "Permitir subida controlada a user_uploads"
-  ON storage.objects FOR INSERT TO anon, authenticated
-  WITH CHECK (
-    bucket_id = 'user_uploads'
-    AND lower(storage.extension(name)) IN ('jpg', 'jpeg', 'png', 'webp', 'gif')
-    AND name LIKE 'custom_photo_%'
-  );
+DROP POLICY IF EXISTS "Permitir subidas publicas" ON storage.objects;
 
 -- 10) Fail migration if any unexpected anonymous SELECT/ALL policy remains.
 DO $policy_check$
