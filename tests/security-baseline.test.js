@@ -409,6 +409,18 @@ test("SECURITY DEFINER functions pin pg_catalog before public in the search path
   }
 });
 
+test("both customer photo upload flows use only private bucket UUID paths", () => {
+  for (const [name, source] of [["checkout", checkout], ["quick builder", botFlow]]) {
+    assert.match(source, /from\(['"]gift_photos_private['"]\)/, name);
+    assert.match(source, /gift_photo_\$\{uploadId\}/, name);
+    assert.match(source, /bytes\[6\].*0x40/, name);
+    assert.match(source, /bytes\[8\].*0x80/, name);
+    assert.doesNotMatch(source, /getPublicUrl|from\(['"]user_uploads['"]\)/, name);
+  }
+  assert.match(checkout, /dynamicTexts\.flImgStorage\s*=\s*dataForm\.flImgStorageRef/);
+  assert.match(botFlow, /dynamicTexts\.flImgStorage\s*=\s*imagenPrivadaRef/);
+});
+
 test("private photo storage is non-public, bounded and unreadable anonymously", () => {
   assert.match(privatePhotoMigration, /'gift_photos_private',[\s\S]*?false,[\s\S]*?5242880/);
   assert.match(privatePhotoMigration, /ARRAY\['image\/jpeg', 'image\/png', 'image\/webp', 'image\/gif'\]/);
