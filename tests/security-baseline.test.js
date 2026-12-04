@@ -561,6 +561,10 @@ test("gift delivery bounds streamed request bodies and rejects non-object JSON",
   assert.match(giftContentFunction, /error instanceof RequestTooLargeError/);
 });
 
+test("quality workflow cancels obsolete runs when newer branch commits arrive", () => {
+  assert.ok(qualityWorkflow.includes("cancel-in-progress: true"));
+});
+
 test("quality workflow type-checks both public gift and campaign Edge Functions", () => {
   assert.ok(qualityWorkflow.includes("deno check supabase/functions/get-gift-content/index.ts"));
   assert.ok(qualityWorkflow.includes("deno check supabase/functions/track-campaign-event/index.ts"));
