@@ -243,6 +243,12 @@ test("orders do not retain overlapping authenticated update policies", () => {
   assert.match(read("tests/sql/security-regression.sql"), /test_no_duplicate_order_update_policies/);
 });
 
+test("PostgreSQL checks fixed search_path for public SECURITY DEFINER functions", () => {
+  assert.match(read("tests/sql/security-regression.sql"), /test_security_definer_search_paths/);
+  assert.match(read("tests/sql/security-regression.sql"), /p\.prosecdef IS TRUE/);
+  assert.match(read("tests/sql/security-regression.sql"), /setting LIKE 'search_path=%'/);
+});
+
 test("legacy personalizer and payment page use only secure order flows", () => {
   assert.match(legacyPersonalizerHtml, /rpc\(['"]create_order_secure['"]/);
   assert.doesNotMatch(legacyPersonalizerHtml, /\.from\(['"]orders['"]\)\s*\.insert\(/);
