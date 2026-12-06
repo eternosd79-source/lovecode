@@ -142,7 +142,7 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds migrations 008–010 without drift", () => {
+test("bootstrap schema embeds migrations 008–011 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
@@ -160,7 +160,10 @@ test("bootstrap schema embeds migrations 008–010 without drift", () => {
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
   assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
-  assert.match(giftRuntimeMigration, /PERFORM cron\.unschedule\(v_job_id\)/);
+  assert.match(giftRuntimeMigration, /JOIN pg_namespace AS n ON n\.oid = e\.extnamespace/);
+  assert.match(giftRuntimeMigration, /%I\.job/);
+  assert.match(giftRuntimeMigration, /%I\.schedule/);
+  assert.match(giftRuntimeMigration, /%I\.unschedule/);
 });
 
 test("orders require an admin role for direct table access", () => {
