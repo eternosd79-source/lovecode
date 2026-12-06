@@ -17,9 +17,9 @@
 
 ### Proyecto Supabase existente
 
-1. Realiza un backup y crea una instancia de staging.
+1. Realiza un backup y restaura una copia sanitizada en PostgreSQL 17 local. No crees ramas ni proyectos Supabase adicionales: el proyecto permanece en el plan Free.
 2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El historial de migraciones no registra todas las políticas/funciones que existen en el esquema; no vuelvas a ejecutar 004–007 a ciegas.
-3. Sobre un clon de staging, realiza el preflight completo antes de ejecutar `supabase/migrations/008_security_hardening.sql`.
+3. Sobre el clon local PostgreSQL 17, realiza el preflight completo antes de ejecutar `supabase/migrations/008_security_hardening.sql`.
 4. Crea/autoriza un usuario administrador y asigna el rol mediante `auth.users.raw_app_meta_data` desde SQL Editor como propietario del proyecto:
 
 ```sql
@@ -31,7 +31,7 @@ WHERE email = 'admin@example.com';
 
 5. Cierra e inicia sesión de nuevo con ese administrador para renovar el JWT.
 6. Prueba acceso anónimo, acceso de usuario autenticado sin rol, acceso de administrador, creación de pedidos, seguimiento, regalos, cupones y aprobación de pedidos.
-7. Solo después de validar todo en staging, planifica la aplicación en producción con backup y rollback.
+7. Solo después de validar todo en el entorno local, planifica la aplicación en producción con backup y rollback.
 
 ### Instalación nueva
 
@@ -45,7 +45,7 @@ Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquem
 - **Afiliados:** las operaciones de afiliados están pausadas en el cliente hasta que existan RPCs con autorización y validación server-side.
 - **Correo:** la función `send-order-email` exige `EDGE_SHARED_SECRET`, pero el checkout no la invoca. El envío se debe reactivar mediante un evento server-to-server.
 - **Pagos:** PayPhone y las transferencias no disponen todavía de confirmación automática mediante webhook firmado. El flujo actual requiere conciliación y aprobación manual.
-- **Autenticación:** el asesor actual de Supabase indica que la protección contra contraseñas filtradas está desactivada. Activarla y comprobar el flujo de inicio de sesión en staging antes de producción.
+- **Autenticación:** el asesor actual de Supabase indica que la protección contra contraseñas filtradas está desactivada. Esta protección no está incluida en el plan Free. No se ampliará el plan solo por este aviso; mantén contraseñas largas y MFA para las cuentas administrativas.
 - **Abuso:** la migración 011 incorpora un contador fijo de 30 solicitudes por minuto para la entrega de regalos. La clave de rate limit es un HMAC de la dirección de origen; no se guarda la IP en texto claro y los roles de navegador no pueden leer la tabla ni ejecutar el RPC. La limpieza se programa cada hora cuando `pg_cron` está disponible.
 
 ## Pruebas
