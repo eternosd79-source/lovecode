@@ -1932,7 +1932,6 @@ COMMIT;
 BEGIN;
 
 -- Store only an HMAC of the client address; never persist raw IP addresses.
- of the client address; never persist raw IP addresses.
 -- One row per key keeps the table compact (fixed-window counter).
 CREATE TABLE IF NOT EXISTS public.gift_delivery_rate_limits (
   key_hash text PRIMARY KEY
