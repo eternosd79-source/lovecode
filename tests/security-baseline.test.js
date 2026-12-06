@@ -50,6 +50,12 @@ test("expired gifts are blocked before the scheduled expiry job runs", () => {
   assert.match(giftRuntimeMigration, /AND \\(o\\.expires_at IS NULL OR o\\.expires_at > now\\(\\)\\)/);
   assert.match(giftRuntimeMigration, /THEN 'expired'/);
   assert.match(giftContentFunction, /get_gift_by_token/);
+  assert.match(giftContentFunction, /jsr:@supabase\\/supabase-js@2\\.120\\.0/);
+  assert.match(emailFunction, /jsr:@supabase\\/supabase-js@2\\.120\\.0/);
+  assert.match(giftContentFunction, /Deno\\.serve/);
+  assert.match(emailFunction, /Deno\\.serve/);
+  assert.doesNotMatch(giftContentFunction, /deno\\.land\\/std@/);
+  assert.doesNotMatch(emailFunction, /deno\\.land\\/std@/);
 });
 
 test("public gift delivery uses a server-side fixed-window rate limit", () => {
