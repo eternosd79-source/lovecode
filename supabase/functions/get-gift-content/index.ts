@@ -1,5 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 
 const PRIVATE_BUCKET = "gift_photos_private";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -125,7 +124,7 @@ async function parseJsonObject(req: Request): Promise<Record<string, unknown>> {
   return parsed as Record<string, unknown>;
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const origin = req.headers.get("origin") || "";
 
   if (origin && !allowedOrigins.has(origin)) {
