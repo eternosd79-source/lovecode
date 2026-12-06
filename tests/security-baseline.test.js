@@ -50,6 +50,10 @@ test("expired gifts are blocked before the scheduled expiry job runs", () => {
   assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\.get_gift_by_token/);
   assert.match(giftRuntimeMigration, /AND \(o\.expires_at IS NULL OR o\.expires_at > now\(\)\)/);
   assert.match(giftRuntimeMigration, /THEN 'expired'/);
+  assert.match(giftRuntimeMigration, /JOIN pg_namespace AS n ON n\.oid = e\.extnamespace/);
+  assert.match(giftRuntimeMigration, /%I\.job/);
+  assert.match(giftRuntimeMigration, /%I\.schedule/);
+  assert.match(giftRuntimeMigration, /%I\.unschedule/);
   assert.match(giftContentFunction, /get_gift_by_token/);
   assert.ok(giftContentFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
   assert.ok(emailFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
