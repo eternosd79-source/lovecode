@@ -13,6 +13,7 @@ const orderAccessMigration = read("supabase/migrations/009_order_access_rpcs.sql
 const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.sql");
 const giftRuntimeMigration = read("supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql");
 const qualityWorkflow = read(".github/workflows/quality.yml");
+const denoConfig = JSON.parse(read("deno.json"));
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
 const supabaseFunctionConfig = read("supabase/config.toml");
 const mainFixed = read("js/main-fixed.js");
@@ -72,6 +73,8 @@ test("public gift delivery uses a server-side fixed-window rate limit", () => {
 
 test("migration CI matches the production PostgreSQL major version", () => {
   assert.match(qualityWorkflow, /image: postgres:17/);
+  assert.equal(denoConfig.nodeModulesDir, "auto");
+  assert.match(qualityWorkflow, /deno check supabase\/functions\/send-order-email\/index\.ts/);
   assert.match(read("scripts/test-sql-migration.sh"), /011_gift_delivery_rate_limits_and_expiry\.sql/);
 });
 
