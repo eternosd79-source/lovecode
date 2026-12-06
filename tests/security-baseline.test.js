@@ -72,7 +72,13 @@ test("public gift delivery uses a server-side fixed-window rate limit", () => {
   assert.match(giftContentFunction, /RATE_LIMIT_REQUESTS = 30/);
   assert.match(giftContentFunction, /name: "HMAC"/);
   assert.match(giftContentFunction, /"Retry-After"/);
+  assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\.consume_public_rpc_rate_limit/);
+  assert.match(giftRuntimeMigration, /private\.api_rate_limit_secret/);
+  assert.match(migration, /consume_public_rpc_rate_limit\('create-order', 5, 60\)/);
+  assert.match(migration, /consume_public_rpc_rate_limit\('validate-promo-code', 20, 60\)/);
   assert.match(read("tests/sql/security-regression.sql"), /test_gift_delivery_rate_limit/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_order_creation_rate_limit/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_promo_validation_rate_limit/);
 });
 
 test("migration CI matches the production PostgreSQL major version", () => {
