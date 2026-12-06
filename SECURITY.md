@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado:** endurecimiento de código en la rama `security/hardening-2026-12`. Los cambios no están desplegados ni validados contra una base Supabase de staging; por tanto, este documento no certifica que la instancia activa sea segura.
+**Estado — 6 de diciembre de 2026:** la integración inicial de seguridad ya está en `main` (commit `431aa66f`). La rama de cierre añade migración 011, rate limiting y protección inmediata de expiración. Ninguna de las migraciones nuevas se ha aplicado a la instancia Supabase activa; los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
 
 ## Modelo de seguridad actual
 
@@ -8,7 +8,7 @@
 - Las tablas de pedidos, afiliados, referidos, promociones, IPs, eventos y telemetría se restringen mediante RLS. El acceso administrativo a los pedidos se realiza mediante RPCs de proyección; el rol `authenticated` no tiene `SELECT` directo sobre `orders`. El acceso administrativo directo al resto de tablas sensibles exige `auth.jwt()->'app_metadata'->>'role' = 'admin'`.
 - La creación de pedidos se realiza mediante `create_order_secure`; el servidor calcula el precio, fija el estado, valida los datos y consume promociones en una misma transacción.
 - El estado del pedido se consulta con un token privado. El enlace compartible del regalo utiliza un token distinto.
-- `get_gift_by_token` entrega únicamente los campos necesarios para mostrar el regalo y solo cuando el pedido está pagado.
+- `get_gift_by_token` entrega únicamente los campos necesarios para mostrar el regalo y solo cuando el pedido está pagado y no ha vencido. Los pedidos históricos con `expires_at IS NULL` conservan el comportamiento activo legado.
 - La página de pago del navegador no puede marcar una orden como pagada. La aprobación actual sigue siendo manual desde el panel administrativo.
 - Las vistas heredadas `affiliate_summary` y `orders_with_time_left` cambian a `security_invoker = true` y no quedan disponibles directamente para `anon` ni `authenticated`; las políticas RLS de las tablas base se aplican bajo los permisos del rol consultor.
 - El Service Worker no guarda respuestas de Supabase ni documentos dinámicos en Cache Storage.
@@ -35,7 +35,7 @@ WHERE email = 'admin@example.com';
 
 ### Instalación nueva
 
-Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–010. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
+Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–011. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
 
 ## Riesgos y funciones pendientes
 
@@ -46,7 +46,7 @@ Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquem
 - **Correo:** la función `send-order-email` exige `EDGE_SHARED_SECRET`, pero el checkout no la invoca. El envío se debe reactivar mediante un evento server-to-server.
 - **Pagos:** PayPhone y las transferencias no disponen todavía de confirmación automática mediante webhook firmado. El flujo actual requiere conciliación y aprobación manual.
 - **Autenticación:** el asesor actual de Supabase indica que la protección contra contraseñas filtradas está desactivada. Activarla y comprobar el flujo de inicio de sesión en staging antes de producción.
-- **Abuso:** la validación de promociones y creación de pedidos necesita rate limiting server-side antes de una campaña de alto tráfico.
+- **Abuso:** la migración 011 incorpora un contador fijo de 30 solicitudes por minuto para la entrega de regalos. La clave de rate limit es un HMAC de la dirección de origen; no se guarda la IP en texto claro y los roles de navegador no pueden leer la tabla ni ejecutar el RPC. La limpieza se programa cada hora cuando `pg_cron` está disponible.
 
 ## Pruebas
 
@@ -85,7 +85,7 @@ La migración 009 incluye `admin_set_order_zip` para completar pedidos Ultra pre
 
 La migración `supabase/migrations/010_private_gift_photos.sql` crea `gift_photos_private` como bucket no público, limita tamaño y MIME, y permite únicamente INSERT de nombres UUID con extensiones permitidas. No crea ninguna política de lectura anónima.
 
-El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. Despliega la Edge Function después de aplicar la migración 010.
+El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. Despliega la Edge Function después de aplicar las migraciones 010 y 011.
 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 
