@@ -357,7 +357,7 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 **Última actualización**: 30 de Abril de 2026  
 **Versión**: 3.1.0  
-**Status**: ✅ Producción
+**Status**: Validación técnica; pendiente cierre de integración
 
 ## Seguridad y estado del proyecto
 
@@ -371,15 +371,20 @@ El QR promocional abre el catálogo con una invitación a probar una experiencia
 
 Este QR no identifica a quien lo distribuye ni guarda atribución personal. El QR de seguimiento de un regalo se genera por separado después de crear el pedido.
 
-### Estado de publicación
+### Estado de publicación — 6 de diciembre de 2026
 
-Los cambios de seguridad se mantienen en la rama de trabajo hasta completar pruebas automatizadas, validar el esquema de Supabase en un entorno de pruebas y confirmar el flujo completo de creación, pago, activación y entrega. No se deben ejecutar migraciones en producción ni fusionar el cambio mientras el historial de la base de datos siga sin reconciliarse.
+La primera integración de seguridad, pedidos y QR está en \`main\` desde el commit \`431aa66f8091b4486e9ca6948a36a1160a0becb3\`. El build y las pruebas de GitHub Actions, Cloudflare Workers y GitHub Pages de ese commit finalizaron correctamente.
 
-Para ejecutar las comprobaciones locales (Node.js 20+):
+La comprobación Supabase Preview detectó una colisión con la política histórica \`orders_select_admin\`. La base Supabase activa no fue modificada y todavía no tiene desplegada la función \`get-gift-content\`.
 
-```bash
+La rama \`quality/completion-2026-12\` incorpora correcciones adicionales: migración 011, expiración inmediata de regalos, rate limiting server-side, compatibilidad de migraciones históricas y pruebas ampliadas. Esos cambios deben pasar CI y revisión antes de fusionarse.
+
+Para ejecutar las comprobaciones locales (Node.js 20+, Deno 2 y PostgreSQL 17):
+
+\`\`\`bash
 npm test
-```
+bash scripts/test-sql-migration.sh
+\`\`\`
 
-**Última revisión:** 4 de diciembre de 2026  
-**Estado:** validación técnica en curso; no declarar producción lista hasta cerrar las pruebas de integración.
+**Última revisión:** 6 de diciembre de 2026  
+**Estado:** código integrado y en cierre técnico; la integración final de Supabase y las pruebas E2E quedan para la última etapa.
