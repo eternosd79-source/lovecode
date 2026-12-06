@@ -222,4 +222,29 @@ $$;
 REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
 
+
+-- Clean old HMAC keys hourly when pg_cron is available. On installations
+-- without pg_cron, the service-role maintenance RPC can be scheduled later.
+DO $rate_limit_cleanup_schedule$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+    IF EXISTS (
+      SELECT 1 FROM cron.job
+      WHERE jobname = 'cleanup-gift-delivery-rate-limits'
+    ) THEN
+      PERFORM cron.unschedule('cleanup-gift-delivery-rate-limits');
+    END IF;
+
+    PERFORM cron.schedule(
+      'cleanup-gift-delivery-rate-limits',
+      '17 * * * *',
+      'SELECT public.cleanup_gift_delivery_rate_limits();'
+    );
+  END IF;
+EXCEPTION
+  WHEN undefined_table OR invalid_schema_name OR undefined_function THEN
+    RAISE NOTICE 'pg_cron unavailable; schedule gift-delivery rate-limit cleanup manually';
+END;
+$rate_limit_cleanup_schedule$;
+
 COMMIT;
