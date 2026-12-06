@@ -19,7 +19,7 @@ El QR promocional utiliza `?promo=regalo`, muestra la invitación gratuita de 24
 | 3. Seguridad de datos | RLS, vistas seguras, funciones privilegiadas, tokens separados | Pruebas SQL de permisos y acceso mínimo aprobadas |
 | 4. Fotos y entrega | Bucket privado, enlaces firmados y entrega de ZIP Ultra | Las fotos nuevas no son accesibles por lectura anónima |
 | 5. Calidad | Pruebas Node, sintaxis, recursos PWA, Deno y PostgreSQL | CI verde en el commit actual y pruebas de regresión completas |
-| 6. Publicación | Staging, respaldo, validación E2E, despliegue y rollback | Compra de prueba completa y verificación posterior al despliegue |
+| 6. Publicación | Backup, clon local PostgreSQL 17, validación E2E, despliegue y rollback | Compra de prueba completa y verificación posterior al despliegue |
 
 ## Estado técnico conocido
 
@@ -37,7 +37,7 @@ El QR promocional utiliza `?promo=regalo`, muestra la invitación gratuita de 24
 1. Comparar tablas, columnas, índices, vistas, funciones, triggers y políticas de la instancia real con las migraciones 008–011.
 2. Confirmar el estado de los buckets y compatibilidad con los regalos ya compartidos.
 3. Preparar respaldo y procedimiento de recuperación antes de cualquier migración.
-4. Aplicar las migraciones primero en un entorno staging y verificar el acceso administrativo.
+4. Aplicar las migraciones primero en el clon local PostgreSQL 17 y verificar el acceso administrativo.
 5. Probar un pedido gratuito, uno pagado, un cupón, una aprobación, un QR de promoción y un enlace de regalo con fotos.
 6. Ejecutar pruebas E2E en navegadores reales y revisar móvil, accesibilidad, rendimiento y errores.
 7. Publicar solo tras aprobación, con rollback preparado y sin cambiar el plan gratuito.
@@ -48,7 +48,7 @@ El QR promocional utiliza `?promo=regalo`, muestra la invitación gratuita de 24
 - No publicar cambios automáticamente en producción.
 - No exponer claves `service_role` en el navegador.
 - No usar datos reales de clientes en pruebas.
-- No considerar una CI verde como sustituto de la validación de staging.
+- No considerar una CI verde como sustituto de la validación de integración local ni de la prueba final controlada.
 - No marcar el proyecto al 100% hasta que las pruebas de integración y la validación de publicación estén completas.
 
 ## Pruebas locales
@@ -59,13 +59,13 @@ Requiere Node.js 20 o superior:
 npm test
 ```
 
-Las comprobaciones automatizadas cubren sintaxis, scripts inline, recursos PWA e invariantes de seguridad. No sustituyen el entorno Supabase de staging ni las pruebas E2E.
+Las comprobaciones automatizadas cubren sintaxis, scripts inline, recursos PWA e invariantes de seguridad. No sustituyen la integración final con Supabase ni las pruebas E2E reales.
 
 ## Política de publicación
 
 1. Revisar el diff y exigir CI verde en el commit actual.
 2. Respaldar la base de datos.
-3. Reconciliar y ejecutar migraciones en staging.
+3. Reconciliar y ejecutar migraciones primero en el clon local PostgreSQL 17.
 4. Validar una compra completa y la entrega del regalo.
 5. Fusionar el pull request únicamente tras revisión.
 6. Desplegar y comprobar el sitio publicado.
