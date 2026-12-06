@@ -969,4 +969,108 @@ END;
 $test_prepaid_ultra_zip$;
 
 RESET ROLE;
+
+-- Expiry must be enforced by read RPCs even if the scheduled job has not run.
+DO $test_expired_gift_access$
+DECLARE
+  v_tracking_token uuid;
+  v_gift_token uuid;
+  v_status text;
+  v_final_link text;
+  v_zip_url text;
+  v_returned_gift_token uuid;
+BEGIN
+  INSERT INTO public.orders (
+    customer_name, target_name, plan_name, status, expires_at, final_link, zip_url
+  )
+  VALUES (
+    'Expiry Regression', 'Expired Gift', 'Básico ($1.50)', 'paid',
+    now() - interval '1 minute',
+    'https://example.invalid/expired-gift',
+    'https://example.invalid/expired.zip'
+  )
+  RETURNING tracking_token, gift_token
+  INTO v_tracking_token, v_gift_token;
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(v_gift_token::text)) <> 0 THEN
+    RAISE EXCEPTION 'expired gift token returned gift content';
+  END IF;
+
+  SELECT status, final_link, zip_url, gift_token
+    INTO v_status, v_final_link, v_zip_url, v_returned_gift_token
+    FROM public.search_order_by_id(v_tracking_token::text);
+
+  IF v_status <> 'expired'
+     OR v_final_link IS NOT NULL
+     OR v_zip_url IS NOT NULL
+     OR v_returned_gift_token IS NOT NULL THEN
+    RAISE EXCEPTION 'expired order tracking still returned active gift capabilities';
+  END IF;
+END;
+$test_expired_gift_access$;
+
+-- Existing paid gifts without an expiry date retain their legacy active behavior.
+DO $test_legacy_no_expiry_gift$
+DECLARE
+  v_gift_token uuid;
+BEGIN
+  INSERT INTO public.orders (
+    customer_name, target_name, plan_name, status, expires_at, custom_message
+  )
+  VALUES (
+    'Legacy Regression', 'Legacy Gift', 'Básico ($1.50)', 'paid', NULL, 'Legacy gift'
+  )
+  RETURNING gift_token INTO v_gift_token;
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(v_gift_token::text)) <> 1 THEN
+    RAISE EXCEPTION 'paid legacy gift with no expiry date was incorrectly blocked';
+  END IF;
+END;
+$test_legacy_no_expiry_gift$;
+
+-- Only the server role may consume rate-limit counters; raw addresses are not stored.
+DO $test_gift_delivery_rate_limit_privileges$
+BEGIN
+  IF has_function_privilege('anon',
+       'public.consume_gift_delivery_rate_limit(text,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.consume_gift_delivery_rate_limit(text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'browser roles can call the gift-delivery rate limiter';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.gift_delivery_rate_limits', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.gift_delivery_rate_limits', 'SELECT')
+     OR has_table_privilege('service_role', 'public.gift_delivery_rate_limits', 'SELECT') THEN
+    RAISE EXCEPTION 'browser or service roles can read rate-limit storage directly';
+  END IF;
+END;
+$test_gift_delivery_rate_limit_privileges$;
+
+SET LOCAL ROLE service_role;
+DO $test_gift_delivery_rate_limit$
+DECLARE
+  v_allowed boolean;
+  v_remaining integer;
+BEGIN
+  SELECT allowed, remaining INTO v_allowed, v_remaining
+    FROM public.consume_gift_delivery_rate_limit(repeat('a', 64), 2, 60);
+  IF v_allowed IS DISTINCT FROM true OR v_remaining <> 1 THEN
+    RAISE EXCEPTION 'first request should be allowed with one request remaining';
+  END IF;
+
+  SELECT allowed, remaining INTO v_allowed, v_remaining
+    FROM public.consume_gift_delivery_rate_limit(repeat('a', 64), 2, 60);
+  IF v_allowed IS DISTINCT FROM true OR v_remaining <> 0 THEN
+    RAISE EXCEPTION 'second request should be allowed with zero requests remaining';
+  END IF;
+
+  SELECT allowed, remaining INTO v_allowed, v_remaining
+    FROM public.consume_gift_delivery_rate_limit(repeat('a', 64), 2, 60);
+  IF v_allowed IS DISTINCT FROM false OR v_remaining <> 0 THEN
+    RAISE EXCEPTION 'third request should be rate limited';
+  END IF;
+END;
+$test_gift_delivery_rate_limit$;
+RESET ROLE;
+
 ROLLBACK;
