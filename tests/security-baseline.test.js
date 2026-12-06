@@ -74,7 +74,7 @@ test("public gift delivery uses a server-side fixed-window rate limit", () => {
   assert.match(giftContentFunction, /RATE_LIMIT_REQUESTS = 30/);
   assert.match(giftContentFunction, /name: "HMAC"/);
   assert.match(giftContentFunction, /"Retry-After"/);
-  assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\.consume_public_rpc_rate_limit/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.consume_public_rpc_rate_limit/);
   assert.match(migration, /private\.api_rate_limit_secret/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.consume_public_rpc_rate_limit/);
   assert.match(migration, /consume_public_rpc_rate_limit\('create-order', 5, 60\)/);
