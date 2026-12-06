@@ -123,6 +123,10 @@ GRANT EXECUTE ON FUNCTION insert_order_safe TO anon;
 -- 3. CREAR FUNCIÓN RPC PARA BUSCAR ORDEN (por ID)
 -- ============================================================
 
+-- Migration 006 installed the same signature with RETURNS SETOF orders.
+-- Drop it before changing the return shape to this narrow projection.
+DROP FUNCTION IF EXISTS search_order_by_id(TEXT);
+
 CREATE OR REPLACE FUNCTION search_order_by_id(p_order_id TEXT)
 RETURNS TABLE (
   id UUID,
