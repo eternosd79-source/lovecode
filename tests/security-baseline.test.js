@@ -152,6 +152,7 @@ test("bootstrap schema embeds migrations 008–010 without drift", () => {
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
   assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
+  assert.match(giftRuntimeMigration, /PERFORM cron\.unschedule\(v_job_id\)/);
 });
 
 test("orders require an admin role for direct table access", () => {
