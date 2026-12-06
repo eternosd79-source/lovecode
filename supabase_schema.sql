@@ -1735,3 +1735,229 @@ CREATE POLICY gift_photos_private_insert
   );
 
 COMMIT;
+
+-- ============================================================
+-- CORAZONCODIGO / LOVECODE — MIGRATION 011
+-- Runtime protection for public gift delivery and strict expiry.
+-- Apply after migrations 008, 009 and 010.
+-- ============================================================
+
+BEGIN;
+
+-- Store only an HMAC of the client address; never persist raw IP addresses.
+-- One row per key keeps the table compact (fixed-window counter).
+CREATE TABLE IF NOT EXISTS public.gift_delivery_rate_limits (
+  key_hash text PRIMARY KEY
+    CHECK (key_hash ~ '^[0-9a-f]{64}),
+  window_started_at timestamptz NOT NULL,
+  request_count integer NOT NULL CHECK (request_count > 0),
+  updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+ALTER TABLE public.gift_delivery_rate_limits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.gift_delivery_rate_limits
+  FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE INDEX IF NOT EXISTS idx_gift_delivery_rate_limits_updated_at
+  ON public.gift_delivery_rate_limits (updated_at);
+
+-- The function is intentionally callable only by the server-side service role.
+-- The edge function supplies a keyed HMAC, not a raw IP address.
+CREATE OR REPLACE FUNCTION public.consume_gift_delivery_rate_limit(
+  p_key_hash text,
+  p_limit integer DEFAULT 30,
+  p_window_seconds integer DEFAULT 60
+)
+RETURNS TABLE (
+  allowed boolean,
+  remaining integer,
+  reset_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+DECLARE
+  v_now timestamptz := clock_timestamp();
+  v_window_start timestamptz;
+  v_count integer;
+BEGIN
+  IF p_key_hash IS NULL OR p_key_hash !~ '^[0-9a-f]{64} THEN
+    RAISE EXCEPTION 'Invalid rate-limit key';
+  END IF;
+
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 120 THEN
+    RAISE EXCEPTION 'Invalid rate-limit quota';
+  END IF;
+
+  IF p_window_seconds IS NULL OR p_window_seconds < 1 OR p_window_seconds > 3600 THEN
+    RAISE EXCEPTION 'Invalid rate-limit window';
+  END IF;
+
+  v_window_start := to_timestamp(
+    floor(extract(epoch FROM v_now) / p_window_seconds) * p_window_seconds
+  );
+
+  INSERT INTO public.gift_delivery_rate_limits AS current_limit (
+    key_hash,
+    window_started_at,
+    request_count,
+    updated_at
+  )
+  VALUES (p_key_hash, v_window_start, 1, v_now)
+  ON CONFLICT (key_hash) DO UPDATE
+    SET window_started_at = CASE
+          WHEN current_limit.window_started_at
+               <= v_now - make_interval(secs => p_window_seconds)
+          THEN EXCLUDED.window_started_at
+          ELSE current_limit.window_started_at
+        END,
+        request_count = CASE
+          WHEN current_limit.window_started_at
+               <= v_now - make_interval(secs => p_window_seconds)
+          THEN 1
+          ELSE current_limit.request_count + 1
+        END,
+        updated_at = EXCLUDED.updated_at
+  RETURNING request_count, window_started_at
+  INTO v_count, v_window_start;
+
+  RETURN QUERY
+  SELECT
+    v_count <= p_limit,
+    GREATEST(p_limit - v_count, 0),
+    v_window_start + make_interval(secs => p_window_seconds);
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.consume_gift_delivery_rate_limit(text, integer, integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consume_gift_delivery_rate_limit(text, integer, integer)
+  TO service_role;
+
+-- A maintenance routine allows a scheduled job to remove inactive keys.
+CREATE OR REPLACE FUNCTION public.cleanup_gift_delivery_rate_limits()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+DECLARE
+  v_deleted integer;
+BEGIN
+  DELETE FROM public.gift_delivery_rate_limits
+   WHERE updated_at < clock_timestamp() - interval '24 hours';
+
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  RETURN v_deleted;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.cleanup_gift_delivery_rate_limits()
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.cleanup_gift_delivery_rate_limits()
+  TO service_role;
+
+-- Do not rely solely on the hourly expiry cron: expired paid orders are
+-- treated as expired immediately by both tracking and gift-sharing RPCs.
+CREATE OR REPLACE FUNCTION public.search_order_by_id(p_tracking_token text)
+RETURNS TABLE (
+  id uuid,
+  template_name text,
+  plan_name text,
+  target_name text,
+  status text,
+  final_link text,
+  zip_url text,
+  created_at timestamptz,
+  expires_at timestamptz,
+  template_id uuid,
+  ultra_benefit text,
+  gift_token uuid
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+  SELECT
+    o.id,
+    o.template_name,
+    o.plan_name,
+    o.target_name,
+    CASE
+      WHEN o.status = 'paid'
+       AND o.expires_at IS NOT NULL
+       AND o.expires_at <= now()
+      THEN 'expired'
+      ELSE o.status
+    END,
+    CASE
+      WHEN o.status = 'paid'
+       AND (o.expires_at IS NULL OR o.expires_at > now())
+      THEN o.final_link
+      ELSE NULL
+    END,
+    CASE
+      WHEN o.status = 'paid'
+       AND (o.expires_at IS NULL OR o.expires_at > now())
+      THEN o.zip_url
+      ELSE NULL
+    END,
+    o.created_at,
+    o.expires_at,
+    o.template_id,
+    CASE
+      WHEN o.status = 'paid'
+       AND (o.expires_at IS NULL OR o.expires_at > now())
+      THEN o.dynamic_texts ->> 'ultra_benefit'
+      ELSE NULL
+    END,
+    CASE
+      WHEN o.status = 'paid'
+       AND (o.expires_at IS NULL OR o.expires_at > now())
+      THEN o.gift_token
+      ELSE NULL
+    END
+  FROM public.orders AS o
+  WHERE o.tracking_token::text = lower(trim(coalesce(p_tracking_token, '')))
+  LIMIT 1;
+$;
+
+REVOKE ALL ON FUNCTION public.search_order_by_id(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.search_order_by_id(text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_gift_by_token(p_gift_token text)
+RETURNS TABLE (
+  target_name text,
+  custom_date text,
+  custom_message text,
+  photo_urls text[],
+  music_url text,
+  music_start integer,
+  music_duration integer,
+  dynamic_texts jsonb
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $
+  SELECT
+    o.target_name,
+    o.custom_date,
+    o.custom_message,
+    o.photo_urls,
+    o.music_url,
+    o.music_start,
+    o.music_duration,
+    o.dynamic_texts
+  FROM public.orders AS o
+  WHERE o.gift_token::text = lower(trim(coalesce(p_gift_token, '')))
+    AND o.status = 'paid'
+    AND (o.expires_at IS NULL OR o.expires_at > now())
+  LIMIT 1;
+$;
+
+REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
+
+COMMIT;
