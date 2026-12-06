@@ -1,4 +1,4 @@
-import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const allowedOrigins = new Set(
   (Deno.env.get("ALLOWED_ORIGINS") ||
