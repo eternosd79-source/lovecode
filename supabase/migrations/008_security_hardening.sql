@@ -289,7 +289,15 @@ DECLARE
   v_template public.templates%ROWTYPE;
   v_order public.orders%ROWTYPE;
   v_photo_url text;
+  v_rate_allowed boolean;
 BEGIN
+  SELECT allowed INTO v_rate_allowed
+    FROM public.consume_public_rpc_rate_limit('create-order', 5, 60);
+
+  IF v_rate_allowed IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'RATE_LIMITED: demasiados pedidos; espera un minuto y vuelve a intentarlo';
+  END IF;
+
   IF length(trim(coalesce(p_customer_name, ''))) NOT BETWEEN 2 AND 120
      OR length(trim(coalesce(p_target_name, ''))) NOT BETWEEN 2 AND 120 THEN
     RAISE EXCEPTION 'Nombre inválido';
@@ -537,7 +545,18 @@ AS $$
 DECLARE
   v_promo public.promo_codes%ROWTYPE;
   v_price_label text;
+  v_rate_allowed boolean;
 BEGIN
+  SELECT allowed INTO v_rate_allowed
+    FROM public.consume_public_rpc_rate_limit('validate-promo-code', 20, 60);
+
+  IF v_rate_allowed IS DISTINCT FROM true THEN
+    RETURN jsonb_build_object(
+      'valid', false,
+      'message', 'Demasiados intentos de validación. Espera un minuto y vuelve a intentarlo'
+    );
+  END IF;
+
   IF length(trim(coalesce(p_code, ''))) NOT BETWEEN 4 AND 40 THEN
     RETURN jsonb_build_object('valid', false, 'message', 'Código inválido o ya utilizado');
   END IF;
