@@ -10,6 +10,9 @@
 -- Remover policies viejas (si existen)
 DROP POLICY IF EXISTS "orders_insert_public" ON orders;
 DROP POLICY IF EXISTS "orders_select_public" ON orders;
+DROP POLICY IF EXISTS "orders_insert_validated" ON orders;
+DROP POLICY IF EXISTS "orders_select_admin" ON orders;
+DROP POLICY IF EXISTS "orders_select_by_session" ON orders;
 
 -- Policy 1: Solo INSERT con validaciones mínimas (prevenir inyección masiva)
 CREATE POLICY "orders_insert_validated" ON orders
@@ -157,7 +160,7 @@ GRANT EXECUTE ON FUNCTION search_order_by_id TO anon;
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_template_name ON orders(template_name);
-CREATE INDEX IF NOT EXISTS idx_affiliates_ref_code ON affiliates(ref_code UNIQUE);
+CREATE INDEX IF NOT EXISTS idx_affiliates_ref_code ON affiliates(ref_code);
 CREATE INDEX IF NOT EXISTS idx_referrals_affiliate_id ON referrals(affiliate_id);
 CREATE INDEX IF NOT EXISTS idx_referrals_status ON referrals(status);
 
@@ -165,14 +168,51 @@ CREATE INDEX IF NOT EXISTS idx_referrals_status ON referrals(status);
 -- 5. AGREGAR CONSTRAINTS PARA VALIDACIÓN
 -- ============================================================
 
-ALTER TABLE orders
-  ADD CONSTRAINT check_price_range CHECK (price >= 0 AND price <= 9999),
-  ADD CONSTRAINT check_customer_name_length CHECK (LENGTH(customer_name) > 0 AND LENGTH(customer_name) <= 200),
-  ADD CONSTRAINT check_target_name_length CHECK (LENGTH(target_name) > 0 AND LENGTH(target_name) <= 200);
+DO $legacy_constraints$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.orders'::regclass AND conname = 'check_price_range'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT check_price_range CHECK (price >= 0 AND price <= 9999) NOT VALID;
+  END IF;
 
-ALTER TABLE affiliates
-  ADD CONSTRAINT check_referrals_count CHECK (total_referrals >= 0),
-  ADD CONSTRAINT check_earned_amount CHECK (total_earned >= 0);
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.orders'::regclass AND conname = 'check_customer_name_length'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT check_customer_name_length
+      CHECK (length(customer_name) > 0 AND length(customer_name) <= 200) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.orders'::regclass AND conname = 'check_target_name_length'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT check_target_name_length
+      CHECK (length(target_name) > 0 AND length(target_name) <= 200) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.affiliates'::regclass AND conname = 'check_referrals_count'
+  ) THEN
+    ALTER TABLE public.affiliates
+      ADD CONSTRAINT check_referrals_count CHECK (total_referrals >= 0) NOT VALID;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.affiliates'::regclass AND conname = 'check_earned_amount'
+  ) THEN
+    ALTER TABLE public.affiliates
+      ADD CONSTRAINT check_earned_amount CHECK (total_earned >= 0) NOT VALID;
+  END IF;
+END;
+$legacy_constraints$;
 
 -- ============================================================
 -- 6. CREAR TABLA DE AUDIT PARA TRANSACCIONES SENSIBLES
@@ -191,6 +231,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "audit_log_select_admin" ON audit_log;
 CREATE POLICY "audit_log_select_admin" ON audit_log
   FOR SELECT
   TO authenticated
