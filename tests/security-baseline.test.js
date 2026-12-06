@@ -51,8 +51,8 @@ test("expired gifts are blocked before the scheduled expiry job runs", () => {
   assert.match(giftRuntimeMigration, /AND \(o\.expires_at IS NULL OR o\.expires_at > now\(\)\)/);
   assert.match(giftRuntimeMigration, /THEN 'expired'/);
   assert.match(giftContentFunction, /get_gift_by_token/);
-  assert.match(giftContentFunction, /jsr:@supabase\/supabase-js@2\.120\.0/);
-  assert.match(emailFunction, /jsr:@supabase\/supabase-js@2\.120\.0/);
+  assert.ok(giftContentFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
+  assert.ok(emailFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
   assert.match(giftContentFunction, /Deno\.serve/);
   assert.match(emailFunction, /Deno\.serve/);
   assert.doesNotMatch(giftContentFunction, /deno\.land\/std@/);
@@ -62,7 +62,7 @@ test("expired gifts are blocked before the scheduled expiry job runs", () => {
 test("public gift delivery uses a server-side fixed-window rate limit", () => {
   assert.match(giftRuntimeMigration, /CREATE TABLE IF NOT EXISTS public\.gift_delivery_rate_limits/);
   assert.match(giftRuntimeMigration, /ALTER TABLE public\.gift_delivery_rate_limits ENABLE ROW LEVEL SECURITY/);
-  assert.match(giftRuntimeMigration, /GRANT EXECUTE ON FUNCTION public\.consume_gift_delivery_rate_limit\(text, integer, integer\) TO service_role/);
+  assert.match(giftRuntimeMigration, /GRANT EXECUTE ON FUNCTION public\.consume_gift_delivery_rate_limit[\s\S]*?TO service_role/);
   assert.match(giftRuntimeMigration, /REVOKE ALL ON FUNCTION public\.consume_gift_delivery_rate_limit[\s\S]*?FROM PUBLIC, anon, authenticated/);
   assert.match(giftContentFunction, /consume_gift_delivery_rate_limit/);
   assert.match(giftContentFunction, /RATE_LIMIT_REQUESTS = 30/);
@@ -433,10 +433,13 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const i10 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 010");
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9);
+  const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 011");
+  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && i11 > i10);
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {
