@@ -238,13 +238,11 @@ open http://localhost:8000
 
 ## 📦 Deploy
 
-El proyecto es un sitio estático HTML/CSS/JavaScript alojado en Netlify. La rama de
-endurecimiento actual no está fusionada ni desplegada. El procedimiento vigente,
-incluyendo el orden de migraciones Supabase 008–011, está en
+El proyecto es un sitio estático HTML/CSS/JavaScript. La integración inicial está en `main`; la rama de cierre `quality/completion-2026-12` contiene pruebas y endurecimiento adicionales. El procedimiento de verificación local y el orden de migraciones Supabase 008–011 están en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
-Primero ejecuta CI, sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md), valida Supabase staging y revisa el pull request.
+Primero ejecuta CI, sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md), valida las migraciones en PostgreSQL 17 local y revisa el pull request. No crees ramas/proyectos adicionales de Supabase; el plan Free se mantiene.
 
 ---
 
