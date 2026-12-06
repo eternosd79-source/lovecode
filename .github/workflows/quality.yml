@@ -52,6 +52,9 @@ jobs:
       - name: Type-check gift delivery Edge Function
         run: deno check supabase/functions/get-gift-content/index.ts
 
+      - name: Type-check order notification Edge Function
+        run: deno check supabase/functions/send-order-email/index.ts
+
       - name: Run JavaScript and security regression suite
         run: npm test
 
