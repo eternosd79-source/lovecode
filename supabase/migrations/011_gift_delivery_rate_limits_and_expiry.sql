@@ -223,30 +223,41 @@ REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
 
 
--- Clean old HMAC keys hourly when pg_cron is available. On installations
--- without pg_cron, the service-role maintenance RPC can be scheduled later.
+-- Discover the extension's actual schema. Supabase projects may install
+-- pg_cron into pg_catalog rather than a schema literally named "cron".
 DO $rate_limit_cleanup_schedule$
 DECLARE
+  v_cron_schema text;
   v_job_id bigint;
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
-    FOR v_job_id IN
-      SELECT jobid
-      FROM cron.job
-      WHERE jobname = 'cleanup-gift-delivery-rate-limits'
+  SELECT n.nspname
+    INTO v_cron_schema
+    FROM pg_extension AS e
+    JOIN pg_namespace AS n ON n.oid = e.extnamespace
+   WHERE e.extname = 'pg_cron';
+
+  IF v_cron_schema IS NOT NULL THEN
+    FOR v_job_id IN EXECUTE format(
+      'SELECT jobid FROM %I.job WHERE jobname = $1',
+      v_cron_schema
+    ) USING 'cleanup-gift-delivery-rate-limits'
     LOOP
-      PERFORM cron.unschedule(v_job_id);
+      EXECUTE format('SELECT %I.unschedule($1)', v_cron_schema)
+        USING v_job_id;
     END LOOP;
 
-    PERFORM cron.schedule(
+    EXECUTE format(
+      'SELECT %I.schedule($1, $2, $3)',
+      v_cron_schema
+    )
+    USING
       'cleanup-gift-delivery-rate-limits',
       '17 * * * *',
-      'SELECT public.cleanup_gift_delivery_rate_limits();'
-    );
+      'SELECT public.cleanup_gift_delivery_rate_limits();';
   END IF;
 EXCEPTION
   WHEN undefined_table OR invalid_schema_name OR undefined_function THEN
-    RAISE NOTICE 'pg_cron unavailable; schedule gift-delivery rate-limit cleanup manually';
+    RAISE NOTICE 'pg_cron schema not accessible; schedule gift-delivery rate-limit cleanup manually';
 END;
 $rate_limit_cleanup_schedule$;
 
