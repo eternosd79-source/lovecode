@@ -79,6 +79,7 @@ test("migration CI matches the production PostgreSQL major version", () => {
   assert.match(qualityWorkflow, /image: postgres:17/);
   assert.equal(denoConfig.nodeModulesDir, "auto");
   assert.match(qualityWorkflow, /deno check supabase\/functions\/send-order-email\/index\.ts/);
+  assert.match(read("scripts/test-sql-migration.sh"), /004_admin_rls_orders\.sql[\\s\\S]*?005_admin_delete_insert_orders\.sql[\\s\\S\\S]*?006_search_order_function\.sql[\\s\\S]*?007_rls_improvements_and_security\.sql/);
   assert.match(read("scripts/test-sql-migration.sh"), /011_gift_delivery_rate_limits_and_expiry\.sql/);
 });
 
