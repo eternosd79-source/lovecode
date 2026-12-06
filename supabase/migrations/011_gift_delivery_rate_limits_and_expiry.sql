@@ -103,18 +103,25 @@ CREATE OR REPLACE FUNCTION public.cleanup_gift_delivery_rate_limits()
 RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public, pg_temp
-AS $$
+SET search_path = pg_catalog, public, private, pg_temp
+AS $
 DECLARE
-  v_deleted integer;
+  v_deleted integer := 0;
+  v_total_deleted integer := 0;
 BEGIN
   DELETE FROM public.gift_delivery_rate_limits
    WHERE updated_at < clock_timestamp() - interval '24 hours';
-
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
-  RETURN v_deleted;
+  v_total_deleted := v_deleted;
+
+  DELETE FROM private.api_rate_limits
+   WHERE updated_at < clock_timestamp() - interval '24 hours';
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  v_total_deleted := v_total_deleted + v_deleted;
+
+  RETURN v_total_deleted;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.cleanup_gift_delivery_rate_limits()
   FROM PUBLIC, anon, authenticated;
