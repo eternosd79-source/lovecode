@@ -40,9 +40,25 @@ CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid
 LANGUAGE sql
 STABLE
-AS $$
+AS $
   SELECT NULLIF(auth.jwt() ->> 'sub', '')::uuid;
-$$;
+$;
+
+CREATE OR REPLACE FUNCTION auth.role()
+RETURNS text
+LANGUAGE sql
+STABLE
+AS $
+  SELECT COALESCE(auth.jwt() ->> 'role', NULLIF(current_setting('request.jwt.claim.role', true), ''));
+$;
+
+CREATE OR REPLACE FUNCTION public.uuid_generate_v4()
+RETURNS uuid
+LANGUAGE sql
+VOLATILE
+AS $
+  SELECT gen_random_uuid();
+$;
 
 GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated;
