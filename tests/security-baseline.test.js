@@ -54,6 +54,8 @@ test("expired gifts are blocked before the scheduled expiry job runs", () => {
   assert.match(giftRuntimeMigration, /%I\.job/);
   assert.match(giftRuntimeMigration, /%I\.schedule/);
   assert.match(giftRuntimeMigration, /%I\.unschedule/);
+  assert.match(giftRuntimeMigration, /DELETE FROM private\.api_rate_limits/);
+  assert.match(giftRuntimeMigration, /RETURN v_total_deleted/);
   assert.match(giftContentFunction, /get_gift_by_token/);
   assert.ok(giftContentFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
   assert.ok(emailFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
