@@ -170,11 +170,15 @@ Deno.serve(async (req) => {
   try {
     // Hash the network address with a server-only secret; raw addresses are
     // never written to the database. Prefer the trusted proxy header.
+    const forwardedFor = req.headers.get("x-forwarded-for");
     const forwardedAddress = req.headers.get("cf-connecting-ip") ||
-      req.headers.get("x-real-ip") ||
-      req.headers.get("x-forwarded-for")?.split(",")[0] ||
-      "unknown";
-    const clientAddress = forwardedAddress.trim().slice(0, 128) || "unknown";
+      forwardedFor?.split(",").map((value) => value.trim()).filter(Boolean).at(-1) ||
+      "";
+    const clientAddress = forwardedAddress.trim().slice(0, 128);
+    if (!clientAddress) {
+      console.error("Gift delivery request did not include a trusted client address.");
+      return json({ error: "Gift delivery is temporarily unavailable" }, 503, origin);
+    }
     const rateLimitSecret = Deno.env.get("GIFT_RATE_LIMIT_SECRET") || serviceRoleKey;
     const rateLimitKey = await createRateLimitKey(clientAddress, rateLimitSecret);
     const { data: rateLimitData, error: rateLimitError } = await supabase.rpc(
