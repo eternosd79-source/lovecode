@@ -19,9 +19,9 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 ### Si ya existe una instancia con pedidos
 
 1. Haz un backup completo.
-2. Crea una instancia de staging y copia la estructura/datos de prueba necesarios.
+2. Como el proyecto debe seguir en Supabase Free, no crees ramas ni proyectos Supabase adicionales. Restaura un backup sanitizado en un entorno local de PostgreSQL 17 para ensayar el esquema y las migraciones.
 3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El historial real de la instancia no refleja todas las políticas y funciones que ya existen; no vuelvas a ejecutar 004–007 a ciegas.
-4. En el clon de staging, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
+4. En el clon local PostgreSQL 17, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
 5. Ejecuta en este orden `supabase/migrations/009_order_access_rpcs.sql`, `supabase/migrations/010_private_gift_photos.sql` y `supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
@@ -60,7 +60,7 @@ En local o CI:
 npm test
 ```
 
-En staging, además, completa:
+En el entorno local de pruebas, además, completa:
 
 - Pedido de cada plan y precio correcto calculado en servidor.
 - Cupón válido, inválido, expirado y reutilizado.
@@ -79,7 +79,7 @@ En staging, además, completa:
 
 1. Revisa el pull request y exige CI verde.
 2. Haz backup de Supabase.
-3. Aplica la migración en staging y guarda evidencias de las pruebas.
+3. Aplica la migración en el clon local PostgreSQL 17 y guarda evidencias de las pruebas.
 4. Fusiona el pull request a `main` solo tras revisión.
 5. Despliega Netlify y prueba una compra de extremo a extremo.
 6. Monitorea errores, pedidos, almacenamiento y políticas.
@@ -112,5 +112,5 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 2. Despliega la Edge Function: `supabase functions deploy get-gift-content` después de aplicar 011; la función exige el RPC de rate limit.
 3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. `GIFT_RATE_LIMIT_SECRET` es opcional; si se omite, el HMAC usa la service-role key solo dentro del servidor. Nunca copies secretos a Netlify ni al navegador.
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
-5. Prueba una foto nueva en staging: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
+5. Prueba una foto nueva en el entorno de integración local: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
 6. Los archivos antiguos de `user_uploads` permanecen públicos para no romper regalos ya compartidos. No muevas ni borres esos objetos hasta completar un procedimiento separado de migración y comprobar los enlaces históricos.
