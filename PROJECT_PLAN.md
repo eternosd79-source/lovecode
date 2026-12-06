@@ -1,7 +1,7 @@
 # CorazónCódigo — Plan de cierre técnico
 
-**Revisión:** 4 de diciembre de 2026  
-**Rama de trabajo:** `security/hardening-2026-12`  
+**Revisión:** 6 de diciembre de 2026  
+**Rama de trabajo:** `quality/completion-2026-12`  
 **Objetivo:** entregar un flujo estable para crear regalos digitales, ofrecer una experiencia gratuita desde un QR general y gestionar pedidos de forma segura, manteniendo Supabase en el plan gratuito.
 
 ## Alcance final
@@ -23,16 +23,18 @@ El QR promocional utiliza `?promo=regalo`, muestra la invitación gratuita de 24
 
 ## Estado técnico conocido
 
-- GitHub conserva los cambios en una rama separada y en un pull request en borrador.
-- La CI del historial reciente ha ejecutado validaciones JavaScript, pruebas Node, comprobaciones Deno y regresiones PostgreSQL.
+- La primera integración está en `main` desde el commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`.
+- Para ese commit, GitHub Actions aprobó build y pruebas; Cloudflare Workers y GitHub Pages también informaron despliegues exitosos.
+- La comprobación Supabase Preview falló por una política histórica duplicada. La rama `quality/completion-2026-12` prepara la reparación de ese conflicto, migración 011, expiración inmediata, rate limiting y pruebas adicionales.
 - El historial actual de Supabase solo registra las migraciones `002`, `003` y `20260413215000`; por tanto, todavía se debe reconstruir la secuencia de actualización antes de tocar la instancia.
 - La rama de Supabase figura con estado `MIGRATIONS_FAILED`. El proyecto aparece activo, pero eso no demuestra que el esquema esté listo para recibir las migraciones.
 - La cuenta conectada solo tiene un proyecto Supabase y no hay Edge Functions desplegadas; la función `get-gift-content` existe en el repositorio, pero no en el proyecto activo.
-- La migración 008 debe revisarse contra el esquema real; la 009 restringe el acceso directo a pedidos mediante RPCs administrativas; la 010 crea el bucket privado para las fotos nuevas.
+- Las migraciones 008–010 añaden endurecimiento de acceso, RPCs administrativas y bucket privado. La migración 011 añade rate limiting server-side y bloqueo inmediato de regalos vencidos, incluso si el cron se retrasa.
+- Las correcciones históricas 004/005/007 se encuentran en la rama de cierre, pendientes de CI y nueva revisión de Supabase Preview.
 
 ## Pendientes que bloquean declarar el 100%
 
-1. Comparar tablas, columnas, índices, vistas, funciones, triggers y políticas de la instancia real con las migraciones 008–010.
+1. Comparar tablas, columnas, índices, vistas, funciones, triggers y políticas de la instancia real con las migraciones 008–011.
 2. Confirmar el estado de los buckets y compatibilidad con los regalos ya compartidos.
 3. Preparar respaldo y procedimiento de recuperación antes de cualquier migración.
 4. Aplicar las migraciones primero en un entorno staging y verificar el acceso administrativo.
