@@ -1,4 +1,4 @@
-import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const PRIVATE_BUCKET = "gift_photos_private";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
