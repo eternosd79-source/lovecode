@@ -79,8 +79,20 @@ test("migration CI matches the production PostgreSQL major version", () => {
   assert.match(qualityWorkflow, /image: postgres:17/);
   assert.equal(denoConfig.nodeModulesDir, "auto");
   assert.match(qualityWorkflow, /deno check supabase\/functions\/send-order-email\/index\.ts/);
-  assert.match(read("scripts/test-sql-migration.sh"), /004_admin_rls_orders\.sql[\\s\\S]*?005_admin_delete_insert_orders\.sql[\\s\\S\\S]*?006_search_order_function\.sql[\\s\\S]*?007_rls_improvements_and_security\.sql/);
-  assert.match(read("scripts/test-sql-migration.sh"), /011_gift_delivery_rate_limits_and_expiry\.sql/);
+  const migrationRunner = read("scripts/test-sql-migration.sh");
+  const legacyMigrationNames = [
+    "004_admin_rls_orders.sql",
+    "005_admin_delete_insert_orders.sql",
+    "006_search_order_function.sql",
+    "007_rls_improvements_and_security.sql",
+    "008_security_hardening.sql",
+    "009_order_access_rpcs.sql",
+    "010_private_gift_photos.sql",
+    "011_gift_delivery_rate_limits_and_expiry.sql",
+  ];
+  const legacyMigrationPositions = legacyMigrationNames.map((name) => migrationRunner.indexOf(name));
+  assert.ok(legacyMigrationPositions.every((position) => position >= 0));
+  assert.deepEqual(legacyMigrationPositions, [...legacyMigrationPositions].sort((a, b) => a - b));
 });
 
 test("all template pages include the shared personalization bridge", () => {
