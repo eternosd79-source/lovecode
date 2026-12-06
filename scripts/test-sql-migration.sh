@@ -7,6 +7,12 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
 fi
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/supabase-fixture.sql
+# Exercise the historical migration path that previously collided in Supabase Preview.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/004_admin_rls_orders.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/005_admin_delete_insert_orders.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/006_search_order_function.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/007_rls_improvements_and_security.sql
+
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/008_security_hardening.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/009_order_access_rpcs.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/010_private_gift_photos.sql
