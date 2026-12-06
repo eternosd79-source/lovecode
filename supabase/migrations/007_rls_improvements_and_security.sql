@@ -47,6 +47,10 @@ CREATE POLICY "orders_select_by_session" ON orders
 -- 2. CREAR FUNCIÓN RPC SEGURA PARA INSERTAR ÓRDENES
 -- ============================================================
 
+-- The bootstrap schema may already contain insert_order_safe with a
+-- different return type. PostgreSQL cannot change RETURNS via OR REPLACE.
+DROP FUNCTION IF EXISTS public.insert_order_safe(TEXT, TEXT, TEXT, NUMERIC, UUID, TEXT, TEXT);
+
 CREATE OR REPLACE FUNCTION insert_order_safe(
   p_customer_name TEXT,
   p_target_name TEXT,
