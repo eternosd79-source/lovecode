@@ -354,12 +354,20 @@
     async function checkExistingSession() {
         if (!adminSupabase) return;
         try {
-            const { data: { session } } = await adminSupabase.auth.getSession();
-            if (session && session.user) {
-                showAdminPanel(session.user.email);
+            const { data: { session }, error } = await adminSupabase.auth.getSession();
+            if (error) throw error;
+            if (session?.user) {
+                if (session.user.app_metadata?.role === 'admin') {
+                    showAdminPanel(session.user);
+                } else {
+                    await adminSupabase.auth.signOut();
+                    const errEl = document.getElementById('loginError');
+                    errEl.textContent = 'Esta cuenta no tiene permisos de administrador.';
+                    errEl.style.display = 'block';
+                }
             }
         } catch (e) {
-            console.warn('No hay sesión previa.');
+            console.warn('No hay sesión administrativa válida:', e);
         }
     }
 
@@ -385,8 +393,12 @@
             const { data, error } = await adminSupabase.auth.signInWithPassword({ email, password: pass });
 
             if (error) throw error;
+            if (data.user?.app_metadata?.role !== 'admin') {
+                await adminSupabase.auth.signOut();
+                throw new Error('Esta cuenta no tiene permisos de administrador.');
+            }
 
-            showAdminPanel(data.user.email);
+            showAdminPanel(data.user);
 
         } catch (err) {
             const msg = err.message || 'Credenciales incorrectas.';
@@ -405,13 +417,30 @@
         document.getElementById('adminPass').value = '';
     }
 
-    function showAdminPanel(userEmail) {
+    function escapeAdminHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function showAdminPanel(user) {
+        if (!user || user.app_metadata?.role !== 'admin') {
+            document.getElementById('adminContent').style.display = 'none';
+            document.getElementById('loginOverlay').style.display = 'flex';
+            return false;
+        }
+
         document.getElementById('loginOverlay').style.display = 'none';
-        document.getElementById('adminContent').style.display  = 'block';
+        document.getElementById('adminContent').style.display = 'block';
         const lbl = document.getElementById('adminUserLabel');
-        if (lbl) lbl.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981;"></i> Sesión activa: <strong>${userEmail}</strong>`;
+        if (lbl) lbl.textContent = `Sesión administrativa activa: ${user.email || 'Administrador'}`;
+
         loadOrders();
         if (typeof initPromoGenerator === 'function') initPromoGenerator();
+        return true;
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -447,7 +476,6 @@
     const PLAN_DURATIONS = {
         demo:   { hours: 24,   label: '24 horas',   color: '#9ca3af' },
         basic:  { hours: 336,  label: '2 semanas',  color: '#60a5fa' },
-        hub:    { hours: 1800, label: '2.5 meses',  color: '#a78bfa' },
         photo:  { hours: 1800, label: '2.5 meses',  color: '#f472b6' },
         ultra:  { hours: 4320, label: '6 meses',    color: '#34d399' },
     };
@@ -458,7 +486,6 @@
         if (p.includes('$0') || p.includes('demo') || p.includes('gratis')) return PLAN_DURATIONS.demo;
         if (p.includes('$4.50') || p.includes('ultra') || p.includes('premium')) return PLAN_DURATIONS.ultra;
         if (p.includes('$3') || p.includes('personalizado') || p.includes('fotograf')) return PLAN_DURATIONS.photo;
-        if (p.includes('$2.50') || p.includes('hub') || p.includes('suscripc')) return PLAN_DURATIONS.hub;
         if (p.includes('$1.50') || p.includes('básico') || p.includes('basico')) return PLAN_DURATIONS.basic;
         return PLAN_DURATIONS.basic;
     }
@@ -513,9 +540,7 @@
 
         try {
             const { data, error } = await adminSupabase
-                .from('orders')
-                .select('*')
-                .order('created_at', { ascending: false });
+                .rpc('admin_list_orders');
 
             if (error) throw error;
 
@@ -525,7 +550,7 @@
 
         } catch (err) {
             tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#ef4444;padding:20px;">
-                <i class="fa-solid fa-circle-exclamation"></i> Error al cargar: ${err.message}
+                <i class="fa-solid fa-circle-exclamation"></i> Error al cargar: ${escapeAdminHtml(err?.message || 'Error desconocido')}
             </td></tr>`;
         }
     }
@@ -565,13 +590,14 @@
         tbody.innerHTML = orders.map(order => {
             const shortId   = order.id.substring(0, 8).toUpperCase();
             const createdAt = new Date(order.created_at).toLocaleDateString('es-EC', { day:'2-digit', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit' });
-            const statusClass = order.status || 'pending';
+            const allowedStatuses = ['pending', 'paid', 'expired', 'cancelled'];
+            const statusClass = allowedStatuses.includes(order.status) ? order.status : 'pending';
             const statusLabel = {
                 pending:   '⏳ Pendiente',
                 paid:      '✅ Activo',
                 expired:   '❌ Expirado',
                 cancelled: '🚫 Cancelado',
-            }[order.status] || order.status;
+            }[statusClass];
 
             const timeHTML   = buildTimeChip(order);
             const planInfo   = getPlanInfo(order.plan_name);
@@ -586,9 +612,20 @@
                         <i class="fa-solid fa-trash"></i> Borrar
                    </button>`;
 
+            const isUltraOrder = Boolean(order.plan_name &&
+                (order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra')));
+            const ultraBenefit = isUltraOrder
+                ? (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip'
+                : 'zip';
+            const btnAttachZip = `<button class="btn-secondary" onclick="attachOrderZip('${order.id}')" style="margin-bottom:4px;width:100%;">
+                        <i class="fa-solid fa-file-zipper"></i> Adjuntar ZIP
+                   </button>`;
+
             let actionsBtns = '';
             if (order.status === 'pending') {
                 actionsBtns = btnAprobar + btnEliminar;
+            } else if (order.status === 'paid' && isUltraOrder && ultraBenefit === 'zip' && !order.zip_ready) {
+                actionsBtns = btnAttachZip + btnRevocar;
             } else if (order.status === 'paid') {
                 actionsBtns = btnRevocar;
             } else {
@@ -597,12 +634,17 @@
 
             return `
                 <tr>
-                    <td><code style="font-size:0.8rem;color:var(--accent-cyan);">#${shortId}</code></td>
-                    <td>${window.Sanitizer ? window.Sanitizer.html(order.customer_name || 'N/A') : (order.customer_name || 'N/A')}</td>
-                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${window.Sanitizer ? window.Sanitizer.html(order.template_name || '—') : (order.template_name || '—')}</td>
+                    <td>
+                        <code style="font-size:0.8rem;color:var(--accent-cyan);">#${shortId}</code>
+                        <button type="button" class="btn-secondary" data-copy-order-token="${escapeAdminHtml(order.tracking_token || '')}" style="display:block;margin-top:6px;padding:5px 8px;font-size:0.68rem;width:100%;" aria-label="Copiar código privado de seguimiento">
+                            <i class="fa-solid fa-key"></i> Copiar código privado
+                        </button>
+                    </td>
+                    <td>${escapeAdminHtml(order.customer_name || 'N/A')}</td>
+                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${escapeAdminHtml(order.template_name || '—')}</td>
                     <td>
                         <span style="font-size:0.8rem;color:${planInfo.color};font-weight:600;">${planInfo.label}</span><br>
-                        <span style="font-size:0.72rem;color:var(--color-dim);">${(order.plan_name || '').split('(')[0].trim()}</span>
+                        <span style="font-size:0.72rem;color:var(--color-dim);">${escapeAdminHtml((order.plan_name || '').split('(')[0].trim())}</span>
                         ${(order.plan_name || '').includes('$4.50') || (order.plan_name || '').toLowerCase().includes('ultra') ? `<br><span style="font-size:0.7rem;padding:2px 6px;border-radius:8px;background:rgba(6,182,212,0.15);color:var(--accent-cyan);">${((order.dynamic_texts && order.dynamic_texts.ultra_benefit) === 'hosting') ? '⏳ +3 Meses' : '📦 ZIP'}</span>` : ''}
                     </td>
                     <td><span class="status-pill ${statusClass}">${statusLabel}</span></td>
@@ -611,6 +653,21 @@
                     <td style="display:flex;flex-direction:column;gap:5px;">${actionsBtns}</td>
                 </tr>`;
         }).join('');
+
+        // El token privado se muestra solo en el panel autorizado y permite
+        // entregar al cliente el acceso al rastreador, no el enlace público del regalo.
+        tbody.querySelectorAll('[data-copy-order-token]').forEach(button => {
+            button.addEventListener('click', async () => {
+                const token = button.dataset.copyOrderToken || '';
+                if (!token) return;
+                try {
+                    await navigator.clipboard.writeText(token);
+                    button.textContent = 'Código copiado';
+                } catch {
+                    window.prompt('Copia este código privado y entrégalo al cliente por un canal seguro:', token);
+                }
+            });
+        });
     }
 
     async function approveOrder(e, id) {
@@ -622,35 +679,39 @@
         if (!client) { alert('Sin conexión a la base de datos.'); return; }
 
         const order = allOrders.find(o => o.id === id);
-        const updateData = { status: 'paid' };
+        const isUltra = Boolean(order && order.plan_name &&
+            (order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra')));
+        const benefit = isUltra
+            ? (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip'
+            : 'zip';
+        let zipUrl = null;
 
-        if (order && order.plan_name && (order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra'))) {
-            const benefit = (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip';
-
-            if (benefit === 'hosting') {
-                // El cliente eligió 9 meses — el trigger pone 6 meses, nosotros sumamos 3 meses más (90 días)
-                // expires_at = NOW() + 9 meses — lo manejamos manualmente aquí
-                const nineMonthsFromNow = new Date();
-                nineMonthsFromNow.setDate(nineMonthsFromNow.getDate() + 273); // 9 meses ≈ 273 días
-                updateData.expires_at = nineMonthsFromNow.toISOString();
-                updateData.zip_url = null;
-                alert('✅ Plan extendido a 9 meses de hosting. No se entregará archivo ZIP.');
-            } else {
-                // El cliente eligió ZIP
-                const zipUrl = prompt('📦 Cliente eligió CÓDIGO FUENTE (ZIP).\nPega aquí el enlace de descarga (Google Drive / Mega):');
-                if (zipUrl === null) {
+        if (isUltra && benefit !== 'hosting') {
+            const input = prompt('📦 Cliente eligió CÓDIGO FUENTE (ZIP).\\nPega aquí el enlace HTTPS de descarga:');
+            if (input === null) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
+                return;
+            }
+            if (input.trim()) {
+                try {
+                    const parsed = new URL(input.trim());
+                    if (parsed.protocol !== 'https:') throw new Error('HTTPS requerido');
+                    zipUrl = parsed.href;
+                } catch {
+                    alert('El enlace ZIP debe ser una URL HTTPS válida.');
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
                     return;
                 }
-                if (zipUrl.trim()) updateData.zip_url = zipUrl.trim();
             }
         }
 
-        const { error } = await client
-            .from('orders')
-            .update(updateData)   // El trigger SQL calculará expires_at si no lo pusimos manualmente
-            .eq('id', id);
+        const { error } = await client.rpc('admin_approve_order', {
+            p_order_id: id,
+            p_zip_url: zipUrl,
+            p_hosting_nine_months: isUltra && benefit === 'hosting'
+        });
 
         if (error) {
             alert('Error al aprobar: ' + error.message);
@@ -666,13 +727,51 @@
         const client = adminSupabase || window.db;
         if (!client) return;
 
-        const { error } = await client
-            .from('orders')
-            .update({ status: 'pending', expires_at: null })
-            .eq('id', id);
+        const { error } = await client.rpc('admin_revoke_order', {
+            p_order_id: id
+        });
 
         if (error) alert('Error: ' + error.message);
         else loadOrders();
+    }
+
+    async function attachOrderZip(id) {
+        const order = allOrders.find(item => item.id === id);
+        if (!order || order.status !== 'paid' || order.zip_ready) {
+            alert('Este pedido no necesita un archivo ZIP o ya tiene uno adjunto.');
+            return;
+        }
+
+        const input = prompt('📦 Pega aquí el enlace HTTPS del archivo ZIP que corresponde a este pedido:');
+        if (input === null) return;
+
+        let zipUrl;
+        try {
+            const parsed = new URL(input.trim());
+            if (parsed.protocol !== 'https:') throw new Error('HTTPS requerido');
+            zipUrl = parsed.href;
+        } catch {
+            alert('El enlace ZIP debe ser una URL HTTPS válida.');
+            return;
+        }
+
+        const client = adminSupabase || window.db;
+        if (!client) {
+            alert('Sin conexión a la base de datos.');
+            return;
+        }
+
+        try {
+            const { error } = await client.rpc('admin_set_order_zip', {
+                p_order_id: id,
+                p_zip_url: zipUrl
+            });
+            if (error) throw error;
+            alert('Archivo ZIP asociado correctamente al pedido.');
+            await loadOrders();
+        } catch (error) {
+            alert('No se pudo adjuntar el archivo: ' + (error.message || 'Error desconocido'));
+        }
     }
 
     let orderToDelete = null;
@@ -702,11 +801,10 @@
         }
 
         try {
-            // 1. Liberar posible código promo asociado (para evitar error de llave foránea)
-            await client.from('promo_codes').update({ used_by: null, is_used: false }).eq('used_by', id);
-
-            // 2. Eliminar la orden
-            const { error } = await client.from('orders').delete().eq('id', id);
+            // Free any redeemed coupon and delete the order in one server transaction.
+            const { error } = await client.rpc('admin_delete_order', {
+                p_order_id: id
+            });
 
             if (error) throw error;
             
@@ -914,7 +1012,7 @@
                 const { error } = await client.from('promo_codes').insert(rows);
                 if (statusEl) {
                     if (error) {
-                        statusEl.innerHTML = `<span style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo guardar en BD: ${error.message}. Asegúrate de haber actualizado Supabase con las columnas template_id y plan_name.</span>`;
+                        statusEl.innerHTML = `<span style="color:#f87171;"><i class="fa-solid fa-triangle-exclamation"></i> No se pudo guardar en BD: ${escapeAdminHtml(error.message)}. Asegúrate de haber actualizado Supabase con las columnas template_id y plan_name.</span>`;
                     } else {
                         statusEl.innerHTML = '<span style="color:#34d399;"><i class="fa-solid fa-circle-check"></i> Guardados y activos en la plataforma.</span>';
                     }

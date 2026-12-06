@@ -2,7 +2,7 @@
 
 > **Experiencias web románticas personalizadas con tu música, tus fotos y tus palabras.**
 
-**31 experiencias temáticas inmersivas | Desde $1.50 USD | 5.0★ (128+ reseñas)**
+**31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
 ---
 
@@ -46,11 +46,11 @@
 ### Planes de Precios
 | Plan | Precio | Incluye |
 |------|--------|---------|
-| **Demo Gratis** | $0 | Link público, sin personalización |
-| **Básico** | $1.50 | Personalización completa |
-| **Hub** | $2.50 | Afiliación + 20% comisión |
-| **Personalizado** | $3.00 | Soporte prioritario |
-| **Ultra** | $4.50 | Código fuente (ZIP) |
+| **Demo Gratis** | $0 | Experiencia de prueba durante 24 horas |
+| **Básico** | $1.50 | Personalización, duración de 14 días |
+| **Con Fotos** | $3.00 | Personalización con fotografías, duración de 75 días |
+| **Ultra Premium** | $4.50 | Fotos, música y opción de ZIP o hosting extendido |
+
 
 ### Funcionalidades Principales
 - 🎯 Catálogo filtrable por categoría
@@ -60,7 +60,7 @@
 - 📤 Descarga de ZIP (código fuente)
 - 🤝 Sistema de afiliados con comisiones
 - 📱 PWA (Responsive + Offline)
-- 🔔 Notificaciones con Toast
+- 🔔 Mensajes de estado con Toast
 - 🎬 Previsualización en tiempo real
 
 ---
@@ -238,99 +238,31 @@ open http://localhost:8000
 
 ## 📦 Deploy
 
-### Opción 1: GitHub Pages (Gratis)
-```bash
-# 1. Push a GitHub
-git add .
-git commit -m "Mejoras integrales v3.1"
-git push origin main
+El proyecto es un sitio estático HTML/CSS/JavaScript alojado en Netlify. La rama de
+endurecimiento actual no está fusionada ni desplegada. El procedimiento vigente,
+incluyendo el orden de migraciones Supabase 008–010, está en
+[DEPLOYMENT.md](DEPLOYMENT.md).
 
-# 2. GitHub Actions ejecuta:
-#    - Inyecta variables de entorno (desde Secrets)
-#    - Deploya a gh-pages
-
-# 3. Sitio disponible en:
-# https://tuuser.github.io/lovecode/
-```
-
-### Opción 2: Vercel (Recomendado)
-```bash
-# 1. Conectar con Vercel (login con GitHub)
-vercel
-
-# 2. Configurar variables de entorno
-# Settings > Environment Variables
-
-# 3. Deploy automático en push
-```
-
-### Opción 3: Netlify
-```bash
-# 1. Conectar con Netlify (login con GitHub)
-netlify deploy
-
-# 2. Configurar variables
-# Settings > Build & deploy > Environment
-
-# 3. Deploy automático
-```
-
-### GitHub Secrets Requeridos
-```
-SUPABASE_URL          → https://qmnbcmioylgmcbzqrjiv.supabase.co
-SUPABASE_KEY          → sb_publishable_...
-PAYPHONE_LINK         → https://ppls.me/...
-WHATSAPP_NUMBER       → 593990480389
-```
+No configures despliegue automático directamente desde esta rama hacia producción.
+Primero ejecuta CI, sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md), valida Supabase staging y revisa el pull request.
 
 ---
 
 ## 🔒 Seguridad
 
-### Credenciales
-- ✅ Centralizadas en `env-config.js`
-- ✅ NO hardcodeadas en repositorio
-- ✅ Variables de entorno en prod
-- ✅ GitHub Secrets para CI/CD
+- La clave Supabase publishable del navegador es pública por diseño; nunca expongas
+  `service_role`, `sb_secret`, claves de Resend ni secretos de Edge Functions.
+- Los pedidos se crean y administran mediante RPCs con validación de rol.
+- El rol `authenticated` no tiene acceso directo a la tabla `orders`.
+- El seguimiento usa un token privado; el enlace público del regalo usa otro token distinto.
+- El panel administrativo recibe únicamente las columnas necesarias para gestionar pedidos.
+- Las fotos nuevas se guardan en el bucket privado `gift_photos_private` y se entregan mediante URLs firmadas después de validar el token del regalo.
+- El bucket público `user_uploads` se conserva únicamente para enlaces históricos; no se usa para nuevas subidas.
+- Los pagos todavía requieren verificación y aprobación manual; no hay webhook firmado
+  activado en esta versión.
 
-### XSS Prevention
-- ✅ Sanitización global con `Sanitizer.js`
-- ✅ Escape HTML automático
-- ✅ Validación de URLs
-- ✅ Creación segura de DOM
-
-### RLS (Row Level Security)
-- ✅ Políticas en Supabase
-- ✅ Funciones RPC validadas
-- ✅ Constraints en BD
-- ✅ Audit log de cambios
-
-### Otros
-- ✅ HTTPS obligatorio
-- ✅ CORS habilitado en Supabase
-- ✅ Rate limiting en producción
-- ✅ Monitoreo con Sentry (en setup)
-
-Más detalles: [SECURITY.md](SECURITY.md)
-
----
-
-## 📊 Rendimiento
-
-### Web Vitals Actuales
-| Métrica | Antes | Después | Mejora |
-|---------|-------|---------|--------|
-| LCP | ~3.5s | ~1.2s | ⚡ -66% |
-| CLS | 0.2 | 0.08 | ⚡ -60% |
-| FID | ~200ms | ~80ms | ⚡ -60% |
-| Splash | 1600ms | 300ms | ⚡ -81% |
-
-### Optimizaciones
-- 🔴 Splash screen reducido (1600ms → 300ms)
-- 🔴 Lazy loading de imágenes
-- 🔴 Service Worker + caching
-- 🔴 Preload de fonts críticas
-- 🔴 DNS prefetch para CDNs
+Consulta [SECURITY.md](SECURITY.md)
+antes de usar el sistema con usuarios reales.
 
 ---
 
@@ -426,3 +358,28 @@ Todos los derechos reservados © 2025 CorazónCódigo
 **Última actualización**: 30 de Abril de 2026  
 **Versión**: 3.1.0  
 **Status**: ✅ Producción
+
+## Seguridad y estado del proyecto
+
+La rama de endurecimiento prepara el flujo de regalos con pedidos creados en el servidor, acceso administrativo mediante RPCs, códigos privados de seguimiento y un enlace independiente para compartir cada regalo. Las fotografías nuevas utilizan almacenamiento privado y entrega mediante enlaces firmados.
+
+### QR general para ofrecer una experiencia gratuita
+
+El QR promocional abre el catálogo con una invitación a probar una experiencia gratuita durante 24 horas. El enlace de campaña es:
+
+`https://corazoncodigo.me/?promo=regalo`
+
+Este QR no identifica a quien lo distribuye ni guarda atribución personal. El QR de seguimiento de un regalo se genera por separado después de crear el pedido.
+
+### Estado de publicación
+
+Los cambios de seguridad se mantienen en la rama de trabajo hasta completar pruebas automatizadas, validar el esquema de Supabase en un entorno de pruebas y confirmar el flujo completo de creación, pago, activación y entrega. No se deben ejecutar migraciones en producción ni fusionar el cambio mientras el historial de la base de datos siga sin reconciliarse.
+
+Para ejecutar las comprobaciones locales (Node.js 20+):
+
+```bash
+npm test
+```
+
+**Última revisión:** 4 de diciembre de 2026  
+**Estado:** validación técnica en curso; no declarar producción lista hasta cerrar las pruebas de integración.

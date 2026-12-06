@@ -16,25 +16,9 @@
     function setupErrorHandling() {
         const APP = window.APP;
 
-        // ─────────────────────────────────────────────────────
-        // 1. PERSISTENCIA EN BD DE ERRORES CRÍTICOS
-        // ─────────────────────────────────────────────────────
-        async function persistErrorToDb(errorType, message, context = {}) {
-            try {
-                if (window.db) {
-                    const pageUrl = window.location.href;
-                    if (message && String(message).includes('frontend_errors')) return; // Prevenir loops
-                    await window.db.from('frontend_errors').insert([{
-                        error_type: errorType,
-                        message: String(message).substring(0, 500),
-                        context: context,
-                        page_url: pageUrl
-                    }]);
-                }
-            } catch (e) {
-                console.error("Failed to persist error:", e);
-            }
-        }
+        // Persistencia de errores en base de datos deshabilitada en cliente.
+        // Los errores se registran únicamente en el logger local hasta disponer
+        // de un endpoint de servidor autenticado y con rate limiting.
 
         // ─────────────────────────────────────────────────────
         // 2. ERRORES GLOBALES NO MANEJADOS
@@ -47,7 +31,6 @@
                 stack: event.error?.stack
             };
             APP.Logger.error('Uncaught Error', { message: event.message, ...ctx });
-            persistErrorToDb('uncaught_error', event.message, ctx);
         });
 
         // ─────────────────────────────────────────────────────
@@ -59,7 +42,6 @@
             const ctx = { reason: String(reason), stack: reason?.stack };
             
             APP.Logger.error('Unhandled Promise Rejection', { message, ...ctx });
-            persistErrorToDb('unhandled_rejection', message, ctx);
         });
 
         // ─────────────────────────────────────────────────────

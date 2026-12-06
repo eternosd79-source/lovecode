@@ -21,6 +21,23 @@ function getBaseAppUrl() {
 }
 window.SITE_BASE_URL = getBaseAppUrl();
 
+async function loadPublicPaidOrderCount() {
+    const target = document.getElementById('statActivatedGifts');
+    if (!target || !window.db) return;
+
+    try {
+        const { data, error } = await window.db.rpc('get_public_paid_order_count');
+        if (error) throw error;
+        const count = Number(data);
+        if (!Number.isSafeInteger(count) || count < 0) throw new Error('Aggregate counter returned an invalid value');
+        target.textContent = new Intl.NumberFormat('es-EC').format(count);
+    } catch (error) {
+        // A missing counter must not break the storefront or expose row data.
+        target.textContent = '—';
+        console.warn('[Storefront] Public aggregate counter unavailable:', error?.message || error);
+    }
+}
+
 // ============================================================
 // CORAZÓNCÓDIGO — CONFIG GLOBAL, SUPABASE & BIBLIOTECA DE MÚSICA
 // Credenciales desde env-config.js (window.CC_ENV)
@@ -43,6 +60,7 @@ function initSupabase() {
     // Evitar múltiples instancias (GoTrueClient warning)
     if (window.db) {
         console.log("✓ Supabase ya inicializado, reutilizando instancia.");
+        loadPublicPaidOrderCount();
         return;
     }
     // Se usa la función centralizada
@@ -55,6 +73,7 @@ function initSupabase() {
         if (lib) {
             window.db = lib.createClient(supabaseUrl, supabaseKey);
             console.log("✓ Supabase conectado correctamente.");
+            loadPublicPaidOrderCount();
         }
     } catch (e) {
         console.error("Error inicializando Supabase:", e);
@@ -129,33 +148,17 @@ function throttleByKey(key, minMs) {
     return false;
 }
 
-async function logOrderEvent(orderId, eventType, payload = {}) {
-    if (!db || !orderId || !eventType) return;
-    try {
-        await db.from('order_events').insert([{
-            order_id: orderId,
-            event_type: eventType,
-            event_payload: payload
-        }]);
-    } catch (err) {
-        console.warn('[Obs] No se pudo registrar order_event:', err?.message || err);
-    }
+// Client-side database writes to operational telemetry are disabled.
+// Re-enable only through an authenticated/rate-limited server-side endpoint.
+async function logOrderEvent(_orderId, _eventType, _payload = {}) {
+    return false;
 }
 
-async function logFrontendError(errorType, message, context = {}) {
-    if (!db || !errorType || !message) return;
-    const limiterKey = `${errorType}_${String(message).slice(0, 24)}`;
-    if (throttleByKey(limiterKey, 5000)) return;
-    try {
-        await db.from('frontend_errors').insert([{
-            error_type: errorType,
-            message: String(message).slice(0, 500),
-            context,
-            page_url: window.location.href
-        }]);
-    } catch (err) {
-        console.warn('[Obs] No se pudo registrar frontend_error:', err?.message || err);
+async function logFrontendError(errorType, message, _context = {}) {
+    if (errorType && message) {
+        console.warn('[Observability]', String(errorType).slice(0, 80), String(message).slice(0, 500));
     }
+    return false;
 }
 
 window.logOrderEvent = logOrderEvent;

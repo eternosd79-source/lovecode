@@ -24,14 +24,48 @@
 
     const Core = await ensureCore();
 
+    function safeHttpsUrl(value) {
+        if (typeof value !== 'string' || !value.trim()) return '';
+        try {
+            const parsed = new URL(value.trim(), window.location.href);
+            return parsed.protocol === 'https:' ? parsed.href : '';
+        } catch {
+            return '';
+        }
+    }
+
+    function safeNumber(value, fallback, min, max) {
+        const parsed = Number.parseFloat(value);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.max(min, Math.min(max, parsed));
+    }
+
     // 2. Lógica de Personalización
     async function applyPersonalization() {
         if (!Core) return;
 
         // Cargar datos
         const data = await Core.loadData();
-        window.ccData = data; 
+        window.ccData = data;
         window.loveCodeData = data; // Doble compatibilidad
+
+        if (data?.giftUnavailable) {
+            Core.hideLoader();
+            const notice = document.createElement('main');
+            notice.setAttribute('role', 'alert');
+            notice.style.cssText = 'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;background:#09060c;color:#fff;text-align:center;font-family:Inter,sans-serif;';
+            const message = document.createElement('div');
+            message.style.cssText = 'max-width:480px;padding:32px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.05);';
+            const heading = document.createElement('h1');
+            heading.textContent = 'Este regalo no está disponible';
+            const detail = document.createElement('p');
+            detail.textContent = 'El enlace puede estar incompleto o el pedido todavía no ha sido activado. Pide a quien te lo compartió que revise el enlace.';
+            detail.style.cssText = 'line-height:1.6;color:rgba(255,255,255,.75);';
+            message.append(heading, detail);
+            notice.appendChild(message);
+            document.body.appendChild(notice);
+            return;
+        }
 
         // --- Mapeo de Datos a UI ---
         _applyTexts(data);
@@ -56,21 +90,20 @@
         // 1. Aplicar todos los campos de dynamic_texts (Prioridad Máxima - Mapeo Universal)
         if (data.dynamic_texts) {
             Object.keys(data.dynamic_texts).forEach(key => {
-                const val = data.dynamic_texts[key];
-                if (!val) return;
+                const rawValue = data.dynamic_texts[key];
+                if (rawValue === null || rawValue === undefined || rawValue === '') return;
+                if (!/^[a-zA-Z0-9_-]{1,80}$/.test(key)) return;
+                const val = String(rawValue);
 
-                // Buscar por ID o Clase
-                const els = document.querySelectorAll(`#${key}, .${key}`);
+                // Insertar contenido del cliente como texto, nunca como HTML.
+                // Los saltos de línea se conservan mediante white-space: pre-line.
+                const els = [];
+                const byId = document.getElementById(key);
+                if (byId) els.push(byId);
+                els.push(...Array.from(document.getElementsByClassName(key)));
                 els.forEach(el => {
-                    // Usamos innerHTML para permitir que el usuario meta <br> si lo desea (o por compatibilidad)
-                    // Intentamos usar Sanitizer del parent o aplicar escape básico manual permitiendo solo <br>
-                    const sanitizer = window.Sanitizer || window.parent?.Sanitizer || window.top?.Sanitizer;
-                    if (sanitizer && sanitizer.html) {
-                        el.innerHTML = sanitizer.html(val);
-                    } else {
-                        const escaped = val.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;br\s*\/?[^>]*&gt;/gi, "<br>");
-                        el.innerHTML = escaped;
-                    }
+                    el.textContent = val;
+                    el.style.whiteSpace = 'pre-line';
                 });
             });
         }
@@ -114,11 +147,22 @@
         // Parámetros dinámicos txt_ desde URL (prioridad máxima para pruebas rápidas)
         const params = Core.getParams();
         Object.keys(params).forEach(key => {
-            if (key.startsWith('txt_')) {
-                const targetId = key.replace('txt_', '');
-                const el = document.getElementById(targetId) || document.querySelector(`.${targetId}`);
-                if (el) el.innerText = params[key];
+            if (!key.startsWith('txt_')) return;
+
+            const targetId = key.slice(4);
+            if (!/^[a-zA-Z0-9_-]{1,80}$/.test(targetId)) return;
+
+            // URL parameter names are untrusted: avoid selector parsing.
+            const byId = document.getElementById(targetId);
+            if (byId) {
+                byId.textContent = params[key];
+                return;
             }
+
+            const classMatches = document.getElementsByClassName(targetId);
+            Array.from(classMatches).forEach(el => {
+                el.textContent = params[key];
+            });
         });
     }
 
@@ -126,58 +170,79 @@
         const musicUrl = data.music_url || data.musica;
         if (!musicUrl) return;
 
-        let resolvedUrl = musicUrl;
-        if (!/^https?:\/\//i.test(resolvedUrl)) {
-            const MUSIC_BASE = `${window.CC_ENV.SUPABASE_URL}/storage/v1/object/public/music_library/`;
-            resolvedUrl = MUSIC_BASE + encodeURIComponent(resolvedUrl.replace(/^(\.\.\/|\.\/)+/, '')).replace(/%2F/g, '/');
+        let resolvedUrl = safeHttpsUrl(String(musicUrl));
+        if (!resolvedUrl && !/^[a-z0-9 _.-]+$/i.test(String(musicUrl))) return;
+
+        if (!resolvedUrl) {
+            const base = window.CC_ENV?.SUPABASE_URL;
+            if (!base) return;
+            const fileName = String(musicUrl).replace(/^(\.\.\/|\.\/)+/, '');
+            resolvedUrl = safeHttpsUrl(`${base}/storage/v1/object/public/music_library/${fileName.split('/').map(encodeURIComponent).join('/')}`);
         }
+        if (!resolvedUrl) return;
 
-        const start = data.music_start || data.mStart || 0;
-        const duration = data.music_duration || data.mDur || 30;
-
+        const start = safeNumber(data.music_start ?? data.mStart, 0, 0, 3600);
+        const duration = safeNumber(data.music_duration ?? data.mDur, 30, 1, 600);
         window.ccAudio = Core.setupAudio(resolvedUrl, start, duration);
     }
 
     function _applyPhotos(data) {
-        const photos = data.photo_urls || data.fotos || [];
+        const photos = Array.isArray(data.photo_urls) ? data.photo_urls :
+            (Array.isArray(data.fotos) ? data.fotos : []);
         if (photos.length === 0) return;
+
+        const safePhotos = photos.map(safeHttpsUrl).filter(Boolean);
+        if (safePhotos.length === 0) return;
 
         const imgSelectors = ['.user-photo', '.couple-photo', '.dynamic-img', '.photo-slot', 'img[src*="thumb.png"]', 'img[src*="foto.jpg"]'];
         const imgElements = document.querySelectorAll(imgSelectors.join(', '));
-        
+
         imgElements.forEach((img, idx) => {
-            const url = photos[idx % photos.length];
-            if (url) img.src = url;
+            const url = safePhotos[idx % safePhotos.length];
+            img.src = url;
+            img.referrerPolicy = 'no-referrer';
         });
 
         const bgSelectors = ['.user-photo-bg', '.photo-bg', '.dynamic-bg'];
         document.querySelectorAll(bgSelectors.join(', ')).forEach((el, idx) => {
-            const url = photos[idx % photos.length];
-            if (url) {
-                el.style.backgroundImage = `url('${url}')`;
-                el.style.backgroundSize = 'cover';
-            }
+            const url = safePhotos[idx % safePhotos.length];
+            el.style.backgroundImage = `url("${url}")`;
+            el.style.backgroundSize = 'cover';
         });
     }
 
     function _applyFloatingImage(data) {
         const params = Core.getParams();
-        const flImgUrl = params.flImg || (data.dynamic_texts && data.dynamic_texts.flImg);
+        const rawUrl = params.flImg || (data.dynamic_texts && data.dynamic_texts.flImg);
+        const flImgUrl = safeHttpsUrl(rawUrl);
         if (!flImgUrl) return;
+
+        const x = safeNumber(params.flX ?? data.dynamic_texts?.flX, 50, 0, 100);
+        const y = safeNumber(params.flY ?? data.dynamic_texts?.flY, 50, 0, 100);
+        const size = safeNumber(params.flS ?? data.dynamic_texts?.flS, 40, 10, 100);
+        const delay = safeNumber(params.flT ?? data.dynamic_texts?.flT, 0, 0, 60);
 
         const flImgNode = document.createElement('img');
         flImgNode.src = flImgUrl;
+        flImgNode.referrerPolicy = 'no-referrer';
         flImgNode.className = 'cc-floating-image';
-        flImgNode.style.cssText = `
-            position: fixed; z-index: 999999; object-fit: contain; border-radius: 15px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.8); border: 2px solid rgba(255,255,255,0.2);
-            left: ${params.flX || 50}%; top: ${params.flY || 50}%; width: ${params.flS || 40}vmin;
-            height: ${params.flS || 40}vmin; transform: translate(-50%, -50%);
-            opacity: 0; transition: opacity 1s ease;
-        `;
+        flImgNode.style.position = 'fixed';
+        flImgNode.style.zIndex = '999999';
+        flImgNode.style.objectFit = 'contain';
+        flImgNode.style.borderRadius = '15px';
+        flImgNode.style.boxShadow = '0 10px 40px rgba(0,0,0,0.8)';
+        flImgNode.style.border = '2px solid rgba(255,255,255,0.2)';
+        flImgNode.style.left = `${x}%`;
+        flImgNode.style.top = `${y}%`;
+        flImgNode.style.width = `${size}vmin`;
+        flImgNode.style.height = `${size}vmin`;
+        flImgNode.style.transform = 'translate(-50%, -50%)';
+        flImgNode.style.opacity = '0';
+        flImgNode.style.transition = 'opacity 1s ease';
+
         document.body.appendChild(flImgNode);
-        setTimeout(() => flImgNode.style.opacity = '1', (params.flT || 0) * 1000);
-        
+        setTimeout(() => flImgNode.style.opacity = '1', delay * 1000);
+
         document.querySelectorAll('.poem-container, .dynamic-text, .dedicatoria').forEach(el => el.style.opacity = '0');
     }
 
@@ -190,22 +255,25 @@
 
     // --- Soporte para Editor en Vivo (postMessage) ---
     window.addEventListener("message", (e) => {
-        if (e.data && e.data.type === 'UPDATE_PHOTO_PREVIEW') {
+        if (e.origin !== window.location.origin || e.source !== window.parent) return;
+        if (e.data && e.data.type === 'UPDATE_PHOTO_PREVIEW' && e.data.payload) {
             const payload = e.data.payload;
-            let flImgNode = document.querySelector('.cc-floating-image');
-            if (flImgNode) {
-                if (payload.flX !== undefined) flImgNode.style.left = payload.flX + '%';
-                if (payload.flY !== undefined) flImgNode.style.top = payload.flY + '%';
-                if (payload.flS !== undefined) {
-                    flImgNode.style.width = payload.flS + 'vmin';
-                    flImgNode.style.height = payload.flS + 'vmin';
-                }
-                
-                // Si cambiamos el tiempo, forzamos mostrar para que el usuario pueda ver dónde está
-                if (payload.flT !== undefined) {
-                    flImgNode.style.opacity = '1';
-                    document.dispatchEvent(new CustomEvent('cc:previewScrub', { detail: payload.flT }));
-                }
+            const flImgNode = document.querySelector('.cc-floating-image');
+            if (!flImgNode) return;
+
+            if (payload.flX !== undefined) flImgNode.style.left = `${safeNumber(payload.flX, 50, 0, 100)}%`;
+            if (payload.flY !== undefined) flImgNode.style.top = `${safeNumber(payload.flY, 50, 0, 100)}%`;
+            if (payload.flS !== undefined) {
+                const size = safeNumber(payload.flS, 40, 10, 100);
+                flImgNode.style.width = `${size}vmin`;
+                flImgNode.style.height = `${size}vmin`;
+            }
+
+            if (payload.flT !== undefined) {
+                flImgNode.style.opacity = '1';
+                document.dispatchEvent(new CustomEvent('cc:previewScrub', {
+                    detail: safeNumber(payload.flT, 0, 0, 60)
+                }));
             }
         }
     });

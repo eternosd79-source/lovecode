@@ -135,101 +135,137 @@ if (btnBotComprar) {
         botLoading.style.display = 'block';
         botLoadingText.innerText = file ? 'Subiendo imagen a los servidores...' : 'Procesando tu pedido mágico...';
 
-        let imagenPublica = null;
+        let imagenPrivadaRef = null;
 
         // Subir foto al Bucket de Supabase
         if (file && window.db) {
             try {
-                const ext = file.name.split('.').pop();
-                const fileName = `foto_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
-                const { data, error } = await window.db.storage.from('user_uploads').upload(fileName, file);
+                const allowedImageTypes = {
+                    'image/jpeg': 'jpg',
+                    'image/png': 'png',
+                    'image/webp': 'webp',
+                    'image/gif': 'gif'
+                };
+                const ext = allowedImageTypes[file.type];
+                if (!ext || file.size > 5 * 1024 * 1024) {
+                    throw new Error('La imagen debe ser JPG, PNG, WEBP o GIF y no superar 5 MB.');
+                }
+                const uploadId = window.crypto?.randomUUID
+                    ? window.crypto.randomUUID()
+                    : (() => {
+                        if (!window.crypto?.getRandomValues) throw new Error('Este navegador no permite subir fotos de forma segura.');
+                        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+                        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+                        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+                        const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+                        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+                    })();
+                const fileName = `gift_photo_${uploadId}.${ext}`;
+                const { data, error } = await window.db.storage.from('gift_photos_private').upload(fileName, file, {
+                    cacheControl: '3600',
+                    upsert: false,
+                    contentType: file.type
+                });
                 
                 if (error) {
                     throw new Error(error.message);
                 }
 
-                // Generar Link público
-                const { data: linkData } = window.db.storage.from('user_uploads').getPublicUrl(fileName);
-                imagenPublica = linkData.publicUrl;
-                botLoadingText.innerText = 'Foto lista. Creando tu regalo...';
+                // Keep only an opaque path. The delivery function signs it after validating the gift token.
+                imagenPrivadaRef = `storage://gift_photos_private/${data.path || fileName}`;
+                botLoadingText.innerText = 'Foto privada lista. Creando tu regalo...';
                 
             } catch (err) {
                 console.error("Error al subir imagen:", err);
-                if (window.showToast) window.showToast("Atención", "Hubo un problema procesando tu imagen. Omitiendo o intenta de nuevo."); else alert("Hubo un problema procesando tu imagen. Omitiendo o intenta de nuevo.");
+                btnBotComprar.disabled = false;
+                btnBotComprar.style.opacity = '1';
+                botLoading.style.display = 'none';
+                if (window.showToast) window.showToast("No se pudo subir la foto", err.message || "Intenta con otra imagen.");
+                else alert(err.message || "No se pudo subir la foto. Inténtalo nuevamente.");
+                return;
             }
         }
 
-        // Configurar los datos internamente e invocar al flujo central
         try {
-            if (typeof dataForm !== 'undefined') {
-                dataForm.destino = destino;
-                dataForm.message = mensaje;
-                dataForm.plan = planSeleccionado;
-                
-                // Setear imagen flotante como magia!
-                if (imagenPublica) {
-                    dataForm.flImg = imagenPublica;
-                    dataForm.flS = "50"; // tamaño
-                    dataForm.flX = "50"; // centro x
-                    dataForm.flY = "50"; // centro y
-                    dataForm.flT = "5"; // Aparecer luego de 5seg en el regalo
-                }
-            }
-            
-            botLoadingText.innerText = 'Redirigiendo a confirmación...';
-            
-            // Simular un click interno para grabar el pedido como si pasaran por todo el Checkout
-            if (botModal) botModal.classList.remove('active');
-            
-            // Para poder lanzar el trigger de btnFinishOrder que se encuentra en checkout.js:
-            const tempOrderData = {
-                customer_name: destino,
-                target_name: destino,
-                plan_name: planSeleccionado,
-                price: parsePlanPrice(planSeleccionado),
-                template_id: null,
-                template_name: currentBotTemplate.name,
-                custom_date: '',
-                custom_message: mensaje,
-                photo_urls: [],
-                music_url: '',
-                music_start: 0,
-                music_duration: 30,
-                dynamic_texts: { 
-                    message: mensaje, 
-                    title: 'Para ' + destino,
-                },
-                status: 'pending'
-            };
+        // Normalize the simplified wizard labels to the server-approved plan catalog.
+        const planMap = {
+            'Demo Gratis ($0)': 'Gratis ($0, Solo demo 24h)',
+            'Básico ($1.50)': 'Básico ($1.50, 2 semanas)',
+            'Con Fotos ($3.00)': 'Con Fotos ($3, 2.5 mes., Fotos)',
+            'Ultra Premium ($4.50)': 'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'
+        };
+        const securePlanName = planMap[planSeleccionado];
+        if (!securePlanName) {
+            throw new Error('El plan seleccionado no está disponible. Actualiza la página e inténtalo de nuevo.');
+        }
 
-            if (imagenPublica) {
-                tempOrderData.dynamic_texts.flImg = imagenPublica;
-                tempOrderData.dynamic_texts.flS = "50";
-                tempOrderData.dynamic_texts.flX = "50";
-                tempOrderData.dynamic_texts.flY = "50";
-            }
+        if (!window.db) {
+            throw new Error('No hay conexión segura con el servicio de pedidos. Inténtalo nuevamente.');
+        }
 
-            // Ocupamos db en checkout.js
-            if (window.db) {
-                // Obtener ID real de template
-                const { data: tData } = await window.db.from('templates').select('id').eq('slug', currentBotTemplate.id).maybeSingle();
-                if (tData) tempOrderData.template_id = tData.id;
+        dataForm.destino = destino;
+        dataForm.message = mensaje;
+        dataForm.plan = securePlanName;
+        dataForm.template = currentBotTemplate.name;
+        dataForm.flImgStorageRef = imagenPrivadaRef;
+        dataForm.flImg = null;
+        if (imagenPrivadaRef) {
+            dataForm.flS = "50";
+            dataForm.flX = "50";
+            dataForm.flY = "50";
+            dataForm.flT = "5";
+        }
 
-                const { data: insertData, error: insertError } = await window.db.from('orders').insert([tempOrderData]).select();
-                if (insertError) throw insertError;
-                
-                if (insertData && insertData.length > 0) {
-                    if (typeof processFinalOrder === 'function') {
-                        processFinalOrder(insertData[0]);
-                    }
-                }
-            } else {
-                // Modo Contingencia Local
-                if (typeof processFinalOrder === 'function') {
-                    processFinalOrder({ id: 'B-001', customer_name: destino, plan_name: planSeleccionado }, true);
-                }
-            }
+        botLoadingText.innerText = 'Creando tu pedido de forma segura...';
+        if (botModal) botModal.classList.remove('active');
 
+        const { data: templateResult, error: templateError } = await window.db
+            .from('templates')
+            .select('id')
+            .eq('slug', currentBotTemplate.id)
+            .maybeSingle();
+        if (templateError) throw templateError;
+
+        const dynamicTexts = {
+            message: mensaje,
+            title: 'Para ' + destino,
+            ultra_benefit: 'zip'
+        };
+        if (imagenPrivadaRef) {
+            dynamicTexts.flImgStorage = imagenPrivadaRef;
+            dynamicTexts.flS = "50";
+            dynamicTexts.flX = "50";
+            dynamicTexts.flY = "50";
+            dynamicTexts.flT = "5";
+        }
+
+        const { data: createdOrder, error: createError } = await window.db.rpc('create_order_secure', {
+            p_customer_name: destino,
+            p_target_name: destino,
+            p_plan_name: securePlanName,
+            p_template_slug: currentBotTemplate.id,
+            p_template_name: currentBotTemplate.name,
+            p_template_id: templateResult?.id || null,
+            p_custom_date: null,
+            p_custom_message: mensaje,
+            p_photo_urls: [],
+            p_music_url: null,
+            p_music_start: 0,
+            p_music_duration: 30,
+            p_dynamic_texts: dynamicTexts,
+            p_promo_code: null
+        });
+
+        if (createError) throw createError;
+        if (!createdOrder?.id || !createdOrder?.tracking_token) {
+            throw new Error('El servidor no devolvió un pedido válido.');
+        }
+
+        if (typeof processFinalOrder === 'function') {
+            processFinalOrder(createdOrder);
+        } else {
+            throw new Error('No se pudo abrir la confirmación del pedido. Contacta a soporte.');
+        }
         } catch (finalError) {
             console.error("Error final", finalError);
             if (window.showToast) window.showToast("Error", "No pudimos registrar tu orden: " + finalError.message); else alert("No pudimos registrar tu orden: " + finalError.message);

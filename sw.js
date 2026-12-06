@@ -3,13 +3,10 @@
 // Estrategia de caching: Network-First para dinámico, Cache-First para estático
 // ============================================================
 
-const CACHE_NAME = 'cc-v3.0.3';
+const CACHE_NAME = 'cc-v4.1.3';
 const STATIC_ASSETS = [
-    '/',
-    '/index.html',
-    '/style.css?v=3',
-    '/manifest.json',
-    '/logo.png'
+    '/style.css?v=10',
+    '/logo-mark.svg'
 ];
 
 // ─────────────────────────────────────────────────────
@@ -61,38 +58,18 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // ─────────────────────────────────────────────────────
-    // A. NETWORK-FIRST para APIs (Supabase, PayPhone, etc)
-    // ─────────────────────────────────────────────────────
-    if (url.hostname.includes('supabase') || 
-        url.hostname.includes('ppls.me') ||
-        url.hostname.includes('wa.me')) {
-        return event.respondWith(
-            fetch(request)
-                .then(response => {
-                    // Cachear respuestas exitosas (Solo métodos GET y no parciales)
-                    if (response.ok && response.status !== 206 && request.method === 'GET') {
-                        const responseClone = response.clone();
-                        const cache = caches.open(CACHE_NAME);
-                        cache.then(c => c.put(request, responseClone));
-                    }
-                    return response;
-                })
-                .catch(() => {
-                    // Fallback a cache si network falla
-                    return caches.match(request) || 
-                        new Response(JSON.stringify({ error: 'Offline' }), {
-                            status: 503,
-                            statusText: 'Service Unavailable'
-                        });
-                })
-        );
+    // A. Never cache API responses: they may contain private order data.
+    if (url.hostname.endsWith('.supabase.co') ||
+        url.hostname === 'supabase.co' ||
+        url.hostname === 'ppls.me' ||
+        url.hostname === 'wa.me') {
+        return event.respondWith(fetch(request));
     }
 
     // ─────────────────────────────────────────────────────
     // B. CACHE-FIRST para assets estáticos (CSS, JS, imágenes)
     // ─────────────────────────────────────────────────────
-    if (request.method === 'GET' && 
+    if (url.origin === self.location.origin && request.method === 'GET' && 
         (url.pathname.endsWith('.css') || 
          url.pathname.endsWith('.js') || 
          url.pathname.endsWith('.svg') ||
@@ -137,20 +114,17 @@ self.addEventListener('fetch', event => {
         );
     }
 
-    // ─────────────────────────────────────────────────────
-    // C. DEFAULT: Network-First para todo lo demás
-    // ─────────────────────────────────────────────────────
+    // C. Dynamic documents and all other requests are network-only.
+    // This prevents order IDs, payment states and private URLs from entering Cache Storage.
     return event.respondWith(
-        fetch(request)
-            .then(response => {
-                // Solo cachear peticiones GET y no parciales (206)
-                if (response.ok && response.status !== 206 && request.method === 'GET') {
-                    const responseClone = response.clone();
-                    const cache = caches.open(CACHE_NAME);
-                    cache.then(c => c.put(request, responseClone));
-                }
-                return response;
-            })
-            .catch(() => caches.match(request))
+        fetch(request).catch(() => {
+            if (request.mode === 'navigate' || request.destination === 'document') {
+                return new Response(
+                    '<h1>Sin conexión</h1><p>Reconéctate para consultar tus pedidos.</p>',
+                    { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+                );
+            }
+            return new Response('', { status: 503, statusText: 'Service Unavailable', headers: { 'Cache-Control': 'no-store' } });
+        })
     );
 });
