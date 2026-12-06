@@ -1748,7 +1748,7 @@ BEGIN;
 -- One row per key keeps the table compact (fixed-window counter).
 CREATE TABLE IF NOT EXISTS public.gift_delivery_rate_limits (
   key_hash text PRIMARY KEY
-    CHECK (key_hash ~ '^[0-9a-f]{64}),
+    CHECK (key_hash ~ '^[0-9a-f]{64}$'),
   window_started_at timestamptz NOT NULL,
   request_count integer NOT NULL CHECK (request_count > 0),
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
@@ -1776,13 +1776,13 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $$
 DECLARE
   v_now timestamptz := clock_timestamp();
   v_window_start timestamptz;
   v_count integer;
 BEGIN
-  IF p_key_hash IS NULL OR p_key_hash !~ '^[0-9a-f]{64} THEN
+  IF p_key_hash IS NULL OR p_key_hash !~ '^[0-9a-f]{64}$' THEN
     RAISE EXCEPTION 'Invalid rate-limit key';
   END IF;
 
@@ -1828,7 +1828,7 @@ BEGIN
     GREATEST(p_limit - v_count, 0),
     v_window_start + make_interval(secs => p_window_seconds);
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.consume_gift_delivery_rate_limit(text, integer, integer)
   FROM PUBLIC, anon, authenticated;
@@ -1841,7 +1841,7 @@ RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $$
 DECLARE
   v_deleted integer;
 BEGIN
@@ -1851,7 +1851,7 @@ BEGIN
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
   RETURN v_deleted;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.cleanup_gift_delivery_rate_limits()
   FROM PUBLIC, anon, authenticated;
@@ -1878,7 +1878,7 @@ RETURNS TABLE (
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $$
   SELECT
     o.id,
     o.template_name,
@@ -1921,7 +1921,7 @@ AS $
   FROM public.orders AS o
   WHERE o.tracking_token::text = lower(trim(coalesce(p_tracking_token, '')))
   LIMIT 1;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.search_order_by_id(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.search_order_by_id(text) TO anon, authenticated;
@@ -1940,7 +1940,7 @@ RETURNS TABLE (
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
-AS $
+AS $$
   SELECT
     o.target_name,
     o.custom_date,
@@ -1955,9 +1955,37 @@ AS $
     AND o.status = 'paid'
     AND (o.expires_at IS NULL OR o.expires_at > now())
   LIMIT 1;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
+
+
+-- Clean old HMAC keys hourly when pg_cron is available. On installations
+-- without pg_cron, the service-role maintenance RPC can be scheduled later.
+DO $rate_limit_cleanup_schedule$
+DECLARE
+  v_job_id bigint;
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+    FOR v_job_id IN
+      SELECT jobid
+      FROM cron.job
+      WHERE jobname = 'cleanup-gift-delivery-rate-limits'
+    LOOP
+      PERFORM cron.unschedule(v_job_id);
+    END LOOP;
+
+    PERFORM cron.schedule(
+      'cleanup-gift-delivery-rate-limits',
+      '17 * * * *',
+      'SELECT public.cleanup_gift_delivery_rate_limits();'
+    );
+  END IF;
+EXCEPTION
+  WHEN undefined_table OR invalid_schema_name OR undefined_function THEN
+    RAISE NOTICE 'pg_cron unavailable; schedule gift-delivery rate-limit cleanup manually';
+END;
+$rate_limit_cleanup_schedule$;
 
 COMMIT;
