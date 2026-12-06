@@ -226,14 +226,17 @@ GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO anon, authenticated;
 -- Clean old HMAC keys hourly when pg_cron is available. On installations
 -- without pg_cron, the service-role maintenance RPC can be scheduled later.
 DO $rate_limit_cleanup_schedule$
+DECLARE
+  v_job_id bigint;
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
-    IF EXISTS (
-      SELECT 1 FROM cron.job
+    FOR v_job_id IN
+      SELECT jobid
+      FROM cron.job
       WHERE jobname = 'cleanup-gift-delivery-rate-limits'
-    ) THEN
-      PERFORM cron.unschedule('cleanup-gift-delivery-rate-limits');
-    END IF;
+    LOOP
+      PERFORM cron.unschedule(v_job_id);
+    END LOOP;
 
     PERFORM cron.schedule(
       'cleanup-gift-delivery-rate-limits',
