@@ -15,6 +15,13 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END;
 $roles$;
 
+DO $roles$
+BEGIN
+  CREATE ROLE service_role NOLOGIN BYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END;
+$roles$;
+
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS storage;
 
@@ -40,7 +47,8 @@ $$;
 GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
-GRANT TEMP ON DATABASE lovecode_test TO anon, authenticated;
+GRANT TEMP ON DATABASE lovecode_test TO anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA public TO service_role;
 
 CREATE TABLE public.templates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
