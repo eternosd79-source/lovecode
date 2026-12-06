@@ -1073,4 +1073,97 @@ END;
 $test_gift_delivery_rate_limit$;
 RESET ROLE;
 
+
+-- Use a deterministic trusted-proxy header for public RPC limiter tests.
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
+
+DO $test_public_rpc_rate_limit_permissions$
+BEGIN
+  IF has_function_privilege('anon',
+       'public.consume_public_rpc_rate_limit(text,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.consume_public_rpc_rate_limit(text,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('service_role',
+       'public.consume_public_rpc_rate_limit(text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'browser or service roles can directly execute the public RPC rate limiter';
+  END IF;
+
+  IF has_schema_privilege('anon', 'private', 'USAGE')
+     OR has_schema_privilege('authenticated', 'private', 'USAGE')
+     OR has_table_privilege('anon', 'private.api_rate_limits', 'SELECT')
+     OR has_table_privilege('authenticated', 'private.api_rate_limits', 'SELECT')
+     OR has_table_privilege('service_role', 'private.api_rate_limits', 'SELECT') THEN
+    RAISE EXCEPTION 'private API rate-limit storage is exposed';
+  END IF;
+END;
+$test_public_rpc_rate_limit_permissions$;
+
+SET LOCAL ROLE anon;
+DO $test_order_creation_rate_limit$
+DECLARE
+  v_result jsonb;
+  i integer;
+BEGIN
+  FOR i IN 1..5 LOOP
+    v_result := public.create_order_secure(
+      'Rate Limit Customer',
+      'Rate Limit Recipient',
+      'Básico ($1.50, 2 semanas)',
+      'arbol',
+      'Árbol Flores Doradas'
+    );
+    IF v_result ->> 'id' IS NULL THEN
+      RAISE EXCEPTION 'order request % was unexpectedly rejected', i;
+    END IF;
+  END LOOP;
+
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Rate Limit Customer',
+      'Rate Limit Recipient',
+      'Básico ($1.50, 2 semanas)',
+      'arbol',
+      'Árbol Flores Doradas'
+    );
+    RAISE EXCEPTION 'sixth order request should have been rate limited';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE 'RATE_LIMITED:%' THEN
+      RAISE;
+    END IF;
+  END;
+END;
+$test_order_creation_rate_limit$;
+
+DO $test_promo_validation_rate_limit$
+DECLARE
+  v_result jsonb;
+  i integer;
+BEGIN
+  FOR i IN 1..20 LOOP
+    v_result := public.validate_promo_code(
+      'NOT-A-REAL-CODE',
+      'arbol',
+      'Básico ($1.50, 2 semanas)'
+    );
+    IF v_result ->> 'message' LIKE 'Demasiados intentos%' THEN
+      RAISE EXCEPTION 'promo validation was rate limited before the quota';
+    END IF;
+  END LOOP;
+
+  v_result := public.validate_promo_code(
+    'NOT-A-REAL-CODE',
+    'arbol',
+    'Básico ($1.50, 2 semanas)'
+  );
+  IF v_result ->> 'message' NOT LIKE 'Demasiados intentos%' THEN
+    RAISE EXCEPTION 'promo validation was not rate limited after the quota';
+  END IF;
+END;
+$test_promo_validation_rate_limit$;
+RESET ROLE;
+
 ROLLBACK;
