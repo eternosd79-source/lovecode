@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada, las migraciones 008–010 no están validadas en staging y el proyecto Supabase conectado no tiene Edge Functions desplegadas ni un entorno staging. No uses este documento como autorización para publicar directamente.
+**Estado actual — 6 de diciembre de 2026:** PR #2 ya está fusionado en `main` (commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`). El build y las pruebas de GitHub Actions, Cloudflare Workers y GitHub Pages de ese commit finalizaron correctamente. Supabase Preview falló por la política histórica `orders_select_admin` duplicada. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. La rama `quality/completion-2026-12` prepara las correcciones adicionales; no ejecutes migraciones en producción todavía.
 
 ## 1. Plataforma y publicación estática
 
@@ -28,9 +28,9 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009 y 010 al final. No detengas el script antes de completar las tres migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009 y 010. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009 y 010. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
+Las migraciones 008–011 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
 
 ## 3. Variables y secretos
 
@@ -110,7 +110,7 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 
 1. Aplica `supabase/migrations/010_private_gift_photos.sql` después de 009.
 2. Despliega la Edge Function: `supabase functions deploy get-gift-content`.
-3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. Nunca las copies a Netlify ni al navegador.
-4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función valida ese token contra `get_gift_by_token`, que solo entrega regalos activos; luego firma las fotos privadas durante una hora.
+3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. `GIFT_RATE_LIMIT_SECRET` es opcional; si se omite, el HMAC usa la service-role key solo dentro del servidor. Nunca copies secretos a Netlify ni al navegador.
+4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
 5. Prueba una foto nueva en staging: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados y URL firmada funcionando solo desde un enlace válido.
 6. Los archivos antiguos de `user_uploads` permanecen públicos para no romper regalos ya compartidos. No muevas ni borres esos objetos hasta completar un procedimiento separado de migración y comprobar los enlaces históricos.
