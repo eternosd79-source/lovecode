@@ -1,5 +1,21 @@
 # Historial de cambios — CorazónCódigo
 
+## Cierre de código — 6 de diciembre de 2026
+
+### Integración principal
+- Se fusionó PR #2 en `main` (commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`).
+- El build y las pruebas de GitHub Actions, Cloudflare Workers y GitHub Pages de ese commit finalizaron correctamente.
+- Supabase Preview detectó una colisión con la política histórica `orders_select_admin`; la base Supabase activa no se modificó.
+
+### Robustez adicional en revisión
+- Se añade la migración 011 para proteger la entrega pública de regalos con rate limiting server-side y bloqueo de tokens vencidos.
+- Se guarda únicamente un HMAC de la dirección de origen; no se persisten direcciones IP en claro ni se permite acceso directo del navegador a la tabla de límites.
+- Se hacen re-ejecutables las migraciones históricas 004/005/007 y se corrige la sustitución de la antigua RPC de búsqueda.
+- La CI pasa a PostgreSQL 17 y se amplían las regresiones SQL para expiración, rate limiting y privilegios.
+- Se fijan las dependencias del SDK de Supabase para las funciones Edge y se utiliza `Deno.serve`.
+
+# Historial de cambios — CorazónCódigo
+
 ## Rama de endurecimiento — 4 de diciembre de 2026
 
 ### Pedidos y seguridad
