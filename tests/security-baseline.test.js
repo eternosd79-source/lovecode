@@ -11,6 +11,8 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const migration = read("supabase/migrations/008_security_hardening.sql");
 const orderAccessMigration = read("supabase/migrations/009_order_access_rpcs.sql");
 const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.sql");
+const giftRuntimeMigration = read("supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql");
+const qualityWorkflow = read(".github/workflows/quality.yml");
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
 const supabaseFunctionConfig = read("supabase/config.toml");
 const mainFixed = read("js/main-fixed.js");
@@ -41,6 +43,31 @@ const config = read("js/config.js");
 const errorHandler = read("js/error-handler.js");
 const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
+
+
+test("expired gifts are blocked before the scheduled expiry job runs", () => {
+  assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\\.get_gift_by_token/);
+  assert.match(giftRuntimeMigration, /AND \\(o\\.expires_at IS NULL OR o\\.expires_at > now\\(\\)\\)/);
+  assert.match(giftRuntimeMigration, /THEN 'expired'/);
+  assert.match(giftContentFunction, /get_gift_by_token/);
+});
+
+test("public gift delivery uses a server-side fixed-window rate limit", () => {
+  assert.match(giftRuntimeMigration, /CREATE TABLE IF NOT EXISTS public\\.gift_delivery_rate_limits/);
+  assert.match(giftRuntimeMigration, /ALTER TABLE public\\.gift_delivery_rate_limits ENABLE ROW LEVEL SECURITY/);
+  assert.match(giftRuntimeMigration, /GRANT EXECUTE ON FUNCTION public\\.consume_gift_delivery_rate_limit\\(text, integer, integer\\) TO service_role/);
+  assert.match(giftRuntimeMigration, /REVOKE ALL ON FUNCTION public\\.consume_gift_delivery_rate_limit[\\s\\S]*?FROM PUBLIC, anon, authenticated/);
+  assert.match(giftContentFunction, /consume_gift_delivery_rate_limit/);
+  assert.match(giftContentFunction, /RATE_LIMIT_REQUESTS = 30/);
+  assert.match(giftContentFunction, /name: "HMAC"/);
+  assert.match(giftContentFunction, /"Retry-After"/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_gift_delivery_rate_limit/);
+});
+
+test("migration CI matches the production PostgreSQL major version", () => {
+  assert.match(qualityWorkflow, /image: postgres:17/);
+  assert.match(read("scripts/test-sql-migration.sh"), /011_gift_delivery_rate_limits_and_expiry\\.sql/);
+});
 
 test("all template pages include the shared personalization bridge", () => {
   const directories = fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory());
@@ -105,16 +132,20 @@ test("bootstrap schema embeds migrations 008–010 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
+  const marker11 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 011";
   const i8 = bootstrapSchema.lastIndexOf(marker8);
   const i9 = bootstrapSchema.lastIndexOf(marker9);
   const i10 = bootstrapSchema.lastIndexOf(marker10);
+  const i11 = bootstrapSchema.lastIndexOf(marker11);
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9, "bootstrap schema contains migrations 008–010");
+  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10, "bootstrap schema contains migrations 008–011");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
 });
 
 test("orders require an admin role for direct table access", () => {
