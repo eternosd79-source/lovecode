@@ -46,23 +46,23 @@ const core = read("js/cc-core.js");
 
 
 test("expired gifts are blocked before the scheduled expiry job runs", () => {
-  assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\\.get_gift_by_token/);
-  assert.match(giftRuntimeMigration, /AND \\(o\\.expires_at IS NULL OR o\\.expires_at > now\\(\\)\\)/);
+  assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\.get_gift_by_token/);
+  assert.match(giftRuntimeMigration, /AND \(o\.expires_at IS NULL OR o\.expires_at > now\(\)\)/);
   assert.match(giftRuntimeMigration, /THEN 'expired'/);
   assert.match(giftContentFunction, /get_gift_by_token/);
-  assert.match(giftContentFunction, /jsr:@supabase\\/supabase-js@2\\.120\\.0/);
-  assert.match(emailFunction, /jsr:@supabase\\/supabase-js@2\\.120\\.0/);
-  assert.match(giftContentFunction, /Deno\\.serve/);
-  assert.match(emailFunction, /Deno\\.serve/);
-  assert.doesNotMatch(giftContentFunction, /deno\\.land\\/std@/);
-  assert.doesNotMatch(emailFunction, /deno\\.land\\/std@/);
+  assert.match(giftContentFunction, /jsr:@supabase\/supabase-js@2\.120\.0/);
+  assert.match(emailFunction, /jsr:@supabase\/supabase-js@2\.120\.0/);
+  assert.match(giftContentFunction, /Deno\.serve/);
+  assert.match(emailFunction, /Deno\.serve/);
+  assert.doesNotMatch(giftContentFunction, /deno\.land\/std@/);
+  assert.doesNotMatch(emailFunction, /deno\.land\/std@/);
 });
 
 test("public gift delivery uses a server-side fixed-window rate limit", () => {
-  assert.match(giftRuntimeMigration, /CREATE TABLE IF NOT EXISTS public\\.gift_delivery_rate_limits/);
-  assert.match(giftRuntimeMigration, /ALTER TABLE public\\.gift_delivery_rate_limits ENABLE ROW LEVEL SECURITY/);
-  assert.match(giftRuntimeMigration, /GRANT EXECUTE ON FUNCTION public\\.consume_gift_delivery_rate_limit\\(text, integer, integer\\) TO service_role/);
-  assert.match(giftRuntimeMigration, /REVOKE ALL ON FUNCTION public\\.consume_gift_delivery_rate_limit[\\s\\S]*?FROM PUBLIC, anon, authenticated/);
+  assert.match(giftRuntimeMigration, /CREATE TABLE IF NOT EXISTS public\.gift_delivery_rate_limits/);
+  assert.match(giftRuntimeMigration, /ALTER TABLE public\.gift_delivery_rate_limits ENABLE ROW LEVEL SECURITY/);
+  assert.match(giftRuntimeMigration, /GRANT EXECUTE ON FUNCTION public\.consume_gift_delivery_rate_limit\(text, integer, integer\) TO service_role/);
+  assert.match(giftRuntimeMigration, /REVOKE ALL ON FUNCTION public\.consume_gift_delivery_rate_limit[\s\S]*?FROM PUBLIC, anon, authenticated/);
   assert.match(giftContentFunction, /consume_gift_delivery_rate_limit/);
   assert.match(giftContentFunction, /RATE_LIMIT_REQUESTS = 30/);
   assert.match(giftContentFunction, /name: "HMAC"/);
@@ -72,7 +72,7 @@ test("public gift delivery uses a server-side fixed-window rate limit", () => {
 
 test("migration CI matches the production PostgreSQL major version", () => {
   assert.match(qualityWorkflow, /image: postgres:17/);
-  assert.match(read("scripts/test-sql-migration.sh"), /011_gift_delivery_rate_limits_and_expiry\\.sql/);
+  assert.match(read("scripts/test-sql-migration.sh"), /011_gift_delivery_rate_limits_and_expiry\.sql/);
 });
 
 test("all template pages include the shared personalization bridge", () => {
