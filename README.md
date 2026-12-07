@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: los PR #4–#9 están integrados en `main` (`7e525a62ac647f3fd8e1d93968394779dcf7b43b`). CI #930 aprobó 62 archivos JavaScript, 59/59 pruebas Node y 141 recursos locales, incluidas 31 miniaturas del catálogo. GitHub Pages #92 terminó correctamente. La instancia Supabase real sigue sin modificarse; faltan pruebas E2E y verificación del dominio personalizado.
+> Estado: los PR #4–#11 están integrados en `main` (`f482993035cc4465a9c5433698595f610efa8b1f`). CI #935 aprobó 65 archivos JavaScript, 59/59 pruebas Node, 5/5 pruebas de navegador con Chromium y 141 recursos locales, incluidas 31 miniaturas. GitHub Pages #94 terminó correctamente. Supabase real sigue intacta; faltan las pruebas conectadas al servicio real y la verificación del dominio personalizado.
 
 ---
 
@@ -375,24 +375,30 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#9 están integrados en `main`. El PR #5 restauró los cuatro recursos originales de Boulevard Pareja; el PR #7 añadió la comprobación automática de miniaturas; el PR #9 amplió la prueba del QR para ejecutar el código y validar la oferta, el clic del botón y el caso de un parámetro no válido. `main` apunta a `7e525a62ac647f3fd8e1d93968394779dcf7b43b`.
+Los PR #4–#11 están integrados en `main`. Entre las últimas mejoras, el PR #5 restauró los recursos originales de Boulevard Pareja; el PR #7 añadió la verificación de las 31 miniaturas del catálogo; el PR #9 incorporó una prueba ejecutable del QR; y el PR #11 añadió cinco recorridos de navegador con Playwright y Chromium. `main` apunta a `f482993035cc4465a9c5433698595f610efa8b1f`.
 
-La ejecución de Quality checks #930 sobre el commit actual terminó correctamente:
-- 62 archivos JavaScript pasan el chequeo de sintaxis.
+La ejecución de Quality checks #935 sobre el commit actual terminó correctamente:
+- 65 archivos JavaScript pasan el chequeo de sintaxis.
 - 10 scripts inline pasan sintaxis en 46 páginas HTML.
-- 141 recursos locales comprobados, incluidas 31 miniaturas de catálogo, en 46 páginas HTML.
-- 59 pruebas Node correctas, 0 fallos; la prueba del QR comprueba el comportamiento en ejecución.
+- 141 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
+- 59 pruebas Node correctas, 0 fallos.
+- 5/5 pruebas E2E de Chromium: render del catálogo y miniaturas, QR válido e inválido, filtro Cinemático, vista previa y navegación/cierre del checkout.
 - Deno 2 valida ambas funciones Edge.
 - Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
 
-El despliegue de GitHub Pages #92 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto confirma que el flujo de publicación funciona, pero no sustituye la verificación del dominio personalizado, los flujos E2E ni la conexión real con Supabase.
+Los E2E del navegador cubren la interfaz estática local. Las solicitudes HTTPS externas están bloqueadas durante esas pruebas: no se conecta a Supabase, no se crean pedidos y no se suben archivos. Por eso no sustituyen las pruebas de pedidos, cupones, autenticación y entrega contra la instancia real.
+
+El despliegue de GitHub Pages #94 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto confirma el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
 
 La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
 
 Para ejecutar las verificaciones:
 ```bash
 npm test
+npm run test:e2e
+deno check supabase/functions/get-gift-content/index.ts
+deno check supabase/functions/send-order-email/index.ts
 bash scripts/test-sql-migration.sh
 ```
 
-**Estado:** código de cierre validado en CI; integración real, E2E y publicación siguen pendientes.
+**Estado:** código y E2E locales validados; integración real, dominio personalizado y pruebas de producción siguen pendientes.

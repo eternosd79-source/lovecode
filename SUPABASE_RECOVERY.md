@@ -85,12 +85,12 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4–#9 integrados en `main`; commit actual `7e525a62ac647f3fd8e1d93968394779dcf7b43b`.
-- PR #5 recuperó `carro.png`, `boulevard.png`, `personaje.png` y `thumb.png`; PR #7 añadió la comprobación de miniaturas y PR #9 amplió la prueba de ejecución del QR promocional.
-- Quality checks #930 pasó: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, ambas funciones Edge con Deno 2 y migraciones 004–011 con PostgreSQL 17.
-- GitHub Pages #92 publicó correctamente en `https://eternosd79-source.github.io/lovecode/`; esto confirma el workflow, pero no verifica el dominio personalizado ni E2E reales.
+- GitHub: PR #4–#11 integrados en `main`; commit actual `f482993035cc4465a9c5433698595f610efa8b1f`.
+- PR #11 incorporó cinco E2E de Chromium para la interfaz local: render del catálogo y miniaturas, QR válido e inválido, filtros, vista previa y navegación del checkout.
+- Quality checks #935 pasó: 65 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, 5/5 E2E, ambas funciones Edge con Deno 2 y migraciones 004–011 con PostgreSQL 17.
+- GitHub Pages #94 publicó correctamente en `https://eternosd79-source.github.io/lovecode/`; el workflow está validado, pero faltan el dominio personalizado y las pruebas E2E conectadas a servicios reales.
 - Supabase real: no modificada durante esta auditoría; no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
-- Producción: no declararla lista hasta reconciliar la instancia real, completar las pruebas E2E y verificar la publicación.
+- Producción: no declararla lista hasta reconciliar la instancia real, completar pruebas integradas y verificar el dominio.
 
 ## Etapa final de Supabase — solo tras autorización
 
