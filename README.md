@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 y GitHub Pages #108 pasaron: 70 JS, 70 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. La auditoría de solo lectura encontró las dos Edge Functions activas con código idéntico al repo, bucket privado existente y cron de limpieza ya presente. No se hicieron escrituras en Supabase y se conserva el plan Free.
+> Estado: PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main` (`032ef64e8b6cd231ae96553628b4b33909735802`). Quality checks #1037 y GitHub Pages #110 pasaron: 70 JS, 71 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. La auditoría de solo lectura encontró las dos Edge Functions activas con código idéntico al repo, bucket privado existente y cron de limpieza ya presente. No se hicieron escrituras en Supabase y se conserva el plan Free.
 
 ---
 
@@ -377,10 +377,10 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 Los PR #4–#18, #20–#24, #29, #32 y #33 están integrados en main. PR #32 añadió la migración correctiva 012; PR #33 sincronizó esa migración con el instalador completo y las pruebas.
 
-Quality checks #1028 sobre 4db19e17fe4f6e68030cd1d74052af1d4146ba26 y Pages #108 terminaron correctamente:
+Quality checks #1037 sobre 032ef64e8b6cd231ae96553628b4b33909735802 y Pages #110 terminaron correctamente:
 - 70 archivos JavaScript y 12 bloques inline en 46 HTML.
 - 143 recursos locales y 31 miniaturas.
-- 70/70 pruebas Node y 9/9 E2E Chromium.
+- 71/71 pruebas Node y 9/9 E2E Chromium.
 - SEO/PWA, tres referencias Actions fijadas por SHA y Deno 2.
 - Replay de migraciones 004–012 y regresiones SQL en PostgreSQL 17; la 012 se aplica dos veces para comprobar idempotencia.
 - El runner SQL solo permite PostgreSQL local (localhost, 127.0.0.1 o ::1).

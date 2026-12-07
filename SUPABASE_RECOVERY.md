@@ -9,7 +9,7 @@
 La inspección previa de solo lectura del proyecto activo encontró:
 
 - Proyecto activo, PostgreSQL 17.6, con extensiones pgcrypto y pg_cron.
-- El historial de migraciones registra 002, 003 y 20260413215000; no registra 004–012.
+- El ledger actual registra 002–011 y 20260413215000; la migración 012 aún no aparece.
 - El esquema contiene tablas y efectos de SQL histórico que no coinciden por completo con ese ledger. Parte de las políticas y funciones parece haberse ejecutado manualmente o de forma parcial.
 - public.orders tiene tracking_token y gift_token separados; anon y authenticated no tienen SELECT directo.
 - La tabla heredada public."Pedidos" tiene RLS activa y no concede SELECT directo a anon ni authenticated.
@@ -85,13 +85,13 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4–#18, #20–#24, #29 y #32 integrados en `main`; commit actual `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
+- GitHub: PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main`; commit actual `032ef64e8b6cd231ae96553628b4b33909735802`.
 - PR #11 añadió la suite inicial de E2E locales, PR #13 amplió navegación móvil y PR #15 añadió accesibilidad de teclado, cierre por Escape, retorno del foco y matriz responsiva de 320 a 1440 px.
-- Quality checks #1028 pasó en `main`: 70 archivos JavaScript, 12 bloques inline, 143 recursos, 31 miniaturas, 70/70 Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17.
-- CI #1028 valida manifiesto con rutas relativas, sitemap de seis URL canónicas, directivas de rastreo y `noindex` en siete workflows internos.
+- Quality checks #1037 pasó en `main`: 70 archivos JavaScript, 12 bloques inline, 143 recursos, 31 miniaturas, 70/71 Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17.
+- CI #1037 valida manifiesto con rutas relativas, sitemap de seis URL canónicas, directivas de rastreo y `noindex` en siete workflows internos.
 - El guard del replay SQL valida que `DATABASE_URL` apunte a `localhost`, `127.0.0.1` o `::1` antes de llamar a `psql`; bloquea endpoints remotos, parámetros `host`/`hostaddr` y perfiles `service`. Siete pruebas Node comprueban el guard.
-- GitHub Pages #108 publicó correctamente
-- Supabase real: no modificada durante esta auditoría; no se aplicaron migraciones 008–012, no se creó el bucket privado y no se desplegaron Edge Functions.
+- GitHub Pages #110 publicó correctamente
+- Supabase real: no recibió escrituras durante esta auditoría. Su ledger ya registra 008–011; el bucket privado y ambas Edge Functions existen y están activos. La migración 012 aún no figura en el ledger.
 - Producción: no declararla lista hasta reconciliar la instancia real, completar pruebas integradas y verificar el dominio.
 
 ## Etapa final de Supabase — solo tras autorización
@@ -111,7 +111,7 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - El replay SQL solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`; bloquea destinos remotos antes de ejecutar `psql` y está cubierto por siete pruebas Node.
 - Las tres referencias externas de Actions están fijadas por SHA completo; `check:workflow-pins` valida ese requisito.
 - Dependabot propone PRs semanales de Actions y npm, que requieren revisión.
-- CI #1028 y Pages #108 pasaron sobre `4db19e17fe4f6e68030cd1d74052af1d4146ba26`; Supabase real sigue sin cambios.
+- CI #1037 y Pages #110 pasaron sobre `032ef64e8b6cd231ae96553628b4b33909735802`; Supabase real sigue sin cambios.
 
 
 ## Migración 012 de cron

@@ -9,7 +9,7 @@
 
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
-| Desarrollo del código | **100%** | CI #1028 valida 70 archivos JS, 70 pruebas Node, 9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. La migración 012 y sus regresiones están integradas y pasan CI. |
+| Desarrollo del código | **100%** | CI #1037 valida 70 archivos JS, 71 pruebas Node, 9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. La migración 012 y sus regresiones están integradas y pasan CI. |
 | Proyecto completo | **82%** | Aumentó desde 74% por la auditoría estructural de solo lectura del esquema activo, la corrección idempotente de cron y la verificación de las Edge Functions desplegadas. Quedan retención de fotos, correo server-to-server, alcance de afiliados, E2E conectados y aceptación funcional real. |
 | Preparación para producción | **37%** | Sin cambio: faltan backup/restauración/rollback, reconciliación final del ledger, secretos verificados, dominio personalizado y pruebas conectadas controladas. |
 
@@ -29,11 +29,11 @@ Los porcentajes son estimaciones ponderadas de gestión, no métricas automátic
 
 ## Evidencia de CI local
 
-Quality checks #1028 sobre 4db19e17fe4f6e68030cd1d74052af1d4146ba26 y GitHub Pages #108 terminaron correctamente:
+Quality checks #1037 sobre 032ef64e8b6cd231ae96553628b4b33909735802 y GitHub Pages #110 terminaron correctamente:
 
 - 70 archivos JavaScript y 12 scripts inline en 46 páginas HTML sin errores de sintaxis.
 - 143 recursos locales comprobados, incluidas 31 miniaturas.
-- 70 pruebas Node: 70 correctas y 0 fallidas.
+- 71 pruebas Node: 70 correctas y 0 fallidas.
 - 9/9 E2E Chromium: catálogo, QR válido/inválido, filtros, vista previa, checkout, navegación móvil accesible, matriz 320–1440 px y dos escenarios del Service Worker.
 - SEO/PWA: manifiesto relativo, sitemap de seis URL canónicas, directivas de rastreo y siete rutas internas noindex.
 - Tres referencias externas de GitHub Actions fijadas por SHA completo y comprobación automatizada integrada en npm test.

@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32 integrados en `main`; código validado en `4db19e17fe4f6e68030cd1d74052af1d4146ba26`. CI #1028 pasó con 70 archivos JavaScript, 70 pruebas Node, 9 E2E de Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Migración 012 repara la programación de cron y se prueba dos veces en la base local; no se ha aplicado a Supabase real. El ledger remoto registra 002–011 y 20260413215000; 012 aún no figura en el historial.
+**Estado — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main`; código validado en `032ef64e8b6cd231ae96553628b4b33909735802`. CI #1037 pasó con 70 archivos JavaScript, 71 pruebas Node, 9 E2E de Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Migración 012 repara la programación de cron y se prueba dos veces en la base local; no se ha aplicado a Supabase real. El ledger remoto registra 002–011 y 20260413215000; 012 aún no figura en el historial.
 
 ## Modelo de seguridad actual
 
@@ -15,7 +15,7 @@
 
 Sitemap/robots y rutas internas se verifican en CI: seis URL canónicas, directivas de rastreo y siete workflows internos con `noindex`. La PWA usa scope y recursos relativos para funcionar en raíz o subruta.
 
-Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1028 no presenta aviso Node 20.
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1037 no presenta aviso Node 20.
 
 El ejecutor SQL de pruebas solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Comprueba los parámetros `host`/`hostaddr` y rechaza perfiles `service`; el guard corre antes del primer `psql`. No uses `DATABASE_URL` de Supabase con `scripts/test-sql-migration.sh`.
 

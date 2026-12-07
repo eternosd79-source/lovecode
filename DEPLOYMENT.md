@@ -1,8 +1,8 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 70/70 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #108 terminó correctamente. La migración 012 repara el cron en código y pasa doble replay local; el ledger real registra 002–011 y 20260413215000, pero todavía no 012. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
+**Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main` (`032ef64e8b6cd231ae96553628b4b33909735802`). Quality checks #1037 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 71/71 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #110 terminó correctamente. La migración 012 repara el cron en código y pasa doble replay local; el ledger real registra 002–011 y 20260413215000, pero todavía no 012. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
 
-CI #1028 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+CI #1037 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
