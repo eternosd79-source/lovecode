@@ -1202,12 +1202,6 @@ DO $test_order_creation_rate_limit$
 DECLARE
   v_result jsonb;
   i integer;
-SELECT set_config(
-  'request.headers',
-  json_build_object('cf-connecting-ip', '198.51.100.202')::text,
-  true
-);
-
 BEGIN
   FOR i IN 1..5 LOOP
     v_result := public.create_order_secure(
@@ -1222,13 +1216,7 @@ BEGIN
     END IF;
   END LOOP;
 
-  SELECT set_config(
-  'request.headers',
-  json_build_object('cf-connecting-ip', '198.51.100.201')::text,
-  true
-);
-
-BEGIN
+  BEGIN
     PERFORM public.create_order_secure(
       'Rate Limit Customer',
       'Rate Limit Recipient',
