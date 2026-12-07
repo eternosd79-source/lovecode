@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 y GitHub Pages #108 pasaron: 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 70/70 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17. La migración local 012 corrige el cron de limpieza y pasa una prueba de reejecución idempotente. Supabase real permanece intacta y el plan Free se mantiene.
+> Estado: PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 y GitHub Pages #108 pasaron: 70 JS, 70 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. La auditoría de solo lectura encontró las dos Edge Functions activas con código idéntico al repo, bucket privado existente y cron de limpieza ya presente. No se hicieron escrituras en Supabase y se conserva el plan Free.
 
 ---
 
@@ -359,7 +359,7 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 **Última actualización**: 6 de diciembre de 2026  
 **Versión**: 3.1.0  
-**Status**: Código, E2E locales, CI, SEO/PWA y Pages validados; integración real, dominio personalizado y producción siguen pendientes
+**Status**: Código y CI locales validados; integración real y preparación para producción siguen pendientes
 
 ## Seguridad y estado del proyecto
 
@@ -375,40 +375,27 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#18, #20–#24, #29 y #32 están integrados en `main`. PR #24 limita las pruebas SQL a bases locales; PR #29 fija Actions y habilita Dependabot; PR #32 añade la migración idempotente 012 para reparar la limpieza programada. `main` apunta a `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
+Los PR #4–#18, #20–#24, #29, #32 y #33 están integrados en main. PR #32 añadió la migración correctiva 012; PR #33 sincronizó esa migración con el instalador completo y las pruebas.
 
-La ejecución de Quality checks #1028 sobre el commit actual terminó correctamente:
-- 70 archivos JavaScript pasan el chequeo de sintaxis.
-- 12 scripts inline pasan sintaxis en 46 páginas HTML.
-- 143 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
-- 70 pruebas Node correctas, 0 fallos, incluidas cuatro regresiones aisladas del Service Worker.
-- 9/9 pruebas E2E de Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout, navegación móvil accesible (ARIA, Escape y foco), matriz 320–1440 px y dos pruebas de Service Worker: admin sin caché/503 no-store offline y app shell público offline.
-- SEO/PWA check valida manifiesto con rutas relativas, seis URL canónicas de sitemap, directivas `robots.txt` y siete workflows internos con `noindex`.
-- Deno 2 valida ambas funciones Edge.
-- Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo y usan Node 24; el proyecto conserva Node 22 para sus pruebas. CI #1028 terminó sin aviso de runtime Node 20.
-- Las migraciones 004–012 y las regresiones SQL pasan en PostgreSQL 17.
+Quality checks #1028 sobre 4db19e17fe4f6e68030cd1d74052af1d4146ba26 y Pages #108 terminaron correctamente:
+- 70 archivos JavaScript y 12 bloques inline en 46 HTML.
+- 143 recursos locales y 31 miniaturas.
+- 70/70 pruebas Node y 9/9 E2E Chromium.
+- SEO/PWA, tres referencias Actions fijadas por SHA y Deno 2.
+- Replay de migraciones 004–012 y regresiones SQL en PostgreSQL 17; la 012 se aplica dos veces para comprobar idempotencia.
+- El runner SQL solo permite PostgreSQL local (localhost, 127.0.0.1 o ::1).
 
-Los E2E del navegador cubren la interfaz estática local. Las solicitudes HTTPS externas están bloqueadas durante esas pruebas: no se conecta a Supabase, no se crean pedidos y no se suben archivos. Por eso no sustituyen las pruebas conectadas de pedidos, cupones, autenticación y entrega contra la instancia real.
+La auditoría de solo lectura encontró que el ledger Supabase registra 002–011 y 20260413215000; 012 no está registrada. El bucket gift_photos_private ya existe privado y vacío, mientras user_uploads sigue público con 10 objetos históricos. No se movieron ni borraron esos objetos.
 
-El script `scripts/test-sql-migration.sh` comprueba `DATABASE_URL` antes de ejecutar el primer `psql`: solo admite `localhost`, `127.0.0.1` o `::1`; rechaza hosts remotos, parámetros `host`/`hostaddr` y perfiles `service`. Sus siete pruebas pasaron en CI.
+Las Edge Functions get-gift-content y send-order-email están activas y sus fuentes desplegadas coinciden exactamente con los archivos del repositorio. La función de correo todavía no está conectada a un evento server-to-server desde checkout. Los valores de secretos no se leyeron ni cambiaron.
 
-El despliegue de GitHub Pages #108 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto valida el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
+En cron.job aparecen dos tareas de expiración y cleanup-gift-delivery-rate-limits con horario 17 * * * *. No se encontraron filas de ejecución para ese job en cron.job_run_details y la migración 012 no figura en el ledger. No se tocó el cron remoto.
 
-Las cuatro pruebas nuevas del Service Worker validan que solo se precargue el shell público, que la navegación raíz tenga fallback offline, que `admin.html` quede en red y responda 503/no-store offline, y que las respuestas/tokens de Supabase no entren en CacheStorage.
+El proyecto se estima en **82%**, frente al 74% anterior: +3 puntos por la auditoría estructural de lectura, +3 por la corrección cron y sus regresiones y +2 por la verificación de Edge Functions. La preparación para producción sigue en 37%. Quedan retención de fotos, evento de correo, decisión de afiliados, E2E conectados, backup/rollback y dominio personalizado.
 
-La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–012, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
+Durante esta revisión no se ejecutaron DDL/DML, migraciones, cambios de Storage, despliegues Edge ni cambios de secretos. Supabase Free se mantiene.
 
-Para ejecutar las verificaciones:
-```bash
-npm test
-npm run test:e2e
-deno check supabase/functions/get-gift-content/index.ts
-deno check supabase/functions/send-order-email/index.ts
-bash scripts/test-sql-migration.sh
-```
-
-**Estado:** código y E2E locales validados; integración real, dominio personalizado y pruebas de producción siguen pendientes.
-
+**Estado:** código validado; proyecto en cierre funcional. La preparación para producción y las pruebas conectadas siguen pendientes.
 
 ## Automatización de dependencias
 
