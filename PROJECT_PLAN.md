@@ -57,7 +57,7 @@ Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA compl
 - La auditoría de solo lectura confirmó que el ledger registra 002–011 y 20260413215000; `public.orders` tiene RLS y tokens separados, `public.Pedidos` tiene RLS y no concede acceso directo a roles de navegador. No volver a aplicar 008–011 ni ejecutar `supabase db push` hasta reconciliar el ledger con el esquema.
 - El registro de migraciones incluye `002`–`011` y `20260413215000`. La migración base con versión temporal aparece después de las numeradas; esta discrepancia de orden se debe resolver antes de cualquier nueva migración remota.
 - No hay un entorno staging separado. Para respetar Supabase Free se usará PostgreSQL 17 local con copia sanitizada para el preflight.
-- Hay dos jobs activos de expiración (uno diario y otro horario). No aparece el job `cleanup-gift-delivery-rate-limits` que la migración 011 intenta programar; debe añadirse/verificarse en la fase final.
+- Hay dos jobs activos de expiración (uno diario y otro horario). La migración 011 busca `job` y `schedule()` en `pg_catalog`, aunque el programador real está en `cron`; el error se captura y el job de limpieza no se crea. Preparar una migración correctiva 012 y regresión local que descubran/usen `cron.job` y `cron.schedule()` antes de cualquier aplicación remota.
 - El módulo de afiliados permanece pausado y no realiza operaciones de base de datos desde el navegador.
 - El correo automático tiene una Edge Function protegida, pero checkout aún no la activa; falta un evento server-to-server confiable.
 - Transferencias y PayPhone requieren verificación y aprobación manual. No existe todavía webhook firmado de pago.
