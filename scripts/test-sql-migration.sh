@@ -21,11 +21,10 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/009_order_access_
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/010_private_gift_photos.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/security-regression.sql
-
-echo "Supabase-like PostgreSQL 17 security migration checks passed."
-
 # The correction is intentionally applied twice: the named cron job must
 # remain singular and keep the expected schedule after a repeated migration.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/012_fix_gift_delivery_cron_schedule.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/012_fix_gift_delivery_cron_schedule.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/cron-regression.sql
+
+echo "Supabase-like PostgreSQL 17 security migration checks passed."
