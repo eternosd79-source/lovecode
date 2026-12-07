@@ -84,7 +84,9 @@ const noindexPages = [
 ];
 
 for (const file of noindexPages) {
-  assert.match(readRobotsMeta(read(file), file), /noindex/, file + " must not be indexed");
+  const policy = readRobotsMeta(read(file), file);
+  assert.match(policy, /noindex/, file + " must not be indexed");
+  assert.match(policy, /nofollow/, file + " must not expose crawled workflow links");
 }
 
 const headers = read("_headers");
