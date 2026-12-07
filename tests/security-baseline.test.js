@@ -103,7 +103,10 @@ test("PWA caches only the public app shell for offline startup", () => {
   assert.ok(serviceWorker.includes("url.pathname === '/' || url.pathname === '/index.html'"));
   assert.ok(serviceWorker.includes("Personalized gifts, admin screens, and order/tracking documents"));
   assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
-  assert.ok(read("scripts/check-public-assets.js").includes("checkServiceWorker"));
+  const assetChecker = read("scripts/check-public-assets.js");
+  assert.ok(assetChecker.includes("checkServiceWorker"));
+  assert.ok(assetChecker.includes("checkHtmlLocalAssets"));
+  assert.ok(assetChecker.includes("Missing local HTML asset"));
 });
 
 test("migration CI matches the production PostgreSQL major version", () => {
