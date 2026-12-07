@@ -118,8 +118,9 @@ test("PWA caches only the public app shell for offline startup", () => {
   ]) {
     assert.ok(staticAssets.includes(asset), `missing offline app-shell asset: ${asset}`);
   }
-  assert.ok(serviceWorker.includes("url.pathname === '/' || url.pathname.endsWith('/index.html')"));
-  assert.ok(serviceWorker.includes("self.registration.scope"));
+  assert.ok(serviceWorker.includes("const scopePath = new URL(self.registration.scope)"));
+  assert.ok(serviceWorker.includes("url.pathname === scopePath"));
+  assert.ok(serviceWorker.includes("${scopePath}index.html"));
   assert.ok(serviceWorker.includes("Personalized gifts, admin screens, and order/tracking documents"));
   assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
   const assetChecker = read("scripts/check-public-assets.js");
