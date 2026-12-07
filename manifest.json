@@ -2,7 +2,7 @@
   "name": "CorazónCódigo — Código para amarte",
   "short_name": "CorazónCódigo",
   "description": "Crea experiencias web mágicas y personalizadas para esa persona especial.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#0a0a0f",
   "theme_color": "#c026d3",
@@ -10,7 +10,7 @@
   "lang": "es",
   "icons": [
     {
-      "src": "/logo.png",
+      "src": "./logo.png",
       "sizes": "any",
       "type": "image/png",
       "purpose": "any maskable"
@@ -23,13 +23,14 @@
   "shortcuts": [
     {
       "name": "Ver Catálogo",
-      "url": "/#catalogo",
+      "url": "./#catalogo",
       "description": "Ver las 31 experiencias románticas"
     },
     {
       "name": "Mis Pedidos",
-      "url": "/#mis-pedidos",
+      "url": "./#mis-pedidos",
       "description": "Rastrear mi regalo digital"
     }
-  ]
+  ],
+  "scope": "./"
 }
