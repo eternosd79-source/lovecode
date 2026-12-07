@@ -13,6 +13,7 @@ const migration = read("supabase/migrations/008_security_hardening.sql");
 const orderAccessMigration = read("supabase/migrations/009_order_access_rpcs.sql");
 const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.sql");
 const giftRuntimeMigration = read("supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql");
+const cronFixMigration = read("supabase/migrations/012_fix_gift_delivery_cron_schedule.sql");
 const qualityWorkflow = read(".github/workflows/quality.yml");
 const denoConfig = JSON.parse(read("deno.json"));
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
@@ -147,6 +148,7 @@ test("migration CI matches the production PostgreSQL major version", () => {
     "009_order_access_rpcs.sql",
     "010_private_gift_photos.sql",
     "011_gift_delivery_rate_limits_and_expiry.sql",
+    "012_fix_gift_delivery_cron_schedule.sql",
   ];
   const legacyMigrationPositions = legacyMigrationNames.map((name) => migrationRunner.indexOf(name));
   assert.ok(legacyMigrationPositions.every((position) => position >= 0));
@@ -212,24 +214,48 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds migrations 008–011 without drift", () => {
+test("cron cleanup correction uses Supabase's cron schema and is replay-safe", () => {
+  const migrationRunner = read("scripts/test-sql-migration.sh");
+  const sqlFixture = read("tests/sql/supabase-fixture.sql");
+  const cronRegression = read("tests/sql/cron-regression.sql");
+
+  assert.match(cronFixMigration, /to_regclass\('cron\.job'\)/);
+  assert.match(cronFixMigration, /to_regprocedure\('cron\.schedule\(text,text,text\)'\)/);
+  assert.match(cronFixMigration, /to_regprocedure\('cron\.unschedule\(bigint\)'\)/);
+  assert.match(cronFixMigration, /cleanup-gift-delivery-rate-limits/);
+  assert.match(cronFixMigration, /17 \* \* \* \*/);
+  assert.ok(
+    cronFixMigration.indexOf("EXECUTE 'SELECT cron.unschedule") < cronFixMigration.indexOf("EXECUTE 'SELECT cron.schedule"),
+    "existing job registrations are removed before scheduling one replacement"
+  );
+  assert.match(sqlFixture, /CREATE SCHEMA IF NOT EXISTS cron/);
+  assert.match(migrationRunner, /012_fix_gift_delivery_cron_schedule\.sql[\s\S]*?012_fix_gift_delivery_cron_schedule\.sql/);
+  assert.match(cronRegression, /expected exactly one cleanup cron job/);
+  assert.match(cronRegression, /v_deleted <> 2/);
+});
+
+test("bootstrap schema embeds migrations 008–012 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
   const marker11 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 011";
+  const marker12 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 012";
   const i8 = bootstrapSchema.lastIndexOf(marker8);
   const i9 = bootstrapSchema.lastIndexOf(marker9);
   const i10 = bootstrapSchema.lastIndexOf(marker10);
   const i11 = bootstrapSchema.lastIndexOf(marker11);
+  const i12 = bootstrapSchema.lastIndexOf(marker12);
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10, "bootstrap schema contains migrations 008–011");
+  const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10 && i12 > i11, "bootstrap schema contains migrations 008–012");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
-  assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
+  assert.equal(bootstrapSchema.slice(h12).trim(), cronFixMigration.trim());
   assert.match(giftRuntimeMigration, /JOIN pg_namespace AS n ON n\.oid = e\.extnamespace/);
   assert.match(giftRuntimeMigration, /%I\.job/);
   assert.match(giftRuntimeMigration, /%I\.schedule/);
@@ -524,11 +550,14 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
   const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 011");
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && i11 > i10);
+  const i12 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 012");
+  const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && h12 > h11 && i12 > i11);
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
-  assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
+  assert.equal(bootstrapSchema.slice(h12).trim(), cronFixMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {
