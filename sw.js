@@ -3,13 +3,13 @@
 // Estrategia de caching: Network-First para dinámico, Cache-First para estático
 // ============================================================
 
-const CACHE_NAME = 'cc-v4.1.4';
+const CACHE_NAME = 'cc-v4.1.5';
 const STATIC_ASSETS = [
-    '/index.html',
-    '/manifest.json',
-    '/favicon.svg',
-    '/style.css?v=10',
-    '/logo-mark.svg'
+    './index.html',
+    './manifest.json',
+    './favicon.svg',
+    './style.css?v=10',
+    './logo-mark.svg'
 ];
 
 // ─────────────────────────────────────────────────────
@@ -129,7 +129,8 @@ self.addEventListener('fetch', event => {
                     url.origin === self.location.origin &&
                     (url.pathname === '/' || url.pathname === '/index.html')
                 ) {
-                    const appShell = await caches.match(new URL('/index.html', self.location.origin).href);
+                    const appShellUrl = new URL('./index.html', self.registration.scope).href;
+                    const appShell = await caches.match(appShellUrl);
                     if (appShell) return appShell;
                 }
 
