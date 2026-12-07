@@ -124,6 +124,7 @@ test("PWA caches only the public app shell for offline startup", () => {
   const assetChecker = read("scripts/check-public-assets.js");
   assert.ok(assetChecker.includes("checkServiceWorker"));
   assert.ok(assetChecker.includes("checkHtmlLocalAssets"));
+  assert.ok(assetChecker.includes("attributePattern.lastIndex = 0"));
   assert.ok(assetChecker.includes("Missing local HTML asset"));
   assert.ok(assetChecker.includes("html.replace(/<!--"));
 });
