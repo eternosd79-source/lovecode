@@ -375,7 +375,7 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#13 están integrados en `main`. Entre las últimas mejoras, el PR #5 restauró los recursos originales de Boulevard Pareja; el PR #7 añadió la verificación de las 31 miniaturas del catálogo; el PR #9 incorporó una prueba ejecutable del QR; el PR #11 añadió cinco E2E de escritorio/flujo comercial de interfaz; y el PR #13 verificó la navegación móvil en 390 px y la ausencia de desbordamiento horizontal. `main` apunta a `4ff4ea399fa4d8f624b63547394ee241cbfcfac9`.
+Los PR #4–#13 están integrados en `main`. Entre las últimas mejoras, el PR #5 restauró los recursos originales de Boulevard Pareja; el PR #7 añadió la verificación de las 31 miniaturas del catálogo; el PR #9 incorporó una prueba ejecutable del QR; el PR #11 añadió cinco E2E de interfaz y el PR #13 añadió el sexto escenario para menú y viewport móvil. `main` apunta a `4ff4ea399fa4d8f624b63547394ee241cbfcfac9`.
 
 La ejecución de Quality checks #940 sobre el commit actual terminó correctamente:
 - 65 archivos JavaScript pasan el chequeo de sintaxis.

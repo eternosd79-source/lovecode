@@ -9,7 +9,7 @@
 
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
-| Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #935 valida 65 JS, 141 recursos, 31 miniaturas, 59 pruebas Node, 5 pruebas E2E, Deno 2 y replay de migraciones en PostgreSQL 17. |
+| Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #940 valida 65 JS, 141 recursos, 31 miniaturas, 59 pruebas Node, 6 pruebas E2E, Deno 2 y replay de migraciones en PostgreSQL 17. |
 | Proyecto completo | **73%** | La interfaz local ya tiene seis E2E de navegador automatizados, incluidos menú móvil y overflow a 390 px; siguen pendientes la integración y validación con la instancia real, los recorridos conectados de pedidos/administración/entrega y el dominio personalizado. |
 | Preparación para producción | **36%** | CI #940 valida seis E2E de Chromium y GitHub Pages #96 terminó correctamente; siguen pendientes dominio personalizado, secretos y Edge Functions reales, backup/rollback y recorridos conectados a Supabase en producción. |
 
