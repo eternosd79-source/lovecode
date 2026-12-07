@@ -85,10 +85,10 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4–#15 integrados en `main`; commit actual `e66359b1c6e4b5cb0ad3157bd796d17dd19ec0bc`.
+- GitHub: PR #4–#17 integrados en `main`; commit de código validado `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`.
 - PR #11 añadió la suite inicial de E2E locales, PR #13 amplió navegación móvil y PR #15 añadió accesibilidad de teclado, cierre por Escape, retorno del foco y matriz responsiva de 320 a 1440 px.
-- Quality checks #949 pasó: 65 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, 7/7 E2E, ambas funciones Edge con Deno 2 y migraciones 004–011 con PostgreSQL 17.
-- GitHub Pages #98 publicó correctamente en `https://eternosd79-source.github.io/lovecode/`; el workflow está validado, pero faltan el dominio personalizado y las pruebas conectadas a servicios reales.
+- Quality checks #956 pasó en `main`: 66 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 63/63 pruebas Node, 7/7 E2E, Deno 2 y migraciones 004–011 con PostgreSQL 17. Las cuatro pruebas unitarias añadidas en PR #17 cubren el límite privado/público del Service Worker.
+- GitHub Pages #100 publicó correctamente en `https://eternosd79-source.github.io/lovecode/`; el workflow está validado, pero faltan el dominio personalizado y las pruebas conectadas a servicios reales.
 - Supabase real: no modificada durante esta auditoría; no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
 - Producción: no declararla lista hasta reconciliar la instancia real, completar pruebas integradas y verificar el dominio.
 
