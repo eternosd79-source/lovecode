@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: desarrollo de cierre en PR #4 (borrador). El CI del 6 de diciembre de 2026 está verde; Supabase de producción aún no se ha modificado y el proyecto no se debe considerar listo para producción.
+> Estado: el cierre de código (PR #4) y la restauración de recursos de Boulevard Pareja (PR #5) están integrados en `main`. CI del PR #5 aprobado: 62 archivos JavaScript, 10 bloques inline, 110 recursos locales, 58/58 pruebas Node, ambas Edge Functions y replay SQL en PostgreSQL 17. Supabase real aún no se ha modificado; la validación E2E y la preparación para producción siguen pendientes.
 
 ---
 
@@ -241,7 +241,7 @@ bash scripts/test-sql-migration.sh
 
 ## 📦 Deploy
 
-El proyecto es un sitio estático HTML/CSS/JavaScript. La integración inicial está en `main`; la rama de cierre `quality/completion-2026-12` contiene pruebas y endurecimiento adicionales. El procedimiento de verificación local y el orden de migraciones Supabase 008–011 están en
+El proyecto es un sitio estático HTML/CSS/JavaScript. El cierre de código, el endurecimiento y la restauración de los recursos gráficos de Boulevard Pareja están integrados en `main`. El procedimiento de verificación local y el orden de migraciones Supabase 008–011 están en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
@@ -359,7 +359,7 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 **Última actualización**: 6 de diciembre de 2026  
 **Versión**: 3.1.0  
-**Status**: Validación técnica; pendiente cierre de integración
+**Status**: Código y CI validados; integración real, E2E y producción pendientes
 
 ## Seguridad y estado del proyecto
 
@@ -375,17 +375,17 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-La integración inicial está en `main` desde el commit 431aa66f8091b4486e9ca6948a36a1160a0becb3. El cierre adicional de código está preparado en el PR #4, que permanece abierto en borrador y no está fusionado.
+Los PR #4 y #5 están fusionados en `main`. El PR #4 integró el cierre de seguridad y calidad en `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`; el PR #5 restauró los recursos originales de Boulevard Pareja y dejó `main` en `5add9adafc0e0e74157efc14a37a3b4c6315f102`.
 
-La última ejecución de GitHub Actions para la rama de cierre pasó:
-- 61 archivos JavaScript pasan el chequeo de sintaxis.
-- 10 scripts inline pasan sintaxis en 45 páginas HTML.
-- 105 recursos locales comprobados y 45 páginas HTML escaneadas.
+La ejecución de Quality checks #921, sobre el SHA `40bdd2bcf08808c681b7ed1a4ba06cd6cd149b1e`, terminó correctamente:
+- 62 archivos JavaScript pasan el chequeo de sintaxis.
+- 10 scripts inline pasan sintaxis en 46 páginas HTML.
+- 110 recursos locales comprobados en 46 páginas HTML.
 - 58 pruebas Node correctas, 0 fallos.
 - Deno 2 valida ambas funciones Edge.
 - Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
 
-La instancia Supabase real no ha sido modificada: no se aplicaron migraciones, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene. El PR #4 no debe fusionarse hasta revisar el diff y resolver el plan de integración real de Supabase.
+La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene. CI valida el repositorio y una base efímera; no certifica la instancia real, una compra E2E ni la publicación.
 
 Para ejecutar las verificaciones:
 ```bash
