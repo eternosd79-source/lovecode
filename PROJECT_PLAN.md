@@ -2,7 +2,7 @@
 
 **Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Integración de cierre:** PR #4–#11 fusionados; `main` actual `f482993035cc4465a9c5433698595f610efa8b1f`  
+**Integración de cierre:** PR #4–#13 fusionados; `main` actual `4ff4ea399fa4d8f624b63547394ee241cbfcfac9`  
 **Objetivo:** completar el código del flujo de regalos digitales y dejar toda modificación de la instancia real de Supabase para la última fase, manteniendo el plan gratuito.
 
 ## Porcentajes de avance
@@ -10,8 +10,8 @@
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
 | Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #935 valida 65 JS, 141 recursos, 31 miniaturas, 59 pruebas Node, 5 pruebas E2E, Deno 2 y replay de migraciones en PostgreSQL 17. |
-| Proyecto completo | **72%** | La interfaz local ya tiene cinco E2E de navegador automatizados; siguen pendientes la integración y validación con la instancia real, los recorridos conectados de pedidos/administración/entrega y la verificación del dominio personalizado. |
-| Preparación para producción | **35%** | CI incluye 5 E2E de Chromium y GitHub Pages #94 pasó; siguen pendientes dominio personalizado, secretos y Edge Functions reales, backup/rollback validado y recorridos de producción conectados a Supabase. |
+| Proyecto completo | **73%** | La interfaz local ya tiene seis E2E de navegador automatizados, incluidos menú móvil y overflow a 390 px; siguen pendientes la integración y validación con la instancia real, los recorridos conectados de pedidos/administración/entrega y el dominio personalizado. |
+| Preparación para producción | **36%** | CI #940 valida seis E2E de Chromium y GitHub Pages #96 terminó correctamente; siguen pendientes dominio personalizado, secretos y Edge Functions reales, backup/rollback y recorridos conectados a Supabase en producción. |
 
 Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub. El 100% de código significa que el trabajo de código acordado está integrado; no significa que el sistema esté validado en producción.
 
@@ -23,30 +23,30 @@ Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub
 | 2. Pedidos y pagos | Completada en código; pago manual | Creación segura, cálculo server-side, validación de promociones y aprobación administrativa; no hay webhook de pago firmado |
 | 3. Seguridad de datos | Completada en código/CI | Migraciones 004–011, separación de tokens, RLS, RPCs, límites de solicitudes y regresiones aprobadas en PostgreSQL 17 |
 | 4. Fotos y entrega | Completada en código/CI | Bucket privado preparado para nuevas fotos, URLs firmadas, rate limiting y bloqueo inmediato de regalos vencidos |
-| 5. Calidad y pruebas de interfaz local | Completada en CI | Sintaxis, scripts inline, recursos HTML/PWA, 5 E2E con Chromium, Deno 2 y replay de migraciones |
+| 5. Calidad y pruebas de interfaz local | Completada en CI | Sintaxis, scripts inline, recursos HTML/PWA, 6 E2E con Chromium (escritorio y móvil), Deno 2 y replay de migraciones |
 | 6. Integración y publicación | Pendiente | Reconciliación de Supabase real, backup y rollback, secretos/Edge, E2E conectados a servicios reales y verificación del dominio |
 
 ## Evidencia de CI
 
-La ejecución de Quality checks #935 sobre el commit actual `f482993035cc4465a9c5433698595f610efa8b1f` terminó correctamente:
+La ejecución de Quality checks #940 sobre el commit actual `4ff4ea399fa4d8f624b63547394ee241cbfcfac9` terminó correctamente:
 
 - 65 archivos JavaScript pasan el chequeo de sintaxis.
 - 10 scripts inline pasan sintaxis en 46 páginas HTML.
 - 141 recursos locales comprobados, incluidas 31 miniaturas del catálogo.
 - 59 pruebas Node: 59 pasaron, 0 fallaron.
-- 5/5 E2E con Chromium: catálogo/miniaturas, QR válido e inválido, filtros, vista previa y navegación/cierre del checkout.
+- 6/6 E2E con Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout y menú móvil/overflow a 390 px.
 - Deno 2 valida `get-gift-content` y `send-order-email`.
 - El replay de migraciones 004–011 y las pruebas de seguridad pasa sobre PostgreSQL 17.
 
-GitHub Pages #94 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado ni las compras y entregas conectadas a Supabase.
+GitHub Pages #96 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado ni las compras y entregas conectadas a Supabase.
 
-Los PR #4–#11 están integrados en `main`; PR #11 añadió E2E de la interfaz local y bloquea solicitudes HTTPS externas para que no haya conexión con servicios reales, pedidos ni subidas de archivos durante las pruebas.
+Los PR #4–#13 están integrados en `main`; PR #11 añadió E2E de la interfaz local y PR #13 agregó el escenario móvil. Las pruebas bloquean solicitudes HTTPS externas, así que no crean pedidos ni modifican servicios reales.
 
 La CI prueba el repositorio, una base PostgreSQL efímera y la interfaz local. No prueba la instancia Supabase real ni una compra en producción.
 
 ## Estado técnico confirmado
 
-- Los PR #4–#11 están integrados en `main`; código, restauración de recursos, control de miniaturas, prueba QR y recorridos E2E locales están integrados.
+- Los PR #4–#13 están integrados en `main`; código, restauración de recursos, control de miniaturas, prueba QR y seis recorridos E2E locales (incluido móvil) están integrados.
 - Se corrigió la reproducibilidad de migraciones históricas 004–007 y se añadieron protecciones de rate limiting y expiración en 008–011.
 - Las Edge Functions tienen SDK fijado, comprobación Deno 2 y CORS restringido por defecto al dominio oficial; los dominios alternativos requieren `ALLOWED_ORIGINS`.
 - El Service Worker almacena solo el app shell público; pedidos, rastreo, administración y regalos personalizados permanecen fuera de Cache Storage.
@@ -66,7 +66,7 @@ La CI prueba el repositorio, una base PostgreSQL efímera y la interfaz local. N
 3. Ensayar el esquema actual y la cadena de actualización en PostgreSQL 17 local, con una copia sanitizada y estructura compatible con Supabase.
 4. En la última fase autorizada, aplicar únicamente el plan validado a la instancia Supabase existente, manteniendo Supabase Free.
 5. Configurar secretos Edge solo en el entorno servidor y desplegar `get-gift-content` y `send-order-email` cuando corresponda.
-6. Ejecutar E2E conectados al entorno real después de reconciliar Supabase: pedido gratuito, pedido pendiente, cupón válido e inválido, aprobación administrativa, tokens privados y compartibles, fotos privadas, ZIP, expiración, regalos antiguos y dispositivos móviles. Los cinco E2E de interfaz local ya están automatizados en CI y no sustituyen estos recorridos integrados.
+6. Ejecutar E2E conectados al entorno real después de reconciliar Supabase: pedido gratuito, pedido pendiente, cupón válido e inválido, aprobación administrativa, tokens privados y compartibles, fotos privadas, ZIP, expiración, regalos antiguos y dispositivos móviles. Los seis E2E de interfaz local ya están automatizados en CI y no sustituyen estos recorridos integrados.
 7. Verificar el QR general `?promo=regalo` en el dominio personalizado, caché PWA, accesibilidad, rendimiento, errores y rollback.
 8. Definir retención y limpieza de fotos huérfanas; conservar el bucket público histórico solo para compatibilidad hasta resolver la migración de esos archivos.
 9. Decidir si afiliados se reactiva con RPCs seguras o se retira del alcance. Mantenerlo pausado hasta esa decisión.
