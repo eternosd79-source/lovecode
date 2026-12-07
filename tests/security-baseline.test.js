@@ -650,3 +650,20 @@ test("admin promo error messages are escaped before entering HTML", () => {
   assert.match(admin, /No se pudo guardar en BD: \$\{escapeAdminHtml\(error\.message\)\}/);
   assert.match(admin, /function escapeAdminHtml\(value\)/);
 });
+
+test("every catalog experience has a local preview thumbnail", () => {
+  const templatePaths = [
+    ...catalog.matchAll(/\bpath\s*:\s*(["'])([^"']+index\.html)\1/g),
+  ].map(match => match[2]);
+  const uniqueTemplatePaths = [...new Set(templatePaths)];
+
+  assert.ok(uniqueTemplatePaths.length >= 30, "expected at least 30 catalog templates");
+  for (const templatePath of uniqueTemplatePaths) {
+    const thumbnailPath = templatePath.replace(/index\.html$/, "thumb.png");
+    assert.ok(
+      fs.existsSync(path.join(root, thumbnailPath)),
+      "missing catalog thumbnail: " + thumbnailPath
+    );
+  }
+  assert.match(publicAssetChecker, /checkCatalogThumbnails/);
+});

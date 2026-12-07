@@ -155,6 +155,27 @@ function checkManifest() {
   return results;
 }
 
+function checkCatalogThumbnails() {
+  const source = readText(path.join(root, "js", "catalog.js"));
+  const templatePaths = [
+    ...source.matchAll(/\bpath\s*:\s*(["'])([^"']+index\.html)\1/g),
+  ].map(match => match[2]);
+  const uniqueTemplatePaths = [...new Set(templatePaths)];
+
+  if (uniqueTemplatePaths.length === 0) {
+    throw new Error("js/catalog.js must declare at least one template path");
+  }
+
+  const results = [];
+  for (const templatePath of uniqueTemplatePaths) {
+    const thumbnailPath = templatePath.replace(/index\.html$/, "thumb.png");
+    const local = resolveLocalAsset(thumbnailPath, "js/catalog.js catalog thumbnails");
+    if (local) results.push(local);
+  }
+
+  return { templates: uniqueTemplatePaths.length, assets: results };
+}
+
 function checkServiceWorker() {
   const source = readText(serviceWorkerPath);
   const match = source.match(/const\s+STATIC_ASSETS\s*=\s*\[([\s\S]*?)\]\s*;/);
@@ -174,11 +195,17 @@ function checkServiceWorker() {
 try {
   const pwaAssets = [...new Set([...checkManifest(), ...checkServiceWorker()])];
   const htmlResult = checkHtmlLocalAssets();
-  const checked = new Set([...pwaAssets, ...htmlResult.assets]);
+  const catalogResult = checkCatalogThumbnails();
+  const checked = new Set([
+    ...pwaAssets,
+    ...htmlResult.assets,
+    ...catalogResult.assets,
+  ]);
 
   process.stdout.write(
     "Public asset check passed: " + checked.size +
-      " local assets and " + htmlResult.htmlFiles + " HTML pages checked.\n"
+      " local assets, " + htmlResult.htmlFiles + " HTML pages and " +
+      catalogResult.templates + " catalog thumbnails checked.\n"
   );
 } catch (error) {
   process.stderr.write("Public asset check failed: " + error.message + "\n");
