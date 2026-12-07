@@ -1,6 +1,6 @@
 # Recuperación segura de Supabase — CorazónCódigo
 
-**Revisión:** 6 de diciembre de 2026  
+**Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
 **Estado:** auditoría de solo lectura; no aplicar cambios remotos todavía.  
 **Objetivo:** reconciliar el historial de migraciones con el esquema real sin perder pedidos ni romper enlaces de regalos, manteniendo Supabase Free.
 
@@ -85,10 +85,11 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4 abierto en borrador, rama quality/completion-2026-12; todavía no fusionado.
-- CI del SHA actual: verde — 61 archivos JavaScript, 10 bloques inline, 105 recursos locales, 58/58 pruebas Node, ambas funciones Edge con Deno y migraciones 004–011 con PostgreSQL 17.
-- Supabase real: no modificada por este trabajo; no se aplicaron migraciones ni se desplegaron funciones.
-- Producción: la preparación de código está avanzada, pero el proyecto no se declara listo hasta cerrar la integración real y E2E.
+- GitHub: PR #4 fusionado mediante squash en `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`; PR #5 fusionado mediante squash en `5add9adafc0e0e74157efc14a37a3b4c6315f102`.
+- La restauración del PR #5 recuperó `carro.png`, `boulevard.png`, `personaje.png` y `thumb.png` para Boulevard Pareja y su miniatura de catálogo.
+- Quality checks #921 terminó correctamente: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 110 recursos locales, 58/58 pruebas Node, ambas funciones Edge con Deno 2 y migraciones 004–011 con PostgreSQL 17.
+- Supabase real: no modificada; no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
+- Producción: no declararla lista hasta reconciliar la instancia real, completar las pruebas E2E y verificar la publicación.
 
 ## Etapa final de Supabase — solo tras autorización
 

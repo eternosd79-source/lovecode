@@ -1,15 +1,15 @@
 # CorazónCódigo — Plan de cierre técnico
 
-**Revisión:** 7 de diciembre de 2026  
+**Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Integración de cierre:** PR #4 fusionado mediante squash en el commit `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`  
+**Integración de cierre:** PR #4 fusionado (`96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`); PR #5 fusionado (`5add9adafc0e0e74157efc14a37a3b4c6315f102`)  
 **Objetivo:** completar el código del flujo de regalos digitales y dejar toda modificación de la instancia real de Supabase para la última fase, manteniendo el plan gratuito.
 
 ## Porcentajes de avance
 
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
-| Desarrollo del código | **100%** | El alcance de código acordado está integrado en `main`; sintaxis, pruebas Node, Deno 2 y replay SQL 004–011 pasaron en CI antes de la fusión. |
+| Desarrollo del código | **100%** | El alcance de código acordado, incluida la experiencia Boulevard Pareja y sus cuatro recursos visuales, está integrado en `main`; Quality checks #921 pasó tras la última restauración. |
 | Proyecto completo | **70%** | La base real, los secretos/despliegues Edge, las pruebas E2E reales y la verificación posterior siguen pendientes. |
 | Preparación para producción | **30%** | La automatización del repositorio está validada; todavía no hay integración real ni validación de publicación. |
 
@@ -28,16 +28,18 @@ Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub
 
 ## Evidencia de CI
 
-La ejecución de GitHub Actions asociada al PR #4, sobre el SHA `cef6e9015834e730ade0e704998a28c1779a14ed`, terminó correctamente:
+La ejecución de Quality checks #921 asociada al PR #5, sobre el SHA `40bdd2bcf08808c681b7ed1a4ba06cd6cd149b1e`, terminó correctamente:
 
-- 61 archivos JavaScript pasan el chequeo de sintaxis.
-- 10 scripts inline pasan sintaxis en 45 páginas HTML.
-- 105 recursos locales comprobados en 45 páginas HTML.
+- 62 archivos JavaScript pasan el chequeo de sintaxis.
+- 10 scripts inline pasan sintaxis en 46 páginas HTML.
+- 110 recursos locales comprobados en 46 páginas HTML.
 - 58 pruebas Node: 58 pasaron, 0 fallaron.
 - Deno 2 valida `get-gift-content` y `send-order-email`.
 - El replay de migraciones 004–011 y las pruebas de seguridad pasa sobre PostgreSQL 17.
 
-El PR #4 fue fusionado a `main` mediante squash. El commit resultante es `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`. La rama principal apunta a ese commit. La ejecución de despliegue de GitHub Pages observada inmediatamente después de la fusión estaba en cola; no se debe interpretar como una verificación de producción completada.
+El PR #4 quedó integrado en `main` mediante squash en `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`. Después, el PR #5 restauró los cuatro recursos visuales originales de Boulevard Pareja y se fusionó mediante squash en `5add9adafc0e0e74157efc14a37a3b4c6315f102`, que es el commit actual de `main`.
+
+La CI prueba el repositorio y una base PostgreSQL efímera. No prueba la instancia Supabase real ni una compra en producción.
 
 La CI prueba el repositorio y una base PostgreSQL efímera. No prueba la instancia Supabase real ni una compra en producción.
 

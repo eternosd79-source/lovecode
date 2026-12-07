@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** la integración inicial está en `main` (commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`). El cierre adicional está preparado en el PR #4, abierto como borrador y no fusionado. CI está verde en su SHA actual: 61 archivos JS, 10 bloques inline, 105 recursos locales, 58/58 pruebas Node, ambas Edge Functions verificadas y replay SQL 004–011 en PostgreSQL 17. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. No ejecutes migraciones en producción todavía.
+**Estado actual — 6 de diciembre de 2026:** los PR #4 y #5 están fusionados en `main`; el commit principal actual es `5add9adafc0e0e74157efc14a37a3b4c6315f102`. Quality checks #921 pasó sobre el SHA `40bdd2bcf08808c681b7ed1a4ba06cd6cd149b1e`: 62 archivos JS, 10 bloques inline en 46 HTML, 110 recursos locales, 58/58 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17. Se restauraron los cuatro recursos visuales de Boulevard Pareja. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. No ejecutes migraciones en producción todavía.
 
 ## 1. Plataforma y publicación estática
 

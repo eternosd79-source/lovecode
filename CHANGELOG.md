@@ -3,10 +3,12 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- La integración inicial de seguridad, pedidos y QR está en main desde el commit 431aa66f8091b4486e9ca6948a36a1160a0becb3.
-- El nuevo cierre de código se encuentra en el PR #4, abierto como borrador y todavía no fusionado.
-- La CI sobre el SHA actual está verde: 61 archivos JavaScript, 10 bloques inline en 45 HTML, 105 recursos locales, 58/58 pruebas Node, ambas funciones Edge y replay SQL en PostgreSQL 17.
+- El PR #4 integró el cierre de seguridad, pedidos, almacenamiento privado preparado y pruebas; fue fusionado a `main` mediante squash en `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`.
+- El PR #5 restauró los recursos históricos de Boulevard Pareja (`carro.png`, `boulevard.png`, `personaje.png` y `thumb.png`) y fue fusionado a `main` en `5add9adafc0e0e74157efc14a37a3b4c6315f102`.
+- Quality checks #921 pasó: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 110 recursos locales, 58/58 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
 - La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
+
+### Seguridad y pedidos
 
 ### Seguridad y pedidos
 - Se corrigen migraciones históricas 004/005/006/007 para evitar colisiones de políticas y cambios incompatibles de firma de funciones.
