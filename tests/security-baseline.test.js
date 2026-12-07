@@ -239,6 +239,7 @@ test("cron cleanup correction uses Supabase's cron schema and is replay-safe", (
 test("Supabase Advisor cleanup removes duplicate referral index and overlapping template SELECT policies", () => {
   const runner = read("scripts/test-sql-migration.sh");
   const regression = read("tests/sql/advisor-regression.sql");
+  assert.match(sqlFixture, /CREATE INDEX IF NOT EXISTS idx_referrals_affiliate[\s\S]*?ON public\.referrals \(affiliate_id\)/);
   assert.match(advisorCleanupMigration, /DROP INDEX IF EXISTS public\.idx_referrals_affiliate/);
   assert.match(advisorCleanupMigration, /CREATE INDEX IF NOT EXISTS idx_referrals_affiliate_id/);
   assert.match(advisorCleanupMigration, /DROP POLICY IF EXISTS templates_admin_manage/);
