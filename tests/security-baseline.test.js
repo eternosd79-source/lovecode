@@ -46,6 +46,14 @@ const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
 
 
+test("Edge Functions default to the canonical production origin and support explicit overrides", () => {
+  for (const source of [giftContentFunction, emailFunction]) {
+    assert.ok(source.includes('"https://corazoncodigo.me"'));
+    assert.ok(source.includes('Deno.env.get("ALLOWED_ORIGINS")'));
+    assert.doesNotMatch(source, /https:\/\/lovecod\.netlify\.app/);
+  }
+});
+
 test("expired gifts are blocked before the scheduled expiry job runs", () => {
   assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\.get_gift_by_token/);
   assert.match(giftRuntimeMigration, /AND \(o\.expires_at IS NULL OR o\.expires_at > now\(\)\)/);
