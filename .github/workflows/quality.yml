@@ -39,6 +39,12 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install development dependencies
+        run: npm install --no-package-lock
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -57,6 +63,9 @@ jobs:
 
       - name: Run JavaScript and security regression suite
         run: npm test
+
+      - name: Run storefront browser E2E tests
+        run: npm run test:e2e
 
       - name: Apply migration and run PostgreSQL security regression
         env:
