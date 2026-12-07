@@ -72,7 +72,7 @@ Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA compl
 5. Verificar en el entorno servidor los secretos requeridos por ambas Edge Functions activas; no exponerlos. Solo redeplegar si una comparación posterior detecta divergencia de código o configuración.
 6. Ejecutar E2E conectados al entorno real después de reconciliar Supabase: pedido gratuito, pedido pendiente, cupón válido e inválido, aprobación administrativa, tokens privados y compartibles, fotos privadas, ZIP, expiración, regalos antiguos y dispositivos móviles. Los nueve E2E locales (incluidos dos con Service Worker real) y cuatro pruebas Node aisladas del Service Worker ya están automatizados en CI y no sustituyen estos recorridos integrados.
 7. Verificar el QR general `?promo=regalo` en el dominio personalizado, caché PWA, accesibilidad, rendimiento, errores y rollback.
-8. Definir retención y limpieza de fotos huérfanas, y programar el job ausente de limpieza de rate limits. Conservar el bucket público histórico solo para compatibilidad hasta resolver la migración de esos archivos.
+8. Preparar y probar localmente la migración correctiva 012 para programar `cleanup_gift_delivery_rate_limits()` en el esquema real `cron`; además, definir retención y limpieza segura de fotos huérfanas. Conservar el bucket público histórico solo para compatibilidad hasta resolver la migración de esos archivos.
 9. Decidir si afiliados se reactiva con RPCs seguras o se retira del alcance. Mantenerlo pausado hasta esa decisión.
 10. Definir el evento server-to-server de correo y, si se desea automatizar la confirmación de pagos, implementar y probar un webhook firmado. Hasta entonces, la aprobación de pagos continúa siendo manual.
 
