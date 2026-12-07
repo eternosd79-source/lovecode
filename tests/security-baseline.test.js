@@ -225,7 +225,7 @@ test("cron cleanup correction uses Supabase's cron schema and is replay-safe", (
   assert.match(cronFixMigration, /cleanup-gift-delivery-rate-limits/);
   assert.match(cronFixMigration, /17 \* \* \* \*/);
   assert.ok(
-    cronFixMigration.indexOf("cron.unschedule") < cronFixMigration.indexOf("cron.schedule"),
+    cronFixMigration.indexOf("EXECUTE 'SELECT cron.unschedule") < cronFixMigration.indexOf("EXECUTE 'SELECT cron.schedule"),
     "existing job registrations are removed before scheduling one replacement"
   );
   assert.match(sqlFixture, /CREATE SCHEMA IF NOT EXISTS cron/);
@@ -550,11 +550,14 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
   const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 011");
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && i11 > i10);
+  const i12 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 012");
+  const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && h12 > h11 && i12 > i11);
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
-  assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
+  assert.equal(bootstrapSchema.slice(h12).trim(), cronFixMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {
