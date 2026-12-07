@@ -130,7 +130,7 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - gift_photos_private: privado, 0 objetos, máximo 5 MB, MIME JPEG/PNG/WebP/GIF. user_uploads: público, 10 objetos. No se movieron ni eliminaron objetos.
 - Ambas Edge Functions están activas y byte-equivalentes al repositorio. Los secretos no se leyeron ni modificaron.
 - cron.job muestra cleanup-gift-delivery-rate-limits (17 * * * *), expire-lovecode-orders (cada hora) y expire_old_orders (diaria). No hay filas devueltas para el job de limpieza en cron.job_run_details.
-- El ledger registra 002–011 más 20260413215000; 012 aún no aparece. No se aplicó ninguna migración remota durante esta revisión.
+- El ledger registra 002–011 más 20260413215000; 012 y 013 aún no aparecen. No se aplicó ninguna migración remota durante esta revisión.
 
 
 ## Migración 013 — remediación de avisos Advisor
@@ -142,7 +142,6 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - La migración 013 está en main, pero aún no está registrada/aplicada en Supabase remoto.
 
 ## Estado del correo server-to-server
-- Vault está instalado y disponible para secretos cifrados. pg_net no está instalado en el proyecto.
-- pg_net no está instalado en el proyecto. Supabase documenta pg_net para HTTP asíncrono desde Postgres/trigger y Database Webhooks; requiere habilitar la extensión y configurar secretos de Vault antes de conectar send-order-email.
+- Vault está instalado y disponible para secretos cifrados; pg_net no está instalado en el proyecto. Supabase documenta pg_net para HTTP asíncrono desde Postgres/trigger y Database Webhooks; requiere habilitar la extensión y configurar secretos de Vault antes de conectar send-order-email.
 - La función send-order-email ya está desplegada, exige x-edge-secret y no debe invocarse desde JavaScript del navegador. No se consultaron valores de EDGE_SHARED_SECRET, RESEND_API_KEY ni ADMIN_EMAIL.
 - No se habilitó pg_net ni se configuraron secretos durante esta fase.
