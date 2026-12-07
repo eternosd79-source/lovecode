@@ -84,6 +84,16 @@ test("public gift delivery uses a server-side fixed-window rate limit", () => {
   assert.match(read("tests/sql/security-regression.sql"), /test_promo_validation_rate_limit/);
 });
 
+test("PWA caches only the public app shell for offline startup", () => {
+  const serviceWorker = read("sw.js");
+  assert.match(serviceWorker, /const CACHE_NAME = 'cc-v4\\.1\\.4'/);
+  assert.match(serviceWorker, /const STATIC_ASSETS = \\[[\\s\\S]*?'\\/index\\.html'[\\s\\S]*?'\\/manifest\\.json'[\\s\\S]*?'\\/favicon\\.svg'[\\s\\S]*?'\\/style\\.css\\?v=10'[\\s\\S]*?'\\/logo-mark\\.svg'[\\s\\S]*?\\]/);
+  assert.match(serviceWorker, /url\\.pathname === '\\/' \\|\\| url\\.pathname === '\\/index\\.html'/);
+  assert.match(serviceWorker, /Personalized gifts, admin screens, and order\\/tracking documents/);
+  assert.doesNotMatch(serviceWorker, /STATIC_ASSETS = \\[[\\s\\S]*?personalizar\\.html/);
+  assert.match(read("scripts/check-public-assets.js"), /checkServiceWorker/);
+});
+
 test("migration CI matches the production PostgreSQL major version", () => {
   assert.match(qualityWorkflow, /image: postgres:17/);
   assert.equal(denoConfig.nodeModulesDir, "auto");
