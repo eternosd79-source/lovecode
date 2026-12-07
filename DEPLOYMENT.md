@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** los PR #4–#18 y #20–#22 están integrados en `main`; commit actual `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. Quality checks #991 pasó: 67 archivos JS, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 63/63 pruebas Node, 9/9 E2E, cuatro regresiones unitarias y dos E2E reales del Service Worker en Chromium, SEO/PWA, Deno 2 y PostgreSQL 17. GitHub Pages #104 terminó correctamente. Las pruebas aíslan servicios externos y no modifican ni validan Supabase real; siguen pendientes el dominio personalizado y los recorridos conectados. Supabase real permanece sin cambios, con plan Free. No ejecutes migraciones en producción todavía.
+**Estado actual — 6 de diciembre de 2026:** los PR #4–#18 y #20–#22 están integrados en `main`; commit actual `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. Quality checks #991 pasó: 67 JS, 12 bloques inline en 46 HTML, 143 recursos (31 miniaturas), 63/63 pruebas Node, 9/9 E2E, SEO/PWA, Deno 2 y PostgreSQL 17. GitHub Pages #104 terminó correctamente. La auditoría de solo lectura confirma en la instancia Supabase Free las migraciones 004–011 registradas, bucket privado y dos Edge Functions activas. No se validaron secretos ni recorridos conectados; falta el job de limpieza de rate limits y el dominio personalizado. No ejecutar migraciones remotas hasta reconciliar ledger y esquema.
 
 CI #991 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
@@ -24,7 +24,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 1. Haz un backup completo.
 2. Como el proyecto debe seguir en Supabase Free, no crees ramas ni proyectos Supabase adicionales. Restaura un backup sanitizado en un entorno local de PostgreSQL 17 para ensayar el esquema y las migraciones.
-3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El historial real de la instancia no refleja todas las políticas y funciones que ya existen; no vuelvas a ejecutar 004–007 a ciegas.
+3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El ledger actual registra 002–011 y 20260413215000. Reconcilia ese historial con los objetos existentes; no vuelvas a ejecutar 004–011 ni uses `supabase db push` a ciegas.
 4. En el clon local PostgreSQL 17, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
 5. Ejecuta en este orden `supabase/migrations/009_order_access_rpcs.sql`, `supabase/migrations/010_private_gift_photos.sql` y `supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
@@ -91,7 +91,7 @@ En el entorno local de pruebas, además, completa:
 
 ## 7. Limitaciones conocidas
 
-- El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. Despliega `get-gift-content` para emitir URLs firmadas de una hora a partir de un token de regalo válido.
+- La instancia ya tiene `gift_photos_private` privado (5 MB y MIME permitido) y `get-gift-content` activa; el contenido desplegado coincide con el repositorio. `user_uploads` sigue público solo para enlaces heredados. Verifica secretos y entrega E2E antes de confiar en el servicio.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI incluye E2E locales de interfaz y Service Worker, pero no equivale a E2E conectados a Supabase real ni a un pentest.
 - El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La experiencia `?promo=regalo` está cubierta por E2E local; falta verificarla en el dominio personalizado y con integración publicada.
@@ -112,8 +112,8 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 
 ## Almacenamiento privado, entrega y rate limiting (migraciones 010–011)
 
-1. Aplica `supabase/migrations/010_private_gift_photos.sql` después de 009 y luego `supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql`.
-2. Despliega la Edge Function: `supabase functions deploy get-gift-content` después de aplicar 011; la función exige el RPC de rate limit.
+1. En el proyecto existente auditado, 010 y 011 ya aparecen en el ledger y sus objetos principales existen: no las repitas. Esta secuencia se usa solo en un clon local o instalación nueva después del preflight.
+2. `get-gift-content` ya aparece activa en la instancia. Compara código/configuración y valida los secretos en entorno servidor; redepliega únicamente si el preflight demuestra divergencia.
 3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. `GIFT_RATE_LIMIT_SECRET` es opcional; si se omite, el HMAC usa la service-role key solo dentro del servidor. Nunca copies secretos a Netlify ni al navegador.
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
 5. Prueba una foto nueva en el entorno de integración local: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
