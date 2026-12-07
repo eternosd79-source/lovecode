@@ -123,17 +123,30 @@ test("mobile navigation opens, closes after selecting catalog and avoids horizon
   const mobileMenu = page.locator("#mobileMenu");
 
   await expect(hamburger).toBeVisible();
+  await expect(hamburger).toHaveAttribute("aria-controls", "mobileMenu");
+  await expect(hamburger).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("navigation", { name: "Navegación móvil" })).toBeVisible();
   await expect(page.locator(".nav-links")).toBeHidden();
   await expect(mobileMenu).not.toHaveClass(/active/);
 
   await hamburger.click();
   await expect(hamburger).toHaveClass(/active/);
+  await expect(hamburger).toHaveAttribute("aria-expanded", "true");
+  await expect(hamburger).toHaveAttribute("aria-label", "Cerrar menú");
   await expect(mobileMenu).toHaveClass(/active/);
   await expect(page.locator("#mobileMenu a[href=\"#catalogo\"]").first()).toBeVisible();
 
+  await page.keyboard.press("Escape");
+  await expect(mobileMenu).not.toHaveClass(/active/);
+  await expect(hamburger).toHaveAttribute("aria-expanded", "false");
+  await expect(hamburger).toHaveAttribute("aria-label", "Abrir menú");
+  await expect(hamburger).toBeFocused();
+
+  await hamburger.click();
   await page.locator("#mobileMenu a[href=\"#catalogo\"]").first().click();
   await expect(mobileMenu).not.toHaveClass(/active/);
   await expect(hamburger).not.toHaveClass(/active/);
+  await expect(hamburger).toHaveAttribute("aria-expanded", "false");
   await expect(page).toHaveURL(/#catalogo$/);
 
   const dimensions = await page.evaluate(() => ({
@@ -142,4 +155,22 @@ test("mobile navigation opens, closes after selecting catalog and avoids horizon
   }));
   expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
   expect(runtimeErrors).toEqual([]);
+});
+
+
+test("responsive layouts avoid horizontal overflow from mobile to wide desktop", async ({ page }) => {
+  await page.goto("/");
+
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({
+      viewportWidth: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+    }));
+
+    expect(
+      dimensions.documentWidth,
+      `Unexpected horizontal overflow at viewport width ${width}px`
+    ).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
+  }
 });
