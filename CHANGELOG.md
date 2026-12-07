@@ -3,11 +3,11 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- Los PR #4–#15 están integrados en `main`. PR #5 restauró los recursos visuales de Boulevard Pareja; PR #7 añadió el control de miniaturas; PR #9 agregó la prueba del QR; PR #11 introdujo los E2E de navegador; PR #13 añadió navegación móvil y PR #15 reforzó accesibilidad y responsividad.
-- `main` apunta a `e66359b1c6e4b5cb0ad3157bd796d17dd19ec0bc`.
-- Quality checks #949 pasó: 65 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, 7/7 E2E, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
-- La suite de siete escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
-- GitHub Pages #98 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
+- Los PR #4–#17 están integrados en `main`. PR #5 restauró los recursos visuales de Boulevard Pareja; PR #7 añadió el control de miniaturas; PR #9 agregó la prueba del QR; PR #11 introdujo los E2E de navegador; PR #13 añadió navegación móvil; PR #15 reforzó accesibilidad y responsividad; PR #16 sincronizó el estado documental; y PR #17 añadió cuatro pruebas aisladas de privacidad del Service Worker.
+- `main` apunta a `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`.
+- Quality checks #956 pasó: 65 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 63/63 pruebas Node (cuatro de ellas para caché del Service Worker), 7/7 E2E, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
+- La suite de siete escenarios E2E incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px. El nuevo grupo de cuatro pruebas Node valida el app shell público offline y evita almacenar páginas administrativas, tokens privados y respuestas API de Supabase.
+- GitHub Pages #100 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
 - La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
 
 ### Seguridad y pedidos
