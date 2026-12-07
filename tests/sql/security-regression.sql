@@ -486,13 +486,13 @@ BEGIN
 END;
 $test_coupon_validation$;
 
--- A general campaign QR may open the catalog; SELECT set_config(
+-- A general campaign QR may open the catalog; order creation stores no external attribution.
+SELECT set_config(
   'request.headers',
   json_build_object('cf-connecting-ip', '198.51.100.209')::text,
   true
 );
 
-order creation stores no external attribution.
 INSERT INTO test_orders(kind, payload)
 SELECT 'campaign_qr', public.create_order_secure(
   'Cliente QR',
