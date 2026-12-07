@@ -8,4 +8,21 @@
 /admin.html
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
- 
+
+/personalizar.html
+  X-Robots-Tag: noindex, nofollow
+
+/pasarela.html
+  X-Robots-Tag: noindex, nofollow
+
+/pasarela-debug.html
+  X-Robots-Tag: noindex, nofollow
+
+/test-pasarela.html
+  X-Robots-Tag: noindex, nofollow
+
+/test-bancos-simple.html
+  X-Robots-Tag: noindex, nofollow
+
+/index_prev.html
+  X-Robots-Tag: noindex, nofollow
