@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** los PR #4–#18 y #20–#22 están integrados en `main`; código validado en `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. CI #991 pasó con 67 archivos JavaScript, 63 pruebas Node, 9 E2E de Chromium (dos con Service Worker real) y cuatro regresiones unitarias del Service Worker, además de 143 recursos locales, SEO/PWA, Deno 2 y PostgreSQL 17. Las pruebas bloquean servicios externos y no verifican ni modifican la base real. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
+**Estado — 6 de diciembre de 2026:** los PR #4–#18 y #20–#22 están integrados en `main`; código validado en `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. CI #991 pasó con 67 archivos JavaScript, 63 pruebas Node, 9 E2E de Chromium, cuatro regresiones unitarias del Service Worker, 143 recursos, SEO/PWA, Deno 2 y PostgreSQL 17. La auditoría remota de solo lectura confirma que 004–011 figuran en el ledger, el bucket privado existe y ambas Edge Functions están activas; no certifica secretos ni E2E conectados. Este documento no declara producción segura.
 
 ## Modelo de seguridad actual
 
@@ -22,7 +22,7 @@ Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA compl
 ### Proyecto Supabase existente
 
 1. Realiza un backup y restaura una copia sanitizada en PostgreSQL 17 local. No crees ramas ni proyectos Supabase adicionales: el proyecto permanece en el plan Free.
-2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El historial de migraciones no registra todas las políticas/funciones que existen en el esquema; no vuelvas a ejecutar 004–007 a ciegas.
+2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El ledger actual lista 002–011 y 20260413215000, pero el orden y los efectos deben reconciliarse con el esquema antes de cualquier migración. No vuelvas a ejecutar 004–011 a ciegas.
 3. Sobre el clon local PostgreSQL 17, realiza el preflight completo antes de ejecutar `supabase/migrations/008_security_hardening.sql`.
 4. Crea/autoriza un usuario administrador y asigna el rol mediante `auth.users.raw_app_meta_data` desde SQL Editor como propietario del proyecto:
 
@@ -50,7 +50,7 @@ Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquem
 - **Correo:** la función `send-order-email` exige `EDGE_SHARED_SECRET`, pero el checkout no la invoca. El envío se debe reactivar mediante un evento server-to-server.
 - **Pagos:** PayPhone y las transferencias no disponen todavía de confirmación automática mediante webhook firmado. El flujo actual requiere conciliación y aprobación manual.
 - **Autenticación:** el asesor actual de Supabase indica que la protección contra contraseñas filtradas está desactivada. Esta protección no está incluida en el plan Free. No se ampliará el plan solo por este aviso; mantén contraseñas largas y MFA para las cuentas administrativas.
-- **Abuso:** la migración 011 incorpora un contador fijo de 30 solicitudes por minuto para la entrega de regalos. La clave de rate limit es un HMAC de la dirección de origen; no se guarda la IP en texto claro y los roles de navegador no pueden leer la tabla ni ejecutar el RPC. La limpieza se programa cada hora cuando `pg_cron` está disponible.
+- **Abuso:** la migración 011 incorpora un contador HMAC de 30 solicitudes por minuto para la entrega pública; los roles de navegador no pueden leer la tabla ni ejecutar el RPC. La auditoría encontró jobs de expiración activos, pero no encontró el job `cleanup-gift-delivery-rate-limits`; la limpieza de contadores no está demostrada como programada.
 
 ## Pruebas
 
@@ -89,8 +89,8 @@ La migración 009 incluye `admin_set_order_zip` para completar pedidos Ultra pre
 
 La migración `supabase/migrations/010_private_gift_photos.sql` crea `gift_photos_private` como bucket no público, limita tamaño y MIME, y permite únicamente INSERT de nombres UUID con extensiones permitidas. No crea ninguna política de lectura anónima.
 
-El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. Despliega la Edge Function después de aplicar las migraciones 010 y 011.
+El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` está activa en la instancia; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. El archivo desplegado coincide con el del repositorio. Antes de confiar en el flujo, valida los secretos y prueba la entrega de extremo a extremo.
 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 
-`user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. Falta añadir retención automática/limpieza de fotos huérfanas y validar el ciclo completo en el entorno de integración local.
+`user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. `gift_photos_private` ya existe y estaba vacío en la auditoría; falta definir retención y limpieza de fotos huérfanas y validar el ciclo completo. No se encontró programado el job de limpieza de rate limits.
