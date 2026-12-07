@@ -170,7 +170,7 @@ test("responsive layouts avoid horizontal overflow from mobile to wide desktop",
           const rect = element.getBoundingClientRect();
           const rawClass = typeof element.className === "string" ? element.className : "";
           return {
-            selector: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${rawClass ? `.${rawClass.trim().split(/\\s+/).join(".")}` : ""}`,
+            selector: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${rawClass ? `.${rawClass.trim().split(/\s+/).join(".")}` : ""}`,
             left: Math.round(rect.left),
             right: Math.round(rect.right),
             width: Math.round(rect.width),
