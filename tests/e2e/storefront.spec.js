@@ -194,3 +194,85 @@ test("responsive layouts avoid horizontal overflow from mobile to wide desktop",
 });
 
 
+
+
+async function openServiceWorkerControlledPage(browser) {
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    serviceWorkers: "allow",
+  });
+  await context.route("https://**/*", route => route.abort());
+
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.waitForFunction(
+    () => Boolean(navigator.serviceWorker && navigator.serviceWorker.controller),
+    null,
+    { timeout: 15_000 }
+  );
+
+  return { context, page };
+}
+
+async function getServiceWorkerCacheUrls(page) {
+  return page.evaluate(async () => {
+    const cacheNames = await caches.keys();
+    const entries = await Promise.all(cacheNames.map(async name => {
+      const cache = await caches.open(name);
+      return (await cache.keys()).map(request => request.url);
+    }));
+    return entries.flat();
+  });
+}
+
+test("real browser Service Worker never caches admin documents and fails closed offline", async ({ browser }) => {
+  const { context, page } = await openServiceWorkerControlledPage(browser);
+
+  try {
+    const onlineResponse = await page.goto("/admin.html?token=private-browser-sentinel");
+    expect(onlineResponse).not.toBeNull();
+    expect(onlineResponse.status()).toBe(200);
+
+    const cachedBeforeOffline = await getServiceWorkerCacheUrls(page);
+    expect(
+      cachedBeforeOffline.some(url => new URL(url).pathname.endsWith("/admin.html"))
+    ).toBe(false);
+    expect(cachedBeforeOffline.some(url => url.includes("private-browser-sentinel"))).toBe(false);
+
+    await context.setOffline(true);
+    const offlineResponse = await page.reload();
+
+    expect(offlineResponse).not.toBeNull();
+    expect(offlineResponse.status()).toBe(503);
+    expect(offlineResponse.headers()["cache-control"]).toBe("no-store");
+    await expect(page.locator("body")).toContainText("Reconéctate para consultar tus pedidos");
+
+    const cachedAfterOffline = await getServiceWorkerCacheUrls(page);
+    expect(
+      cachedAfterOffline.some(url => new URL(url).pathname.endsWith("/admin.html"))
+    ).toBe(false);
+    expect(cachedAfterOffline.some(url => url.includes("private-browser-sentinel"))).toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
+test("real browser Service Worker serves the cached public storefront shell offline", async ({ browser }) => {
+  const { context, page } = await openServiceWorkerControlledPage(browser);
+
+  try {
+    const cachedBeforeOffline = await getServiceWorkerCacheUrls(page);
+    expect(
+      cachedBeforeOffline.some(url => new URL(url).pathname.endsWith("/index.html"))
+    ).toBe(true);
+
+    await context.setOffline(true);
+    const offlineResponse = await page.reload();
+
+    expect(offlineResponse).not.toBeNull();
+    expect(offlineResponse.status()).toBe(200);
+    await expect(page.locator("body")).toContainText("CorazónCódigo");
+  } finally {
+    await context.close();
+  }
+});
