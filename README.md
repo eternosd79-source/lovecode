@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: los PR #4–#13 están integrados en `main` (`4ff4ea399fa4d8f624b63547394ee241cbfcfac9`). CI #940 aprobó 65 archivos JavaScript, 59/59 pruebas Node, 6/6 pruebas de navegador con Chromium y 141 recursos locales, incluidas 31 miniaturas. GitHub Pages #96 terminó correctamente. Supabase real sigue intacta; faltan las pruebas conectadas al servicio real y la verificación del dominio personalizado.
+> Estado: PR #4–#15 integrados en `main` (`e66359b1c6e4b5cb0ad3157bd796d17dd19ec0bc`). Quality checks #949 pasó: 65 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales (31 miniaturas), 59/59 pruebas Node y 7/7 E2E de Chromium. Deno 2 y PostgreSQL 17 también pasaron. GitHub Pages #98 terminó correctamente. Supabase real sigue intacta; faltan las pruebas conectadas al servicio real y la verificación del dominio personalizado.
 
 ---
 
@@ -375,20 +375,20 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#13 están integrados en `main`. Entre las últimas mejoras, el PR #5 restauró los recursos originales de Boulevard Pareja; el PR #7 añadió la verificación de las 31 miniaturas del catálogo; el PR #9 incorporó una prueba ejecutable del QR; el PR #11 añadió cinco E2E de interfaz y el PR #13 añadió el sexto escenario para menú y viewport móvil. `main` apunta a `4ff4ea399fa4d8f624b63547394ee241cbfcfac9`.
+Los PR #4–#15 están integrados en `main`. PR #15 reforzó la navegación móvil accesible, el cierre por teclado, el retorno del foco y el diseño para móviles estrechos. `main` apunta a `e66359b1c6e4b5cb0ad3157bd796d17dd19ec0bc`.
 
-La ejecución de Quality checks #940 sobre el commit actual terminó correctamente:
+La ejecución de Quality checks #949 sobre el commit actual terminó correctamente:
 - 65 archivos JavaScript pasan el chequeo de sintaxis.
 - 10 scripts inline pasan sintaxis en 46 páginas HTML.
 - 141 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
 - 59 pruebas Node correctas, 0 fallos.
-- 6/6 pruebas E2E de Chromium: render del catálogo y miniaturas, QR válido e inválido, filtro Cinemático, vista previa, navegación/cierre del checkout y menú móvil con verificación de overflow horizontal.
+- 7/7 pruebas E2E de Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout, navegación móvil accesible (ARIA, Escape y foco) y ausencia de overflow a 320, 360, 390, 430, 768, 1024 y 1440 px.
 - Deno 2 valida ambas funciones Edge.
 - Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
 
 Los E2E del navegador cubren la interfaz estática local. Las solicitudes HTTPS externas están bloqueadas durante esas pruebas: no se conecta a Supabase, no se crean pedidos y no se suben archivos. Por eso no sustituyen las pruebas conectadas de pedidos, cupones, autenticación y entrega contra la instancia real.
 
-El despliegue de GitHub Pages #96 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto confirma el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
+El despliegue de GitHub Pages #98 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto confirma el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
 
 La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
 
