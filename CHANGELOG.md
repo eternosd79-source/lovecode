@@ -3,12 +3,12 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- Los PR #4–#17 están integrados en `main`. PR #5 restauró los recursos visuales de Boulevard Pareja; PR #7 añadió el control de miniaturas; PR #9 agregó la prueba del QR; PR #11 introdujo los E2E de navegador; PR #13 añadió navegación móvil; PR #15 reforzó accesibilidad y responsividad; PR #17 añadió pruebas de privacidad de caché.
-- El commit de código validado es `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`.
-- Quality checks #956 pasó en `main`: 66 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 63/63 pruebas Node, 7/7 E2E, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
-- PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
-- La suite de siete escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
-- GitHub Pages #100 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
+- Los PR #4–#22 están integrados en `main`. PR #5 restauró recursos de Boulevard Pareja; PR #7 validó miniaturas; PR #9 probó el QR; PR #11 incorporó Playwright; PR #13 y #15 reforzaron móvil y accesibilidad; PR #17 añadió pruebas unitarias del Service Worker; PR #20 añadió dos E2E reales offline en Chromium; PR #21 fijó acciones GitHub por SHA; PR #22 añadió SEO/PWA.
+- El commit de código validado es `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
+- Quality checks #991 pasó en `main`: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales, 31 miniaturas, 63/63 pruebas Node, 9/9 E2E, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
+- PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker; PR #20 añadió dos E2E en Chromium que verifican administración privada 503/no-store sin conexión y app shell público offline.
+- La suite de nueve E2E cubre catálogo, QR, filtros, checkout, navegación móvil accesible, matriz 320–1440 px y comportamiento real del Service Worker offline.
+- GitHub Pages #104 terminó correctamente y el build de Cloudflare Workers pasó; la verificación DNS/TLS del dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
 - La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
 
 ### Seguridad y pedidos
