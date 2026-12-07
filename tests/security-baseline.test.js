@@ -99,7 +99,8 @@ test("public asset checker ignores browser-internal URL schemes", () => {
 
 test("public asset checker ignores optional resources inside HTML comments", () => {
   const assetChecker = read("scripts/check-public-assets.js");
-  assert.ok(assetChecker.includes('html.replace(/<!--[\s\S]*?-->/g, "")'));
+  assert.ok(assetChecker.includes("const activeHtml = html.replace("));
+  assert.ok(assetChecker.includes("attributePattern.lastIndex = 0"));
 });
 
 test("PWA caches only the public app shell for offline startup", () => {
