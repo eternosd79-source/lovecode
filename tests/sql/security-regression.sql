@@ -298,6 +298,12 @@ END;
 $test_direct_insert$;
 
 -- Unknown slugs and mismatched template IDs must be rejected server-side.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.214')::text,
+  true
+);
+
 DO $test_template_validation$
 DECLARE
   valid_template_id uuid;
@@ -339,6 +345,12 @@ BEGIN
 END;
 $test_template_validation$;
 
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.213')::text,
+  true
+);
+
 -- The public function can create a demo, but it cannot choose an arbitrary price.
 INSERT INTO test_orders(kind, payload)
 SELECT 'free', public.create_order_secure(
@@ -359,6 +371,12 @@ SELECT 'free', public.create_order_secure(
 );
 
 -- Private photo references must point to the expected bucket and safe object name.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.212')::text,
+  true
+);
+
 DO $test_private_photo_reference$
 BEGIN
   BEGIN
@@ -386,6 +404,12 @@ END;
 $test_private_photo_reference$;
 
 -- Unknown/forged plan labels are rejected by the server whitelist.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.211')::text,
+  true
+);
+
 DO $test_invalid_plan$
 BEGIN
   BEGIN
@@ -411,6 +435,12 @@ BEGIN
   END;
 END;
 $test_invalid_plan$;
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.210')::text,
+  true
+);
 
 -- A standard paid plan remains pending until admin approval.
 INSERT INTO test_orders(kind, payload)
@@ -456,7 +486,13 @@ BEGIN
 END;
 $test_coupon_validation$;
 
--- A general campaign QR may open the catalog; order creation stores no external attribution.
+-- A general campaign QR may open the catalog; SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.209')::text,
+  true
+);
+
+order creation stores no external attribution.
 INSERT INTO test_orders(kind, payload)
 SELECT 'campaign_qr', public.create_order_secure(
   'Cliente QR',
@@ -473,6 +509,12 @@ SELECT 'campaign_qr', public.create_order_secure(
   30,
   '{"title":"Para María","message":"Un detalle especial"}'::jsonb,
   NULL
+);
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.208')::text,
+  true
 );
 
 INSERT INTO test_orders(kind, payload)
@@ -493,6 +535,12 @@ SELECT 'campaign_qr_repeat', public.create_order_secure(
   NULL
 );
 
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.207')::text,
+  true
+);
+
 INSERT INTO test_orders(kind, payload)
 SELECT 'ultra', public.create_order_secure(
   'Cliente Ultra',
@@ -509,6 +557,12 @@ SELECT 'ultra', public.create_order_secure(
   30,
   '{"title":"Para Carla","message":"Hosting extendido","ultra_benefit":"hosting"}'::jsonb,
   NULL
+);
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.206')::text,
+  true
 );
 
 INSERT INTO test_orders(kind, payload)
@@ -529,6 +583,12 @@ SELECT 'ultra_zip', public.create_order_secure(
   NULL
 );
 
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.205')::text,
+  true
+);
+
 INSERT INTO test_orders(kind, payload)
 SELECT 'ultra_coupon', public.create_order_secure(
   'Cliente Ultra Cupón',
@@ -545,6 +605,12 @@ SELECT 'ultra_coupon', public.create_order_secure(
   30,
   '{"title":"Para Valeria","message":"Cupón Ultra","ultra_benefit":"zip"}'::jsonb,
   'PROMOULTRA1'
+);
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.204')::text,
+  true
 );
 
 INSERT INTO test_orders(kind, payload)
@@ -678,6 +744,12 @@ END;
 $test_audit_trigger$;
 
 -- Public promo validation cannot expose a listing or the order linked to a code.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.203')::text,
+  true
+);
+
 DO $test_coupon_consumption$
 BEGIN
   IF (SELECT is_used FROM public.promo_codes WHERE code = 'PROMO1234') IS DISTINCT FROM true THEN
@@ -1130,6 +1202,12 @@ DO $test_order_creation_rate_limit$
 DECLARE
   v_result jsonb;
   i integer;
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.202')::text,
+  true
+);
+
 BEGIN
   FOR i IN 1..5 LOOP
     v_result := public.create_order_secure(
@@ -1144,7 +1222,13 @@ BEGIN
     END IF;
   END LOOP;
 
-  BEGIN
+  SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.201')::text,
+  true
+);
+
+BEGIN
     PERFORM public.create_order_secure(
       'Rate Limit Customer',
       'Rate Limit Recipient',
