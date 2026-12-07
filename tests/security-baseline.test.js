@@ -92,6 +92,11 @@ test("public gift delivery uses a server-side fixed-window rate limit", () => {
   assert.match(read("tests/sql/security-regression.sql"), /test_promo_validation_rate_limit/);
 });
 
+test("public asset checker ignores browser-internal URL schemes", () => {
+  const assetChecker = read("scripts/check-public-assets.js");
+  assert.ok(assetChecker.includes("[a-z][a-z0-9+.-]*:"));
+});
+
 test("public asset checker ignores optional resources inside HTML comments", () => {
   const assetChecker = read("scripts/check-public-assets.js");
   assert.ok(assetChecker.includes('html.replace(/<!--[\s\S]*?-->/g, "")'));
