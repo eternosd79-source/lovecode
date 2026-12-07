@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-l=>l.replace("65 archivos JS","66 archivos JS").replace("59/59 pruebas Node","63/63 pruebas Node")
+**Estado actual — 6 de diciembre de 2026:** los PR #4–#17 están integrados en `main`; el commit de código validado es `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`. Quality checks #956 terminó correctamente: 66 archivos JS, 10 bloques inline en 46 HTML, 141 recursos locales (31 miniaturas), 63/63 pruebas Node, 7/7 E2E, cuatro regresiones unitarias del Service Worker, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17. GitHub Pages #100 terminó correctamente. Las pruebas aíslan servicios externos y no modifican ni validan Supabase real; siguen pendientes el dominio personalizado y los recorridos conectados. Supabase real permanece sin cambios, con plan Free. No ejecutes migraciones en producción todavía.
 
 ## 1. Plataforma y publicación estática
 
