@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18 y #20–#22 integrados en `main` (`6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`). Quality checks #991 y GitHub Pages #104 pasaron: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 63/63 pruebas Node, 9/9 E2E de Chromium, Deno 2, PostgreSQL 17 y comprobaciones SEO/PWA. Cuatro pruebas Node cubren el Service Worker y dos E2E verifican sus comportamientos público/privado offline en Chromium. Supabase real sigue intacta y el plan Free se mantiene.
+> Estado: PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 y GitHub Pages #108 pasaron: 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 70/70 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17. La migración local 012 corrige el cron de limpieza y pasa una prueba de reejecución idempotente. Supabase real permanece intacta y el plan Free se mantiene.
 
 ---
 
@@ -218,7 +218,7 @@ deno check supabase/functions/get-gift-content/index.ts
 deno check supabase/functions/send-order-email/index.ts
 
 # 6. Con PostgreSQL 17 local y DATABASE_URL configurado,
-# reproducir migraciones 004–011 y regresiones SQL:
+# reproducir migraciones 004–012 y regresiones SQL:
 bash scripts/test-sql-migration.sh
 ```
 
@@ -241,7 +241,7 @@ bash scripts/test-sql-migration.sh
 
 ## 📦 Deploy
 
-El proyecto es un sitio estático HTML/CSS/JavaScript. El cierre de código, el endurecimiento y la restauración de los recursos gráficos de Boulevard Pareja están integrados en `main`. El procedimiento de verificación local y el orden de migraciones Supabase 008–011 están en
+El proyecto es un sitio estático HTML/CSS/JavaScript. El cierre de código, el endurecimiento y la restauración de los recursos gráficos de Boulevard Pareja están integrados en `main`. El procedimiento de verificación local y el orden de migraciones Supabase 008–012 están en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
@@ -375,26 +375,28 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#18 y #20–#22 están integrados en `main`. PR #15 reforzó la navegación móvil accesible; PR #17 añadió las pruebas aisladas del Service Worker. El commit de código validado es `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
+Los PR #4–#18, #20–#24, #29 y #32 están integrados en `main`. PR #24 limita las pruebas SQL a bases locales; PR #29 fija Actions y habilita Dependabot; PR #32 añade la migración idempotente 012 para reparar la limpieza programada. `main` apunta a `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
 
-La ejecución de Quality checks #991 sobre el commit de código validado terminó correctamente:
-- 67 archivos JavaScript pasan el chequeo de sintaxis.
+La ejecución de Quality checks #1028 sobre el commit actual terminó correctamente:
+- 70 archivos JavaScript pasan el chequeo de sintaxis.
 - 12 scripts inline pasan sintaxis en 46 páginas HTML.
 - 143 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
-- 63 pruebas Node correctas, 0 fallos, incluidas cuatro regresiones aisladas del Service Worker.
+- 70 pruebas Node correctas, 0 fallos, incluidas cuatro regresiones aisladas del Service Worker.
 - 9/9 pruebas E2E de Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout, navegación móvil accesible (ARIA, Escape y foco), matriz 320–1440 px y dos pruebas de Service Worker: admin sin caché/503 no-store offline y app shell público offline.
 - SEO/PWA check valida manifiesto con rutas relativas, seis URL canónicas de sitemap, directivas `robots.txt` y siete workflows internos con `noindex`.
 - Deno 2 valida ambas funciones Edge.
-- Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo y usan Node 24; el proyecto conserva Node 22 para sus pruebas. CI #991 terminó sin aviso de runtime Node 20.
-- Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
+- Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo y usan Node 24; el proyecto conserva Node 22 para sus pruebas. CI #1028 terminó sin aviso de runtime Node 20.
+- Las migraciones 004–012 y las regresiones SQL pasan en PostgreSQL 17.
 
 Los E2E del navegador cubren la interfaz estática local. Las solicitudes HTTPS externas están bloqueadas durante esas pruebas: no se conecta a Supabase, no se crean pedidos y no se suben archivos. Por eso no sustituyen las pruebas conectadas de pedidos, cupones, autenticación y entrega contra la instancia real.
 
-El despliegue de GitHub Pages #104 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto valida el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
+El script `scripts/test-sql-migration.sh` comprueba `DATABASE_URL` antes de ejecutar el primer `psql`: solo admite `localhost`, `127.0.0.1` o `::1`; rechaza hosts remotos, parámetros `host`/`hostaddr` y perfiles `service`. Sus siete pruebas pasaron en CI.
+
+El despliegue de GitHub Pages #108 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto valida el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
 
 Las cuatro pruebas nuevas del Service Worker validan que solo se precargue el shell público, que la navegación raíz tenga fallback offline, que `admin.html` quede en red y responda 503/no-store offline, y que las respuestas/tokens de Supabase no entren en CacheStorage.
 
-La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
+La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–012, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
 
 Para ejecutar las verificaciones:
 ```bash
@@ -406,3 +408,8 @@ bash scripts/test-sql-migration.sh
 ```
 
 **Estado:** código y E2E locales validados; integración real, dominio personalizado y pruebas de producción siguen pendientes.
+
+
+## Automatización de dependencias
+
+Las tres referencias externas de GitHub Actions están fijadas por SHA de 40 caracteres. `npm run check:workflow-pins` detecta referencias mutables y se ejecuta en `npm test`. Dependabot propone actualizaciones semanales de Actions el lunes a las 04:00 y de npm a las 04:15, hora de Ecuador; cada cambio llega como PR para revisión.

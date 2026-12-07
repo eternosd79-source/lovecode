@@ -9,7 +9,7 @@
 La inspección previa de solo lectura del proyecto activo encontró:
 
 - Proyecto activo, PostgreSQL 17.6, con extensiones pgcrypto y pg_cron.
-- El historial de migraciones registra 002, 003 y 20260413215000; no registra 004–011.
+- El historial de migraciones registra 002, 003 y 20260413215000; no registra 004–012.
 - El esquema contiene tablas y efectos de SQL histórico que no coinciden por completo con ese ledger. Parte de las políticas y funciones parece haberse ejecutado manualmente o de forma parcial.
 - public.orders todavía no tenía los tokens separados tracking_token y gift_token al realizar la auditoría.
 - La tabla heredada public."Pedidos" existe, no tiene RLS y conserva permisos históricos de los roles de navegador.
@@ -19,7 +19,7 @@ La inspección previa de solo lectura del proyecto activo encontró:
 - El proyecto conectado no tiene Edge Functions desplegadas. Las funciones están en el repositorio y pasan Deno CI, pero todavía no están publicadas en Supabase.
 - No hay staging separado disponible. Crear proyectos o ramas adicionales puede implicar cargos y está fuera del alcance: se mantiene el plan Free.
 
-La CI de la rama de cierre reproduce las migraciones 004–011 sobre PostgreSQL 17 efímero y pasa las regresiones. Eso no es lo mismo que ejecutar el historial completo de Supabase CLI ni valida todavía la instancia real.
+La CI de la rama de cierre reproduce las migraciones 004–012 sobre PostgreSQL 17 efímero y pasa las regresiones. Eso no es lo mismo que ejecutar el historial completo de Supabase CLI ni valida todavía la instancia real.
 
 ## Riesgos que siguen pendientes en la instancia real
 
@@ -40,7 +40,7 @@ La protección de contraseñas filtradas de Supabase Auth no está incluida en e
 | 010 | 010_private_gift_photos.sql | Bucket privado para nuevas fotografías |
 | 011 | 011_gift_delivery_rate_limits_and_expiry.sql | Rate limit de entrega pública, limpieza y bloqueo inmediato de regalos vencidos |
 
-El script scripts/test-sql-migration.sh prepara una base de prueba compatible, ejecuta 004–011 y corre tests/sql/security-regression.sql. No se conecta al proyecto Supabase real.
+El script scripts/test-sql-migration.sh prepara una base de prueba compatible, ejecuta 004–012 y corre tests/sql/security-regression.sql. No se conecta al proyecto Supabase real.
 
 ## Advertencia sobre el historial
 
@@ -51,7 +51,7 @@ Por eso:
 1. No ejecutar supabase db push contra producción mientras no se haya reconciliado el historial.
 2. No renombrar ni reordenar migraciones ya publicadas para corregir el orden: podría provocar ejecuciones duplicadas o divergencia con schema_migrations.
 3. No insertar versiones ficticias en supabase_migrations.schema_migrations.
-4. No asumir que el replay CI 004–011 certifica la cadena completa desde una base vacía: el CI usa un fixture Supabase-like. El orden y la línea base real deben resolverse en la fase final.
+4. No asumir que el replay CI 004–012 certifica la cadena completa desde una base vacía: el CI usa un fixture Supabase-like. El orden y la línea base real deben resolverse en la fase final.
 
 ## Procedimiento previo — sin coste de Supabase
 
@@ -85,12 +85,13 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4–#18 y #20–#22 integrados en `main`; commit actual `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
+- GitHub: PR #4–#18, #20–#24, #29 y #32 integrados en `main`; commit actual `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
 - PR #11 añadió la suite inicial de E2E locales, PR #13 amplió navegación móvil y PR #15 añadió accesibilidad de teclado, cierre por Escape, retorno del foco y matriz responsiva de 320 a 1440 px.
-- Quality checks #991 pasó en `main`: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales, 31 miniaturas, 63/63 pruebas Node, 9/9 E2E, SEO/PWA, Deno 2 y PostgreSQL 17. Las cuatro pruebas Node y dos E2E de Chromium del Service Worker comprueban el límite privado/público.
-- CI #991 valida manifiesto con rutas relativas, sitemap de seis URL canónicas, directivas de rastreo y `noindex` en siete workflows internos.
-- GitHub Pages #104 publicó correctamente
-- Supabase real: no modificada durante esta auditoría; no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
+- Quality checks #1028 pasó en `main`: 70 archivos JavaScript, 12 bloques inline, 143 recursos, 31 miniaturas, 70/70 Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17.
+- CI #1028 valida manifiesto con rutas relativas, sitemap de seis URL canónicas, directivas de rastreo y `noindex` en siete workflows internos.
+- El guard del replay SQL valida que `DATABASE_URL` apunte a `localhost`, `127.0.0.1` o `::1` antes de llamar a `psql`; bloquea endpoints remotos, parámetros `host`/`hostaddr` y perfiles `service`. Siete pruebas Node comprueban el guard.
+- GitHub Pages #108 publicó correctamente
+- Supabase real: no modificada durante esta auditoría; no se aplicaron migraciones 008–012, no se creó el bucket privado y no se desplegaron Edge Functions.
 - Producción: no declararla lista hasta reconciliar la instancia real, completar pruebas integradas y verificar el dominio.
 
 ## Etapa final de Supabase — solo tras autorización
@@ -104,3 +105,19 @@ Por eso:
 7. Vigilar errores y pedidos y conservar el plan de rollback.
 
 No realizar ninguno de esos pasos remotos sin autorización expresa.
+
+
+## Guardas locales y mantenimiento CI
+- El replay SQL solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`; bloquea destinos remotos antes de ejecutar `psql` y está cubierto por siete pruebas Node.
+- Las tres referencias externas de Actions están fijadas por SHA completo; `check:workflow-pins` valida ese requisito.
+- Dependabot propone PRs semanales de Actions y npm, que requieren revisión.
+- CI #1028 y Pages #108 pasaron sobre `4db19e17fe4f6e68030cd1d74052af1d4146ba26`; Supabase real sigue sin cambios.
+
+
+## Migración 012 de cron
+
+- La migración `012_fix_gift_delivery_cron_schedule.sql` repara el registro de `cleanup-gift-delivery-rate-limits` cuando la detección de namespace de Cron apunta al esquema equivocado.
+- Borra registros duplicados con el nombre estable y deja exactamente un cron horario `17 * * * *`.
+- La regresión local aplica la migración dos veces y comprueba unicidad, schedule, command, permisos y limpieza de counters antiguos, preservando counters recientes.
+- La cadena 004–012 pasa en PostgreSQL 17 local. El guard `assert-local-database-url.js` impide apuntar el runner a Supabase o cualquier host remoto.
+- Migración 012 aún NO aplicada a la instancia Supabase activa; reservar su despliegue para la fase final con backup y rollback verificados.

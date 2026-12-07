@@ -1,10 +1,16 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** los PR #4–#18 y #20–#22 están integrados en `main`; commit actual `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. Quality checks #991 pasó: 67 archivos JS, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 63/63 pruebas Node, 9/9 E2E, cuatro regresiones unitarias y dos E2E reales del Service Worker en Chromium, SEO/PWA, Deno 2 y PostgreSQL 17. GitHub Pages #104 terminó correctamente. Las pruebas aíslan servicios externos y no modifican ni validan Supabase real; siguen pendientes el dominio personalizado y los recorridos conectados. Supabase real permanece sin cambios, con plan Free. No ejecutes migraciones en producción todavía.
+**Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 70/70 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #108 terminó correctamente. Migración 012 repara el cron en la cadena local 004–012; no se ha aplicado a Supabase real. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
 
-CI #991 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+CI #1028 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
+
+El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejecutar `psql`: solo permite PostgreSQL en `localhost`, `127.0.0.1` o `::1`, y rechaza hosts/hostaddr remotos y perfiles `service`. Siete pruebas cubren el guardado. Usa una base desechable PostgreSQL 17 local.
+
+Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
+
+Migración 012 se comprueba con doble ejecución consecutiva en PostgreSQL 17 local: deja una sola tarea cron horaria y la regresión verifica permisos y retención de contadores. El runner de migraciones bloquea bases remotas antes de ejecutar SQL. No se ha desplegado esta migración en Supabase real.
 
 ## 1. Plataforma y publicación estática
 
@@ -34,7 +40,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010 y 011. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–011 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
+Las migraciones 008–012 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
 
 ## 3. Variables y secretos
 

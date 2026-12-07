@@ -3,12 +3,12 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- Los PR #4–#18 y #20–#22 están integrados en `main`. PR #22 añadió comprobaciones SEO/PWA y reglas de rastreo; PR #20 añadió dos E2E de Service Worker real y PR #21 actualizó Actions.
-- El commit de código validado es `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
-- Quality checks #991 pasó sobre `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos, 31 miniaturas, 63 pruebas Node, 9/9 E2E, SEO/PWA, Deno 2 y PostgreSQL 17.
+- Los PR #4–#18, #20–#24, #29 y #32 están integrados en `main`; PR #32 corrige el cron de limpieza con una migración 012 idempotente.
+- El commit de código validado es `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
+- Quality checks #1028 pasó sobre `4db19e17fe4f6e68030cd1d74052af1d4146ba26`: 70 archivos JavaScript, 12 bloques inline, 143 recursos (31 miniaturas), 70 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17.
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
-- La suite de siete escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
-- GitHub Pages #104 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
+- La suite de nueve escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
+- GitHub Pages #108 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
 - La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
 
 ### Seguridad y pedidos
@@ -43,3 +43,19 @@
 CorazónCódigo incluye catálogo, personalización, checkout, gestión administrativa, seguimiento privado, regalos compartibles, fotos privadas para nuevos pedidos y una promoción general mediante QR. El plan Supabase debe permanecer Free.
 
 La etapa final sigue siendo reconciliar y aplicar las migraciones en la instancia real con backup y rollback, desplegar las funciones, probar el flujo E2E y verificar producción. No declarar el proyecto listo para producción antes de completar esa etapa.
+
+
+### Seguridad del ejecutor SQL y mantenimiento de Actions
+- PR #24 añade `scripts/assert-local-database-url.js`; `scripts/test-sql-migration.sh` lo ejecuta antes del primer `psql`.
+- El guard solo admite PostgreSQL local (`localhost`, `127.0.0.1`, `::1`) y bloquea hosts remotos, overrides `host`/`hostaddr`, endpoints Supabase y perfiles libpq `service`. Siete pruebas Node cubren el guardado.
+- PR #29 fija las tres referencias externas de Actions con SHA de 40 caracteres y ejecuta `check:workflow-pins` en el test general. CI verificó 3 referencias inmutables en el workflow.
+- Dependabot propone actualizaciones semanales de Actions los lunes a las 04:00 y npm a las 04:15, hora de Ecuador. Las propuestas requieren revisión; no hay auto-merge.
+- `main` en `4db19e17fe4f6e68030cd1d74052af1d4146ba26`: CI #1028 y Pages #108 pasaron (70 JS, 70 Node, 9 E2E, 143 recursos, SEO/PWA, Deno 2 y PostgreSQL 17).
+
+
+### Cron de limpieza de rate limits
+- PR #32 añade `supabase/migrations/012_fix_gift_delivery_cron_schedule.sql` como migración forward-only; no reescribe la 011 histórica.
+- La migración elimina registros cron previos con el mismo nombre y registra una única tarea `cleanup-gift-delivery-rate-limits` con horario `17 * * * *`.
+- El runner aplica la migración dos veces y ejecuta `tests/sql/cron-regression.sql`; se comprueban unicidad, horario, permisos de `service_role` y eliminación de contadores con más de 24 horas, conservando los recientes.
+- La suite usa PostgreSQL 17 local y un fixture cron; la migración 012 no se ha aplicado a Supabase real.
+- CI #1028 y Pages #108 terminaron correctamente sobre `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
