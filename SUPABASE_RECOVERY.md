@@ -6,26 +6,26 @@
 
 ## Estado actual confirmado
 
-La inspección previa de solo lectura del proyecto activo encontró:
+La auditoría de solo lectura del 6 de diciembre de 2026 confirma:
 
-- Proyecto activo, PostgreSQL 17.6, con extensiones pgcrypto y pg_cron.
-- El historial de migraciones registra 002, 003 y 20260413215000; no registra 004–011.
-- El esquema contiene tablas y efectos de SQL histórico que no coinciden por completo con ese ledger. Parte de las políticas y funciones parece haberse ejecutado manualmente o de forma parcial.
-- public.orders todavía no tenía los tokens separados tracking_token y gift_token al realizar la auditoría.
-- La tabla heredada public."Pedidos" existe, no tiene RLS y conserva permisos históricos de los roles de navegador.
-- Se observaron vistas heredadas con datos de pedidos/afiliados, políticas permisivas, funciones SECURITY DEFINER ejecutables por roles públicos y funciones con search_path mutable.
-- El bucket histórico user_uploads es público y conserva políticas heredadas. Las nuevas fotos deben ir al bucket privado; las fotos históricas no se deben borrar ni invalidar sin plan de compatibilidad.
-- pg_cron está instalado en pg_catalog; la migración 011 localiza dinámicamente el esquema de la extensión en vez de asumir que se llama cron.
-- El proyecto conectado no tiene Edge Functions desplegadas. Las funciones están en el repositorio y pasan Deno CI, pero todavía no están publicadas en Supabase.
-- No hay staging separado disponible. Crear proyectos o ramas adicionales puede implicar cargos y está fuera del alcance: se mantiene el plan Free.
+- Proyecto activo, PostgreSQL 17.6 y organización en plan Free. No se creó una rama ni un proyecto de staging.
+- El ledger lista 002–011 y también 20260413215000. La migración base con versión temporal aparece después de las numeradas; la presencia de las versiones no demuestra que el orden histórico y todos sus efectos estén reconciliados. No ejecutar `supabase db push` ni repetir migraciones a ciegas.
+- `public.orders` tiene RLS y los campos `tracking_token` y `gift_token`; los roles `anon` y `authenticated` no tienen acceso directo a esa tabla. La tabla heredada `public.Pedidos` también tiene RLS y no concede acceso directo a esos roles.
+- Las vistas `affiliate_summary` y `orders_with_time_left` usan `security_invoker=true` y no son legibles directamente por `anon` ni `authenticated`.
+- Las RPC administrativas `admin_*` verifican `is_app_admin()` (claim `app_metadata.role = admin`), fijan `search_path` y no son ejecutables por `anon`. Las RPC públicas de pedidos, cupón, rastreo, regalo y contador son entradas intencionales; deben seguir limitadas por validación, tokens y rate limiting.
+- `gift_photos_private` ya existe como bucket privado, limitado a 5 MB y MIME permitido. No se encontraron objetos ni referencias activas a fotos privadas en la auditoría. `user_uploads` permanece público para compatibilidad histórica y no debe vaciarse ni cambiarse sin plan específico.
+- `get-gift-content` y `send-order-email` están activas (version 1); el contenido desplegado de ambas coincide exactamente con los archivos del repositorio. La lectura no revela ni valida sus secretos ni el comportamiento E2E.
+- Hay dos jobs de cron activos para expiración de pedidos (uno diario y otro horario). No se encontró `cleanup-gift-delivery-rate-limits`; la limpieza de contadores no está demostrada como programada.
+- El chequeo de Supabase no devolvió hallazgos críticos. Los avisos incluyen índices duplicados en referrals, dos políticas SELECT permisivas en templates y protección contra contraseñas filtradas desactivada (no incluida en el plan Free). Los avisos sobre RPC SECURITY DEFINER públicas deben interpretarse según su autorización interna; las RPC administrativas comprobadas incluyen la validación de rol.
+- Algunas tablas auxiliares conservan grants a roles de navegador, pero RLS no presenta políticas públicas de lectura/escritura para ellas; revisar el principio de mínimo privilegio en el plan final.
 
-La CI de la rama de cierre reproduce las migraciones 004–011 sobre PostgreSQL 17 efímero y pasa las regresiones. Eso no es lo mismo que ejecutar el historial completo de Supabase CLI ni valida todavía la instancia real.
+La CI reproduce las migraciones 004–011 en un PostgreSQL 17 efímero. Eso no reemplaza reconciliar el ledger real ni ejecutar E2E conectados. Durante esta auditoría no se ejecutó ninguna escritura remota.
 
 ## Riesgos que siguen pendientes en la instancia real
 
-Los hallazgos críticos de la auditoría anterior siguen pendientes hasta aplicar un plan remoto validado: RLS/privilegios heredados, vistas que pueden exponer datos, funciones SECURITY DEFINER públicas, search_path mutable, almacenamiento histórico público y funciones Edge no desplegadas.
+La auditoría actual no devolvió hallazgos críticos. Los pendientes verificables son la reconciliación completa ledger/esquema, confirmar secretos de Edge y los flujos conectados, añadir el job de limpieza de rate limits, definir retención de fotos y revisar grants auxiliares redundantes. El bucket histórico `user_uploads` sigue público por compatibilidad, por lo que su migración requiere un plan propio.
 
-La protección de contraseñas filtradas de Supabase Auth no está incluida en el plan Free. No se debe ampliar el plan solo por este aviso; mantener contraseñas largas y MFA para las cuentas administrativas.
+La protección de contraseñas filtradas de Supabase Auth aparece desactivada y no está incluida en el plan Free. No se debe ampliar el plan solo por este aviso; mantener contraseñas largas y MFA para las cuentas administrativas.
 
 ## Archivos de migración en la rama de cierre
 
@@ -44,7 +44,7 @@ El script scripts/test-sql-migration.sh prepara una base de prueba compatible, e
 
 ## Advertencia sobre el historial
 
-La migración base 20260413215000_init_schema.sql tiene una versión con formato temporal que se ordena después de las migraciones con prefijos 002–011 en el repositorio. El proyecto real ya tiene parte de ese historial registrado, pero el esquema y el ledger no coinciden por completo.
+La migración base 20260413215000_init_schema.sql tiene una versión temporal que se ordena después de las migraciones con prefijos 002–011 en el repositorio. El ledger remoto lista actualmente esas versiones, pero el orden y los efectos deben compararse con el esquema antes de cualquier aplicación adicional.
 
 Por eso:
 
@@ -90,14 +90,14 @@ Por eso:
 - Quality checks #991 pasó en `main`: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales, 31 miniaturas, 63/63 pruebas Node, 9/9 E2E, SEO/PWA, Deno 2 y PostgreSQL 17. Las cuatro pruebas Node y dos E2E de Chromium del Service Worker comprueban el límite privado/público.
 - CI #991 valida manifiesto con rutas relativas, sitemap de seis URL canónicas, directivas de rastreo y `noindex` en siete workflows internos.
 - GitHub Pages #104 publicó correctamente
-- Supabase real: no modificada durante esta auditoría; no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
+- Supabase real: la auditoría de solo lectura confirmó 004–011 en el ledger, el bucket `gift_photos_private` y ambas Edge Functions activas. No se validaron secretos ni E2E conectados; no se ejecutaron cambios remotos.
 - Producción: no declararla lista hasta reconciliar la instancia real, completar pruebas integradas y verificar el dominio.
 
 ## Etapa final de Supabase — solo tras autorización
 
 1. Revisar el plan de migración reconciliado.
 2. Verificar backup y rollback.
-3. Aplicar únicamente el conjunto de cambios aprobado en la instancia existente, sin cambiar el plan Free.
+3. Aplicar solo correcciones mínimas que el preflight demuestre necesarias; no repetir 008–011 mientras figuren en el ledger. Mantener el proyecto existente en plan Free.
 4. Verificar RLS, grants, vistas, funciones, Storage, cron y tokens.
 5. Configurar secretos Edge y desplegar get-gift-content y send-order-email solo cuando el flujo server-side esté listo.
 6. Probar pedidos, cupones, administración, seguimiento, fotos, ZIP, expiración y enlaces antiguos desde el dominio publicado.
