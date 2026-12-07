@@ -11,19 +11,19 @@ La inspección previa de solo lectura del proyecto activo encontró:
 - Proyecto activo, PostgreSQL 17.6, con extensiones pgcrypto y pg_cron.
 - El historial de migraciones registra 002, 003 y 20260413215000; no registra 004–012.
 - El esquema contiene tablas y efectos de SQL histórico que no coinciden por completo con ese ledger. Parte de las políticas y funciones parece haberse ejecutado manualmente o de forma parcial.
-- public.orders todavía no tenía los tokens separados tracking_token y gift_token al realizar la auditoría.
-- La tabla heredada public."Pedidos" existe, no tiene RLS y conserva permisos históricos de los roles de navegador.
+- public.orders tiene tracking_token y gift_token separados; anon y authenticated no tienen SELECT directo.
+- La tabla heredada public."Pedidos" tiene RLS activa y no concede SELECT directo a anon ni authenticated.
 - Se observaron vistas heredadas con datos de pedidos/afiliados, políticas permisivas, funciones SECURITY DEFINER ejecutables por roles públicos y funciones con search_path mutable.
-- El bucket histórico user_uploads es público y conserva políticas heredadas. Las nuevas fotos deben ir al bucket privado; las fotos históricas no se deben borrar ni invalidar sin plan de compatibilidad.
-- pg_cron está instalado en pg_catalog; la migración 011 localiza dinámicamente el esquema de la extensión en vez de asumir que se llama cron.
-- El proyecto conectado no tiene Edge Functions desplegadas. Las funciones están en el repositorio y pasan Deno CI, pero todavía no están publicadas en Supabase.
+- El bucket gift_photos_private existe privado y vacío. user_uploads sigue público y contiene 10 objetos históricos; no se deben borrar ni invalidar sin plan de compatibilidad.
+- pg_cron está instalado en pg_catalog, pero sus jobs se almacenan en cron.job. El job de limpieza ya existe en cron.job; 012 corrige el registro reproducible para futuras instalaciones.
+- get-gift-content y send-order-email están activas; el contenido desplegado coincide byte por byte con el repositorio.
 - No hay staging separado disponible. Crear proyectos o ramas adicionales puede implicar cargos y está fuera del alcance: se mantiene el plan Free.
 
 La CI de la rama de cierre reproduce las migraciones 004–012 sobre PostgreSQL 17 efímero y pasa las regresiones. Eso no es lo mismo que ejecutar el historial completo de Supabase CLI ni valida todavía la instancia real.
 
 ## Riesgos que siguen pendientes en la instancia real
 
-Los hallazgos críticos de la auditoría anterior siguen pendientes hasta aplicar un plan remoto validado: RLS/privilegios heredados, vistas que pueden exponer datos, funciones SECURITY DEFINER públicas, search_path mutable, almacenamiento histórico público y funciones Edge no desplegadas.
+No se encontraron hallazgos críticos en la consulta actual del Advisor. Permanecen avisos sobre índices duplicados, políticas SELECT superpuestas en templates, RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en el plan Free.
 
 La protección de contraseñas filtradas de Supabase Auth no está incluida en el plan Free. No se debe ampliar el plan solo por este aviso; mantener contraseñas largas y MFA para las cuentas administrativas.
 
@@ -44,7 +44,7 @@ El script scripts/test-sql-migration.sh prepara una base de prueba compatible, e
 
 ## Advertencia sobre el historial
 
-La migración base 20260413215000_init_schema.sql tiene una versión con formato temporal que se ordena después de las migraciones con prefijos 002–011 en el repositorio. El proyecto real ya tiene parte de ese historial registrado, pero el esquema y el ledger no coinciden por completo.
+La migración base 20260413215000_init_schema.sql tiene una versión con formato temporal que se ordena después de las migraciones con prefijos 002–011 en el repositorio. El ledger actual registra 002–011 y la migración temporal 20260413215000; 012 todavía no está registrada. El orden de esa migración temporal respecto de las numeradas requiere reconciliación antes de cambios.
 
 Por eso:
 
@@ -100,7 +100,7 @@ Por eso:
 2. Verificar backup y rollback.
 3. Aplicar únicamente el conjunto de cambios aprobado en la instancia existente, sin cambiar el plan Free.
 4. Verificar RLS, grants, vistas, funciones, Storage, cron y tokens.
-5. Configurar secretos Edge y desplegar get-gift-content y send-order-email solo cuando el flujo server-side esté listo.
+5. Verificar presencia/configuración de secretos Edge de forma segura. Ambas funciones ya están activas; desplegar solo si existe un diff aprobado y el evento server-side de correo está listo.
 6. Probar pedidos, cupones, administración, seguimiento, fotos, ZIP, expiración y enlaces antiguos desde el dominio publicado.
 7. Vigilar errores y pedidos y conservar el plan de rollback.
 
@@ -121,3 +121,11 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - La regresión local aplica la migración dos veces y comprueba unicidad, schedule, command, permisos y limpieza de counters antiguos, preservando counters recientes.
 - La cadena 004–012 pasa en PostgreSQL 17 local. El guard `assert-local-database-url.js` impide apuntar el runner a Supabase o cualquier host remoto.
 - Migración 012 aún NO aplicada a la instancia Supabase activa; reservar su despliegue para la fase final con backup y rollback verificados.
+
+
+## Conciliación más reciente — solo lectura
+- RLS está habilitada en orders y Pedidos; los roles de navegador no tienen SELECT directo.
+- gift_photos_private: privado, 0 objetos, máximo 5 MB, MIME JPEG/PNG/WebP/GIF. user_uploads: público, 10 objetos. No se movieron ni eliminaron objetos.
+- Ambas Edge Functions están activas y byte-equivalentes al repositorio. Los secretos no se leyeron ni modificaron.
+- cron.job muestra cleanup-gift-delivery-rate-limits (17 * * * *), expire-lovecode-orders (cada hora) y expire_old_orders (diaria). No hay filas devueltas para el job de limpieza en cron.job_run_details.
+- El ledger registra 002–011 más 20260413215000; 012 aún no aparece. No se aplicó ninguna migración remota durante esta revisión.

@@ -9,7 +9,7 @@
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
 - La suite de nueve escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
 - GitHub Pages #108 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
-- La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
+- Durante esta revisión no se escribieron cambios en Supabase; las Edge Functions ya estaban activas y su contenido desplegado coincide con el repositorio.
 
 ### Seguridad y pedidos
 - Se corrigen migraciones históricas 004/005/006/007 para evitar colisiones de políticas y cambios incompatibles de firma de funciones.
@@ -59,3 +59,11 @@ La etapa final sigue siendo reconciliar y aplicar las migraciones en la instanci
 - El runner aplica la migración dos veces y ejecuta `tests/sql/cron-regression.sql`; se comprueban unicidad, horario, permisos de `service_role` y eliminación de contadores con más de 24 horas, conservando los recientes.
 - La suite usa PostgreSQL 17 local y un fixture cron; la migración 012 no se ha aplicado a Supabase real.
 - CI #1028 y Pages #108 terminaron correctamente sobre `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
+
+
+### Conciliación Supabase de solo lectura — 6 de diciembre de 2026
+- El ledger de la instancia activa registra 002–011 y 20260413215000; la migración correctiva 012 aún no está registrada.
+- Los buckets gift_photos_private (privado, 0 objetos) y user_uploads (público, 10 objetos históricos) ya existen. Los objetos históricos no se modificaron.
+- get-gift-content y send-order-email están activas; ambas fuentes desplegadas coinciden exactamente con el repositorio. El correo no se invoca desde checkout.
+- El job cleanup-gift-delivery-rate-limits aparece en cron.job con frecuencia 17 * * * *; no se observó historial de ejecuciones para esa tarea y no se escribió en remoto.
+- El avance estimado del proyecto se actualiza del 74% al 82% por la auditoría estructural, la corrección cron en código y la paridad de las Edge Functions. La preparación para producción continúa en 37%.

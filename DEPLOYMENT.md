@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 70/70 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #108 terminó correctamente. Migración 012 repara el cron en la cadena local 004–012; no se ha aplicado a Supabase real. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
+**Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32 integrados en `main` (`4db19e17fe4f6e68030cd1d74052af1d4146ba26`). Quality checks #1028 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 70/70 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #108 terminó correctamente. La migración 012 repara el cron en código y pasa doble replay local; el ledger real registra 002–011 y 20260413215000, pero todavía no 012. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
 
 CI #1028 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
@@ -32,13 +32,13 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 2. Como el proyecto debe seguir en Supabase Free, no crees ramas ni proyectos Supabase adicionales. Restaura un backup sanitizado en un entorno local de PostgreSQL 17 para ensayar el esquema y las migraciones.
 3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El historial real de la instancia no refleja todas las políticas y funciones que ya existen; no vuelvas a ejecutar 004–007 a ciegas.
 4. En el clon local PostgreSQL 17, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
-5. Ejecuta en este orden `supabase/migrations/009_order_access_rpcs.sql`, `supabase/migrations/010_private_gift_photos.sql` y `supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
+5. La inspección actual muestra que 008–011 ya aparecen en el ledger del proyecto activo. No las vuelvas a ejecutar. La 012 aún no está registrada; compara su objetivo con el job cleanup-gift-delivery-rate-limits que ya aparece en cron.job y solo plantea aplicarla tras reconciliación y backup.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010 y 011. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta supabase_schema.sql completo solo para una instalación nueva y vacía; ahora incluye la cadena 008–012. Alternativamente, instala las migraciones en orden. No ejecutes el bootstrap sobre una instancia existente ni mezcles ambas rutas. No ejecutes ambas rutas sin verificar la base de datos.
 
 Las migraciones 008–012 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
 
@@ -116,14 +116,14 @@ Los pedidos Ultra con opción ZIP deben cumplir uno de estos flujos:
 
 La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra y beneficio ZIP. El listado administrativo devuelve solamente `zip_ready`, no la URL privada del archivo. No devuelvas la URL ZIP en respuestas accesibles desde el navegador.
 
-## Almacenamiento privado, entrega y rate limiting (migraciones 010–011)
+## Almacenamiento privado, entrega y rate limiting (migraciones 010–012)
 
-1. Aplica `supabase/migrations/010_private_gift_photos.sql` después de 009 y luego `supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql`.
-2. Despliega la Edge Function: `supabase functions deploy get-gift-content` después de aplicar 011; la función exige el RPC de rate limit.
-3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. `GIFT_RATE_LIMIT_SECRET` es opcional; si se omite, el HMAC usa la service-role key solo dentro del servidor. Nunca copies secretos a Netlify ni al navegador.
+1. La lectura del proyecto activo confirmó que gift_photos_private ya existe privado y vacío; user_uploads sigue público con 10 objetos históricos. El ledger remoto registra 010 y 011. No reejecutes esas migraciones.
+2. En la instancia activa get-gift-content ya aparece como ACTIVE y su contenido coincide con el repositorio. No la vuelvas a desplegar por rutina; verifica versión, variables de entorno y CORS autorizado.
+3. Confirma presencia/configuración de SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GIFT_RATE_LIMIT_SECRET (si se usa) y ALLOWED_ORIGINS desde un contexto servidor autorizado. Esta revisión no leyó ni reveló los valores. Nunca copies secretos a Netlify ni al navegador.
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
 5. Prueba una foto nueva en el entorno de integración local: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
-6. Los archivos antiguos de `user_uploads` permanecen públicos para no romper regalos ya compartidos. No muevas ni borres esos objetos hasta completar un procedimiento separado de migración y comprobar los enlaces históricos.
+6. Los 10 archivos históricos observados en user_uploads permanecen públicos para no romper regalos ya compartidos. El bucket privado está vacío y no se observaron referencias de pedidos a rutas privadas. No muevas ni borres objetos hasta completar un procedimiento separado de migración y comprobar los enlaces.
 
 ## 6. SEO, rastreo y PWA
 

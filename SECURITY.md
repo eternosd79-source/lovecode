@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32 integrados en `main`; código validado en `4db19e17fe4f6e68030cd1d74052af1d4146ba26`. CI #1028 pasó con 70 archivos JavaScript, 70 pruebas Node, 9 E2E de Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Migración 012 repara la programación de cron y se prueba dos veces en la base local; no se ha aplicado a Supabase real. Ninguna migración 008–012 se ha aplicado a la instancia activa.
+**Estado — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32 integrados en `main`; código validado en `4db19e17fe4f6e68030cd1d74052af1d4146ba26`. CI #1028 pasó con 70 archivos JavaScript, 70 pruebas Node, 9 E2E de Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Migración 012 repara la programación de cron y se prueba dos veces en la base local; no se ha aplicado a Supabase real. El ledger remoto registra 002–011 y 20260413215000; 012 aún no figura en el historial.
 
 ## Modelo de seguridad actual
 
@@ -22,6 +22,20 @@ El ejecutor SQL de pruebas solo acepta PostgreSQL en `localhost`, `127.0.0.1` o 
 El test `check:workflow-pins` falla si un workflow usa tags mutables o referencias sin SHA de 40 caracteres. Dependabot propone actualizaciones semanales de Actions y npm mediante PR para revisión; no hay auto-merge.
 
 Migración 012 vuelve a registrar de forma idempotente el trabajo `cleanup-gift-delivery-rate-limits` en `cron.job`, con horario `17 * * * *`, y asegura que exista una sola tarea. La regresión SQL verifica el cron, sus permisos y que se eliminen solo contadores con más de 24 horas. La validación se ejecuta en PostgreSQL 17 local con un fixture de cron; no equivale a desplegarla en Supabase real.
+
+## Auditoría de la instancia activa (solo lectura)
+
+- Proyecto activo en PostgreSQL 17.6.1.084, plan Free. En esta revisión solo se ejecutaron consultas de lectura.
+- orders y public."Pedidos" tienen RLS activada; anon y authenticated no tienen SELECT directo. Los tokens de seguimiento privado y regalo compartible son distintos.
+- Las vistas heredadas affiliate_summary y orders_with_time_left usan security_invoker=true.
+- Las RPC administrativas usan search_path fijado y autorización interna mediante is_app_admin(). Las RPC públicas de creación de pedidos, validación de cupones, rastreo y lectura por token son deliberadas; no dan SELECT directo sobre tablas sensibles.
+- gift_photos_private existe como bucket privado, limitado a 5 MB y MIME permitido; actualmente tiene 0 objetos. user_uploads sigue público y contiene 10 objetos históricos. No se borraron ni movieron datos.
+- get-gift-content y send-order-email están activas y su código desplegado coincide byte por byte con el repositorio. No se leyeron ni cambiaron valores de secretos. El correo no está conectado a checkout.
+- cron.job contiene dos tareas de expiración y cleanup-gift-delivery-rate-limits con frecuencia 17 * * * *. No se encontraron filas de ejecución del job de limpieza en cron.job_run_details; 012 aún no figura en el ledger.
+- Advisor no devuelve incidencias críticas. Quedan avisos por dos índices idénticos sobre referrals.affiliate_id, SELECT permisivo superpuesto en templates, RPC públicas SECURITY DEFINER previstas para flujos públicos y protección de contraseñas filtradas no disponible en el plan Free.
+
+Esta auditoría no sustituye restauración de backup, revisión de datos ni E2E conectados. No ejecutar migraciones remotas antes del preflight y la planificación de rollback.
+
 
 ## Migraciones y despliegue
 
