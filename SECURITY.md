@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** los PR #4–#17 están integrados en `main`; código validado en `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`. CI #956 pasó con 66 archivos JavaScript, 63 pruebas Node, 7 E2E de Chromium y cuatro regresiones unitarias del Service Worker, además de 141 recursos locales, Deno 2 y PostgreSQL 17. Las pruebas bloquean servicios externos y no verifican ni modifican la base real. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
+**Estado — 6 de diciembre de 2026:** los PR #4–#22 están integrados en `main`; código validado en `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. CI #991 pasó con 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales, 63 pruebas Node, 9 E2E de Chromium y validaciones Deno 2/PostgreSQL 17. La suite cubre el Service Worker real offline y cuatro regresiones unitarias de caché; además valida canonical, robots, sitemap y manifiesto PWA. Ninguna de estas pruebas verifica ni modifica la base real. Las migraciones 008–011 siguen sin aplicarse a la instancia Supabase activa y los hallazgos críticos remotos siguen pendientes. Este documento no certifica que producción sea segura.
 
 ## Modelo de seguridad actual
 
