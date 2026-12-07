@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** los PR #4–#15 están fusionados en `main`, actualmente en `e66359b1c6e4b5cb0ad3157bd796d17dd19ec0bc`. Quality checks #949 terminó correctamente: 65 archivos JS, 10 bloques inline en 46 HTML, 141 recursos locales (31 miniaturas), 59/59 pruebas Node, 7/7 E2E de Chromium, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17. Los E2E cubren catálogo, QR, filtros, vista previa, checkout y menú accesible, además de ausencia de overflow entre 320 y 1440 px; bloquean HTTPS externo, así que no modifican ni validan Supabase real. GitHub Pages #98 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`; siguen pendientes el dominio personalizado y los E2E conectados a servicios reales. Supabase no se modificó y sigue sin Edge Functions desplegadas. No ejecutes migraciones en producción todavía.
+l=>l.replace("65 archivos JS","66 archivos JS").replace("59/59 pruebas Node","63/63 pruebas Node")
 
 ## 1. Plataforma y publicación estática
 
