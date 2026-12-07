@@ -2,16 +2,16 @@
 
 **Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Integración de cierre:** PR #4–#18 y #20–#22 fusionados; `main` en `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`
+**Integración de cierre:** PR #4–#18, #20–#24, #29 y #32 fusionados; `main` en `4db19e17fe4f6e68030cd1d74052af1d4146ba26`
 **Objetivo:** completar el código del flujo de regalos digitales y dejar toda modificación de la instancia real de Supabase para la última fase, manteniendo el plan gratuito.
 
 ## Porcentajes de avance
 
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
-| Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #991 valida 67 JS, 143 recursos, 31 miniaturas, 63 pruebas Node (incluidas 4 del Service Worker), 9 E2E, Deno 2 y replay de migraciones en PostgreSQL 17. |
+| Desarrollo del código | **100%** | CI #1028 valida 70 JS, 143 recursos, 70 Node, 9 E2E, SEO/PWA, pines Actions, Deno 2, PostgreSQL 17 y guard SQL local; migración 012 idempotente para cron de limpieza. |
 | Proyecto completo | **74%** | La interfaz local ya tiene nueve E2E automatizados; el menú es accesible por teclado y el layout se comprueba entre 320 y 1440 px. Siguen pendientes integración y validación con la instancia real, recorridos conectados de pedidos/administración/entrega y el dominio personalizado. |
-| Preparación para producción | **37%** | CI #991 valida 63 pruebas Node, 9 E2E y cuatro regresiones aisladas del Service Worker; GitHub Pages #104 terminó correctamente. Siguen pendientes dominio personalizado, secretos y Edge Functions reales, backup/rollback y recorridos conectados a Supabase en producción. |
+| Preparación para producción | **37%** | CI #1028 y Pages #108 pasaron. Migración 012 y cron validados solo en PostgreSQL local; siguen pendientes reconciliación real, backup/rollback, secretos/Edge, E2E conectados y dominio personalizado. |
 
 Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub. El 100% de código significa que el trabajo de código acordado está integrado; no significa que el sistema esté validado en producción.
 
@@ -21,40 +21,47 @@ Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub
 |---|---|---|
 | 1. Alcance y experiencia | Completada en código | Catálogo, personalización, QR general, navegación y recursos locales comprobados |
 | 2. Pedidos y pagos | Completada en código; pago manual | Creación segura, cálculo server-side, validación de promociones y aprobación administrativa; no hay webhook de pago firmado |
-| 3. Seguridad de datos | Completada en código/CI | Migraciones 004–011, separación de tokens, RLS, RPCs, límites de solicitudes y regresiones aprobadas en PostgreSQL 17 |
+| 3. Seguridad de datos | Completada en código/CI | Migraciones 004–012, RLS, RPCs, rate limits, registro cron idempotente y regresiones en PostgreSQL 17; aún sin aplicación a Supabase real |
 | 4. Fotos y entrega | Completada en código/CI | Bucket privado preparado para nuevas fotos, URLs firmadas, rate limiting y bloqueo inmediato de regalos vencidos |
-| 5. Calidad y pruebas de interfaz local | Completada en CI | 67 JS, 12 scripts inline, 143 recursos, 9 E2E con Chromium, matriz 320–1440 px, SEO/PWA, Deno 2 y replay PostgreSQL 17 |
+| 5. Calidad y pruebas locales | Completada en CI | 70 JS, 12 scripts inline, 143 recursos, 70 Node, 9 E2E Chromium, SEO/PWA, pines Actions, Deno 2, PostgreSQL 17 y guard SQL loopback |
 | 6. Integración y publicación | Pendiente | Reconciliación de Supabase real, backup y rollback, secretos/Edge, E2E conectados a servicios reales y verificación del dominio |
 
 ## Evidencia de CI
 
-La ejecución de Quality checks #991 sobre el commit actual `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0` terminó correctamente:
+La ejecución de Quality checks #1028 sobre el commit actual `4db19e17fe4f6e68030cd1d74052af1d4146ba26` terminó correctamente:
 
-- 67 archivos JavaScript pasan el chequeo de sintaxis.
+- 70 archivos JavaScript pasan el chequeo de sintaxis.
 - 12 scripts inline pasan sintaxis en 46 páginas HTML.
 - 143 recursos locales comprobados, incluidas 31 miniaturas del catálogo.
-- 63 pruebas Node: 63 pasaron, 0 fallaron; cuatro cubren de forma aislada la frontera de caché del Service Worker.
+- 70 pruebas Node: 70 pasaron, 0 fallaron; cuatro cubren el Service Worker y siete comprueban que el ejecutor SQL solo acepta destinos PostgreSQL en loopback.
 - 9/9 E2E con Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout, menú móvil accesible, matriz 320–1440 px y dos escenarios con Service Worker real: admin sin caché/503 no-store offline y shell público offline.
 - Las cuatro pruebas del Service Worker verifican el precache del shell público, el fallback de navegación raíz offline, el 503/no-store de administración privada offline y la exclusión de respuestas y tokens de Supabase de CacheStorage.
+- GitHub Actions pin check pasó: tres referencias externas fijadas por SHA completo en un workflow.
 - SEO/PWA check: manifiesto con scope relativo, seis URL canónicas del sitemap, directivas de rastreo y siete workflows internos noindex.
 - Deno 2 valida `get-gift-content`
-- El replay de migraciones 004–011 y las pruebas de seguridad pasa sobre PostgreSQL 17.
+- El replay de migraciones 004–012 y las pruebas de seguridad pasa sobre PostgreSQL 17.
+- Migración 012 se aplica dos veces en la prueba local y deja un único cron activo (`17 * * * *`); `tests/sql/cron-regression.sql` verifica definición, permisos y limpieza de contadores antiguos sin borrar los recientes.
+- El guard `assert-local-database-url.js` se ejecuta antes de cualquier `psql`: admite `localhost`, `127.0.0.1` y `::1`; rechaza hosts remotos, parámetros `host`/`hostaddr` remotos y perfiles `service`. Siete pruebas cubren estos límites.
 
-GitHub Pages #104 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado ni las compras y entregas conectadas a Supabase.
+GitHub Pages #108 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado ni las compras y entregas conectadas a Supabase.
 
-Los PR #4–#18 y #20–#22 están integrados en `main`; PR #11 añadió E2E locales, PR #13 incorporó el escenario móvil, PR #15 añadió accesibilidad de teclado y matriz de viewport y PR #17 añadió pruebas aisladas de privacidad del Service Worker. Las pruebas bloquean solicitudes HTTPS externas, así que no crean pedidos ni modifican servicios reales.
+Los PR #4–#18, #20–#24, #29 y #32 están integrados en `main`; PR #11 añadió E2E locales, PR #13 incorporó el escenario móvil, PR #15 añadió accesibilidad de teclado y matriz de viewport y PR #17 añadió pruebas aisladas de privacidad del Service Worker. Las pruebas bloquean solicitudes HTTPS externas, así que no crean pedidos ni modifican servicios reales.
 
 La CI prueba el repositorio, una base PostgreSQL efímera y la interfaz local. No prueba la instancia Supabase real ni una compra en producción.
 
-Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo y usan runtime Node 24; el proyecto conserva Node 22. CI #991 no presenta aviso de Node 20.
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo y usan runtime Node 24; el proyecto conserva Node 22. CI #1028 no presenta aviso de Node 20.
+
+`npm run check:workflow-pins` valida que las tres referencias externas de GitHub Actions usen SHA completo, y está integrado en `npm test`.
+
+Dependabot abre PRs semanales para GitHub Actions (lunes 04:00) y npm (lunes 04:15), hora de Ecuador; las propuestas requieren revisión y no tienen auto-merge.
 
 ## Estado técnico confirmado
 
-- Los PR #4–#18 y #20–#22 están integrados en `main`; el código, los recursos y nueve E2E locales, además de cuatro pruebas unitarias de privacidad del Service Worker, están integrados.
-- Se corrigió la reproducibilidad de migraciones históricas 004–007 y se añadieron protecciones de rate limiting y expiración en 008–011.
+- Los PR #4–#18, #20–#24, #29 y #32 están integrados en `main`; se incluyen nueve E2E locales, cuatro regresiones del Service Worker y siete pruebas que protegen el destino local del ejecutor SQL.
+- Se corrigió la reproducibilidad de migraciones históricas 004–007 y se añadieron protecciones de rate limiting y expiración en 008–012.
 - Las Edge Functions tienen SDK fijado, comprobación Deno 2 y CORS restringido por defecto al dominio oficial; los dominios alternativos requieren `ALLOWED_ORIGINS`.
 - El Service Worker almacena solo el app shell público; pedidos, rastreo, administración y regalos personalizados permanecen fuera de Cache Storage.
-- La instancia Supabase real no fue modificada por esta integración. No se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
+- La instancia Supabase real no fue modificada por esta integración. No se aplicaron migraciones 008–012, no se creó el bucket privado y no se desplegaron Edge Functions.
 - El historial de Supabase observado registra `002`, `003` y `20260413215000`; existen efectos SQL históricos que no coinciden completamente con ese ledger.
 - No hay un entorno staging separado. Para respetar Supabase Free se usará PostgreSQL 17 local con copia sanitizada para el preflight.
 - `pg_cron` está instalado en el esquema `pg_catalog`; la migración 011 descubre dinámicamente el esquema de la extensión.
