@@ -3,9 +3,12 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- El PR #4 integró el cierre de seguridad, pedidos, almacenamiento privado preparado y pruebas; fue fusionado a `main` mediante squash en `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`.
-- El PR #5 restauró los recursos históricos de Boulevard Pareja (`carro.png`, `boulevard.png`, `personaje.png` y `thumb.png`) y fue fusionado a `main` en `5add9adafc0e0e74157efc14a37a3b4c6315f102`.
-- Quality checks #921 pasó: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 110 recursos locales, 58/58 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
+- El PR #4 integró el cierre de seguridad, pedidos, almacenamiento privado preparado y pruebas; el PR #5 restauró los cuatro recursos visuales originales de Boulevard Pareja.
+- El PR #6 alineó la documentación con el estado real y el PR #7 añadió una validación automática de las miniaturas dinámicas del catálogo.
+- Los PR #4–#7 están integrados en `main`, commit `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`.
+- Quality checks #926 pasó: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
+- GitHub Pages #90 terminó correctamente; el dominio personalizado y los flujos E2E siguen pendientes.
+- La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
 - La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
 
 ### Seguridad y pedidos

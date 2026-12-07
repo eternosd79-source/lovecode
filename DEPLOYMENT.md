@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** los PR #4 y #5 están fusionados en `main`; el commit principal actual es `5add9adafc0e0e74157efc14a37a3b4c6315f102`. Quality checks #921 pasó sobre el SHA `40bdd2bcf08808c681b7ed1a4ba06cd6cd149b1e`: 62 archivos JS, 10 bloques inline en 46 HTML, 110 recursos locales, 58/58 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17. Se restauraron los cuatro recursos visuales de Boulevard Pareja. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. No ejecutes migraciones en producción todavía.
+**Estado actual — 6 de diciembre de 2026:** los PR #4–#7 están fusionados en `main`, actualmente en `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`. Quality checks #926 terminó correctamente: 62 archivos JS, 10 bloques inline en 46 HTML, 141 recursos locales (incluidas 31 miniaturas), 59/59 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17. El despliegue de GitHub Pages #90 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`, pero aún falta verificar el dominio personalizado y los flujos E2E. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. No ejecutes migraciones en producción todavía.
 
 ## 1. Plataforma y publicación estática
 

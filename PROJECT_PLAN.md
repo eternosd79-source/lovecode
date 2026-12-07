@@ -2,16 +2,16 @@
 
 **Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Integración de cierre:** PR #4 fusionado (`96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`); PR #5 fusionado (`5add9adafc0e0e74157efc14a37a3b4c6315f102`)  
+**Integración de cierre:** PR #4–#7 fusionados; `main` actual `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`  
 **Objetivo:** completar el código del flujo de regalos digitales y dejar toda modificación de la instancia real de Supabase para la última fase, manteniendo el plan gratuito.
 
 ## Porcentajes de avance
 
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
-| Desarrollo del código | **100%** | El alcance de código acordado, incluida la experiencia Boulevard Pareja y sus cuatro recursos visuales, está integrado en `main`; Quality checks #921 pasó tras la última restauración. |
+| Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #926 valida 62 JS, 141 recursos, 31 miniaturas, 59 pruebas Node, Deno 2 y replay de migraciones en PostgreSQL 17. |
 | Proyecto completo | **70%** | La base real, los secretos/despliegues Edge, las pruebas E2E reales y la verificación posterior siguen pendientes. |
-| Preparación para producción | **30%** | La automatización del repositorio está validada; todavía no hay integración real ni validación de publicación. |
+| Preparación para producción | **30%** | CI y el flujo de GitHub Pages están validados; siguen pendientes el dominio personalizado, E2E reales, integración y verificación de la instancia. |
 
 Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub. El 100% de código significa que el trabajo de código acordado está integrado; no significa que el sistema esté validado en producción.
 
@@ -28,24 +28,24 @@ Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub
 
 ## Evidencia de CI
 
-La ejecución de Quality checks #921 asociada al PR #5, sobre el SHA `40bdd2bcf08808c681b7ed1a4ba06cd6cd149b1e`, terminó correctamente:
+La ejecución de Quality checks #926 sobre el commit actual `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b` terminó correctamente:
 
 - 62 archivos JavaScript pasan el chequeo de sintaxis.
 - 10 scripts inline pasan sintaxis en 46 páginas HTML.
-- 110 recursos locales comprobados en 46 páginas HTML.
-- 58 pruebas Node: 58 pasaron, 0 fallaron.
+- 141 recursos locales comprobados, incluidas 31 miniaturas del catálogo.
+- 59 pruebas Node: 59 pasaron, 0 fallaron.
 - Deno 2 valida `get-gift-content` y `send-order-email`.
 - El replay de migraciones 004–011 y las pruebas de seguridad pasa sobre PostgreSQL 17.
 
-El PR #4 quedó integrado en `main` mediante squash en `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`. Después, el PR #5 restauró los cuatro recursos visuales originales de Boulevard Pareja y se fusionó mediante squash en `5add9adafc0e0e74157efc14a37a3b4c6315f102`, que es el commit actual de `main`.
+GitHub Pages #90 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado, la compra real ni la integración con Supabase.
 
-La CI prueba el repositorio y una base PostgreSQL efímera. No prueba la instancia Supabase real ni una compra en producción.
+Los PR #4–#7 están integrados en `main`; PR #5 restauró cuatro recursos de Boulevard Pareja y PR #7 añadió la comprobación de miniaturas dinámicas. Los PR #6 y #7 también actualizaron documentación y verificaciones del catálogo.
 
 La CI prueba el repositorio y una base PostgreSQL efímera. No prueba la instancia Supabase real ni una compra en producción.
 
 ## Estado técnico confirmado
 
-- El cierre de código del PR #4 está integrado en `main`.
+- Los PR #4–#7 están integrados en `main`; el cierre de código, la restauración de assets y la comprobación de miniaturas están integrados.
 - Se corrigió la reproducibilidad de migraciones históricas 004–007 y se añadieron protecciones de rate limiting y expiración en 008–011.
 - Las Edge Functions tienen SDK fijado, comprobación Deno 2 y CORS restringido por defecto al dominio oficial; los dominios alternativos requieren `ALLOWED_ORIGINS`.
 - El Service Worker almacena solo el app shell público; pedidos, rastreo, administración y regalos personalizados permanecen fuera de Cache Storage.
@@ -78,8 +78,6 @@ La CI prueba el repositorio y una base PostgreSQL efímera. No prueba la instanc
 - No exponer claves `service_role`, secretos Edge o claves de Resend en el navegador.
 - No usar datos reales de clientes en pruebas.
 - No considerar CI verde como sustituto de E2E ni de verificación de producción.
-- La sección «Para restaurantes y cafeterías» permanece eliminada.
-- El QR general es únicamente para la promoción de regalos definida para el negocio; no añadir referencias a restaurantes ni cafeterías.
 
 ## Pruebas locales
 

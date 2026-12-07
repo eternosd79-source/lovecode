@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** los PR #4 y #5 están integrados en `main` (commit actual `5add9adafc0e0e74157efc14a37a3b4c6315f102`). La rama principal incluye migraciones 008–011, rate limiting, protección inmediata de expiración y recursos visuales restaurados; CI #921 pasó. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
+**Estado — 6 de diciembre de 2026:** los PR #4–#7 están integrados en `main` (commit `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`). CI #926 pasó con 59 pruebas Node, 141 recursos locales y 31 miniaturas verificadas, además de Deno 2 y PostgreSQL 17. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
 
 ## Modelo de seguridad actual
 
