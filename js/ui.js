@@ -28,31 +28,40 @@ function initSplash() {
 // MENÚ HAMBURGUESA
 // -------------------------------------------------------
 function initHamburger() {
-    const btn      = document.getElementById('hamburgerBtn');
+    const btn = document.getElementById('hamburgerBtn');
     const mobileMenu = document.getElementById('mobileMenu');
     if (!btn || !mobileMenu) return;
 
-    btn.addEventListener('click', () => {
-        const isOpen = mobileMenu.classList.toggle('active');
+    const setMenuOpen = (isOpen, restoreFocus = false) => {
+        mobileMenu.classList.toggle('active', isOpen);
         btn.classList.toggle('active', isOpen);
+        btn.setAttribute('aria-expanded', String(isOpen));
+        btn.setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
         document.body.style.overflow = isOpen ? 'hidden' : '';
+
+        if (restoreFocus) btn.focus();
+    };
+
+    btn.addEventListener('click', () => {
+        setMenuOpen(!mobileMenu.classList.contains('active'));
     });
 
-    // Cerrar al hacer click en cualquier link del menú
+    // Cerrar al elegir un destino y conservar el estado accesible del control.
     document.querySelectorAll('.mobile-nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-            mobileMenu.classList.remove('active');
-            btn.classList.remove('active');
-            document.body.style.overflow = '';
-        });
+        link.addEventListener('click', () => setMenuOpen(false));
     });
 
-    // Cerrar al hacer click fuera
-    document.addEventListener('click', (e) => {
-        if (!btn.contains(e.target) && !mobileMenu.contains(e.target)) {
-            mobileMenu.classList.remove('active');
-            btn.classList.remove('active');
-            document.body.style.overflow = '';
+    // Cerrar al hacer click fuera del menú.
+    document.addEventListener('click', event => {
+        if (!btn.contains(event.target) && !mobileMenu.contains(event.target)) {
+            setMenuOpen(false);
+        }
+    });
+
+    // Permitir cerrar con teclado y devolver el foco al botón disparador.
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && mobileMenu.classList.contains('active')) {
+            setMenuOpen(false, true);
         }
     });
 }
