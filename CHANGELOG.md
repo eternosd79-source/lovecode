@@ -9,7 +9,7 @@
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
 - La suite de siete escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
 - GitHub Pages #104 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
-- La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
+- Auditoría de solo lectura de Supabase: migraciones 004–011 registradas, bucket privado creado y `get-gift-content`/`send-order-email` activas; plan Free conservado. No se validaron secretos ni recorridos conectados y no se ejecutaron cambios remotos.
 
 ### Seguridad y pedidos
 - Se corrigen migraciones históricas 004/005/006/007 para evitar colisiones de políticas y cambios incompatibles de firma de funciones.
