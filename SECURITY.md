@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-l=>l.replace("59 pruebas Node","63 pruebas Node").replace("7 E2E de Chromium","7 E2E de Chromium y 4 regresiones unitarias del Service Worker").replace("141 recursos locales","66 archivos JS, 141 recursos locales")
+**Estado — 6 de diciembre de 2026:** los PR #4–#17 están integrados en `main`; código validado en `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`. CI #956 pasó con 66 archivos JavaScript, 63 pruebas Node, 7 E2E de Chromium y cuatro regresiones unitarias del Service Worker, además de 141 recursos locales, Deno 2 y PostgreSQL 17. Las pruebas bloquean servicios externos y no verifican ni modifican la base real. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
 
 ## Modelo de seguridad actual
 
