@@ -7,7 +7,7 @@
 - El commit de código validado es `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
 - Quality checks #991 pasó sobre `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos, 31 miniaturas, 63 pruebas Node, 9/9 E2E, SEO/PWA, Deno 2 y PostgreSQL 17.
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
-- La suite de siete escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
+- La suite E2E de nueve escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco, Service Worker y ausencia de overflow entre 320 y 1440 px.
 - GitHub Pages #104 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
 - Auditoría de solo lectura de Supabase: migraciones 004–011 registradas, bucket privado creado y `get-gift-content`/`send-order-email` activas; plan Free conservado. No se validaron secretos ni recorridos conectados y no se ejecutaron cambios remotos.
 
