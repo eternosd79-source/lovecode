@@ -9,7 +9,7 @@
 
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
-| Desarrollo del código | **100%** | CI #1045 (en ejecución de verificación tras la fusión) valida 70 archivos JS, 72 pruebas Node, 9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Las migraciones 012 y 013, sus regresiones y el instalador completo están integrados. |
+| Desarrollo del código | **100%** | CI #1045 pasó en main y valida 70 archivos JS, 72 pruebas Node, 9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Las migraciones 012 y 013, sus regresiones y el instalador completo están integrados. |
 | Proyecto completo | **83%** | Aumentó desde 74% por la auditoría estructural, la corrección idempotente de cron, la verificación de Edge Functions y la preparación/test de la migración 013 que elimina dos avisos no críticos del Advisor. Quedan retención de fotos, correo server-to-server, alcance de afiliados, E2E conectados y aceptación funcional real. |
 | Preparación para producción | **37%** | Sin cambio: faltan backup/restauración/rollback, reconciliación final del ledger, secretos verificados, dominio personalizado y pruebas conectadas controladas. |
 

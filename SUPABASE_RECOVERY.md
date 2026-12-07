@@ -8,9 +8,9 @@
 
 La inspección previa de solo lectura del proyecto activo encontró:
 
-- Proyecto activo, PostgreSQL 17.6, con extensiones pgcrypto y pg_cron.
+- Proyecto activo, PostgreSQL 17.6, con extensiones pgcrypto, pg_cron y Vault; pg_net no está instalada.
 - El ledger actual registra 002–011 y 20260413215000; la migración 012 aún no aparece.
-- El esquema contiene tablas y efectos de SQL histórico que no coinciden por completo con ese ledger. Parte de las políticas y funciones parece haberse ejecutado manualmente o de forma parcial.
+- El orden del ledger no coincide con el orden lexical de las migraciones locales: 20260413215000_init_schema aparece después de 002–011. Además, el job cron de limpieza existe aunque 012 no figure; reconciliar el efecto con el historial antes de nuevas escrituras.
 - public.orders tiene tracking_token y gift_token separados; anon y authenticated no tienen SELECT directo.
 - La tabla heredada public."Pedidos" tiene RLS activa y no concede SELECT directo a anon ni authenticated.
 - Las vistas heredadas affiliate_summary y orders_with_time_left usan security_invoker=true. Las RPC administrativas usan search_path fijado y is_app_admin(); las RPC públicas SECURITY DEFINER son deliberadas y deben conservar su validación interna.
@@ -42,7 +42,7 @@ La protección de contraseñas filtradas de Supabase Auth no está incluida en e
 | 012 | 012_fix_gift_delivery_cron_schedule.sql | Registra el job de limpieza en el esquema cron de forma idempotente |
 | 013 | 013_advisor_warning_cleanup.sql | Elimina índice de afiliados redundante y SELECT permisivo superpuesto en templates |
 
-El script scripts/test-sql-migration.sh prepara una base de prueba compatible, ejecuta 004–013 y corre las regresiones de seguridad, cron y Advisor. No se conecta al proyecto Supabase real.
+El script scripts/test-sql-migration.sh prepara una base de prueba compatible, ejecuta 004–013 y corre las regresiones de seguridad, cron y Advisor. El fixture reproduce el índice legacy de referrals antes de ejecutar 013. No se conecta al proyecto Supabase real.
 
 ## Advertencia sobre el historial
 
@@ -142,7 +142,7 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - La migración 013 está en main, pero aún no está registrada/aplicada en Supabase remoto.
 
 ## Estado del correo server-to-server
-- Vault está instalado y disponible para secretos cifrados.
+- Vault está instalado y disponible para secretos cifrados. pg_net no está instalado en el proyecto.
 - pg_net no está instalado en el proyecto. Supabase documenta pg_net para HTTP asíncrono desde Postgres/trigger y Database Webhooks; requiere habilitar la extensión y configurar secretos de Vault antes de conectar send-order-email.
 - La función send-order-email ya está desplegada, exige x-edge-secret y no debe invocarse desde JavaScript del navegador. No se consultaron valores de EDGE_SHARED_SECRET, RESEND_API_KEY ni ADMIN_EMAIL.
 - No se habilitó pg_net ni se configuraron secretos durante esta fase.

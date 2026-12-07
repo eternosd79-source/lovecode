@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29 y #32–#36 integrados en main (25b9b55cfb02d433138e98e55ff1527007a7eb53). Quality checks #1045 y Pages #113 validan 72 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. La auditoría de solo lectura encontró las dos Edge Functions activas con código idéntico al repo, bucket privado existente y cron de limpieza ya presente. No se hicieron escrituras en Supabase y se conserva el plan Free.
+> Estado: PR #4–#18, #20–#24, #29 y #32–#36 integrados en `main` (`25b9b55cfb02d433138e98e55ff1527007a7eb53`). Quality checks #1045 y GitHub Pages #113 pasaron: 72 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Las migraciones 012/013 y el instalador están integrados; no se aplicaron a Supabase remoto, que mantiene el plan Free.
 
 ---
 

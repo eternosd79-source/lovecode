@@ -2,7 +2,7 @@
 
 **Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#36 integrados en main (25b9b55cfb02d433138e98e55ff1527007a7eb53). Quality checks #1045 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 72/72 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #113 terminó correctamente. Las migraciones 012 y 013 pasan doble replay local; el ledger real registra 002–011 y 20260413215000, pero todavía no 012/013. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
 
-CI #1037 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+CI #1045 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
@@ -10,7 +10,7 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
-Migración 012 se comprueba con doble ejecución consecutiva en PostgreSQL 17 local: deja una sola tarea cron horaria y la regresión verifica permisos y retención de contadores. El runner de migraciones bloquea bases remotas antes de ejecutar SQL. No se ha desplegado esta migración en Supabase real.
+Migraciones 012 y 013 se comprueban con doble ejecución consecutiva en PostgreSQL 17 local. La 012 deja una sola tarea cron horaria y comprueba permisos/retención; la 013 elimina el índice duplicado y el solapamiento SELECT de templates. Ambas siguen sin aplicarse a Supabase remoto.
 
 ## 1. Plataforma y publicación estática
 
@@ -31,16 +31,16 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 1. Haz un backup completo.
 2. Como el proyecto debe seguir en Supabase Free, no crees ramas ni proyectos Supabase adicionales. Restaura un backup sanitizado en un entorno local de PostgreSQL 17 para ensayar el esquema y las migraciones.
 3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El ledger registra 002–011 y 20260413215000; 012/013 aún no están registradas. No reejecutes 004–011. Compara primero el estado vivo con las correcciones antes de preparar cualquier reconciliación.
-4. En el clon local PostgreSQL 17, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
-5. La inspección actual muestra que 008–011 ya aparecen en el ledger del proyecto activo. No las vuelvas a ejecutar. La 012 aún no está registrada; compara su objetivo con el job cleanup-gift-delivery-rate-limits que ya aparece en cron.job y solo plantea aplicarla tras reconciliación y backup.
+4. En el clon PostgreSQL 17, compara la estructura, políticas y funciones reales con el historial y con los archivos de migración. No reejecutes 008–011, pues ya constan en el ledger remoto.
+5. Las 012 y 013 aún no figuran en el ledger. Compara su efecto con el estado vivo: el job cleanup-gift-delivery-rate-limits ya existe y las políticas/índices de templates/referrals deben reconciliarse antes de aplicar cualquier cambio. Solo planifica 012/013 tras backup, restauración y rollback ensayado.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
 ### Si es una instalación nueva
 
-Ejecuta supabase_schema.sql completo solo para una instalación nueva y vacía; ahora incluye la cadena 008–012. Alternativamente, instala las migraciones en orden. No ejecutes el bootstrap sobre una instancia existente ni mezcles ambas rutas. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta supabase_schema.sql completo solo para una instalación nueva y vacía; ahora incluye la cadena 008–013. Alternativamente, instala las migraciones en orden. No ejecutes el bootstrap sobre una instancia existente ni mezcles ambas rutas. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–012 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
+Las migraciones 008–013 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
 
 ## 3. Variables y secretos
 

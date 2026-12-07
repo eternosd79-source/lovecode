@@ -5,7 +5,7 @@
 ### Integración y revisión
 - Los PR #4–#18, #20–#24, #29 y #32–#36 están integrados en `main`; PR #32 corrige el cron de limpieza con una migración 012 idempotente.
 - El commit de código validado es `25b9b55cfb02d433138e98e55ff1527007a7eb53`.
-- Quality checks #1045 pasó sobre `032ef64e8b6cd231ae96553628b4b33909735802`: 70 archivos JavaScript, 12 bloques inline, 143 recursos (31 miniaturas), 72 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17.
+- Quality checks #1045 pasó sobre `25b9b55cfb02d433138e98e55ff1527007a7eb53`: 70 archivos JavaScript, 12 bloques inline, 143 recursos (31 miniaturas), 72 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17.
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
 - La suite de nueve escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
 - GitHub Pages #113 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
@@ -66,7 +66,7 @@ La etapa final sigue siendo reconciliar y aplicar las migraciones en la instanci
 - Los buckets gift_photos_private (privado, 0 objetos) y user_uploads (público, 10 objetos históricos) ya existen. Los objetos históricos no se modificaron.
 - get-gift-content y send-order-email están activas; ambas fuentes desplegadas coinciden exactamente con el repositorio. El correo no se invoca desde checkout.
 - El job cleanup-gift-delivery-rate-limits aparece en cron.job con frecuencia 17 * * * *; no se observó historial de ejecuciones para esa tarea y no se escribió en remoto.
-- El avance estimado del proyecto se actualiza del 74% al 82% por la auditoría estructural, la corrección cron en código y la paridad de las Edge Functions. La preparación para producción continúa en 37%.
+- El avance estimado del proyecto se actualiza del 74% al 83% por la auditoría estructural, la corrección cron en código, la paridad de las Edge Functions y la remediación Advisor de la migración 013. La preparación para producción continúa en 37%.
 
 
 ### Cierre adicional — migración 013 y prueba de estado legado
