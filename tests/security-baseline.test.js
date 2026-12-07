@@ -104,21 +104,22 @@ test("public asset checker ignores optional resources inside HTML comments", () 
 
 test("PWA caches only the public app shell for offline startup", () => {
   const serviceWorker = read("sw.js");
-  assert.ok(serviceWorker.includes("cc-v4.1.4"));
+  assert.ok(serviceWorker.includes("cc-v4.1.5"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
   const staticAssets = serviceWorker.slice(assetsStart, assetsEnd);
   for (const asset of [
-    "/index.html",
-    "/manifest.json",
-    "/favicon.svg",
-    "/style.css?v=10",
-    "/logo-mark.svg",
+    "./index.html",
+    "./manifest.json",
+    "./favicon.svg",
+    "./style.css?v=10",
+    "./logo-mark.svg",
   ]) {
     assert.ok(staticAssets.includes(asset), `missing offline app-shell asset: ${asset}`);
   }
-  assert.ok(serviceWorker.includes("url.pathname === '/' || url.pathname === '/index.html'"));
+  assert.ok(serviceWorker.includes("url.pathname === '/' || url.pathname.endsWith('/index.html')"));
+  assert.ok(serviceWorker.includes("self.registration.scope"));
   assert.ok(serviceWorker.includes("Personalized gifts, admin screens, and order/tracking documents"));
   assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
   const assetChecker = read("scripts/check-public-assets.js");
@@ -459,17 +460,17 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.4"));
+  assert.ok(serviceWorker.includes("cc-v4.1.5"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
   const staticAssets = serviceWorker.slice(assetsStart, assetsEnd);
   for (const asset of [
-    "/index.html",
-    "/manifest.json",
-    "/favicon.svg",
-    "/style.css?v=10",
-    "/logo-mark.svg",
+    "./index.html",
+    "./manifest.json",
+    "./favicon.svg",
+    "./style.css?v=10",
+    "./logo-mark.svg",
   ]) {
     assert.ok(staticAssets.includes(asset));
   }
