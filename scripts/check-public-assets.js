@@ -72,7 +72,7 @@ function resolveHtmlAsset(rawValue, htmlFile) {
   if (
     !value ||
     value.startsWith("#") ||
-    /^(?:https?:|data:|mailto:|tel:|javascript:|blob:|\/\/)/i.test(value)
+    /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value)
   ) {
     return null;
   }
