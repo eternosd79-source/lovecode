@@ -2896,3 +2896,28 @@ iframe {
 @media (max-width: 520px) {
     .qr-offer-banner { width: calc(100% - 24px); margin-top: 10px; padding: 13px; }
 }
+
+
+/* Narrow mobile viewport fixes: keep the catalogue and splash inside 320px screens. */
+@media screen and (max-width: 600px) {
+    .catalog-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .product-card {
+        min-width: 0;
+        width: 100%;
+    }
+}
+
+@media screen and (max-width: 380px) {
+    .splash-logo {
+        max-width: calc(100vw - 32px);
+        gap: 8px;
+        font-size: clamp(1.5rem, 7.5vw, 2rem);
+    }
+
+    .splash-logo i {
+        font-size: 1.6rem;
+    }
+}
