@@ -3,11 +3,11 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- Los PR #4–#11 están integrados en `main`. PR #5 restauró los cuatro recursos visuales de Boulevard Pareja; PR #7 añadió el control de miniaturas dinámicas; PR #9 agregó la prueba ejecutable del QR; PR #11 incorporó la suite E2E local con Playwright/Chromium.
-- La documentación quedó alineada en PR #6, #8 y #10.
-- `main` apunta a `f482993035cc4465a9c5433698595f610efa8b1f`.
-- Quality checks #935 pasó: 65 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, 5/5 E2E, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
-- GitHub Pages #94 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
+- Los PR #4–#13 están integrados en `main`. PR #5 restauró los recursos visuales de Boulevard Pareja; PR #7 añadió el control de miniaturas; PR #9 agregó la prueba del QR; PR #11 incorporó E2E de navegador y PR #13 amplió la cobertura móvil.
+- La documentación quedó alineada en PR #6, #8, #10 y #12.
+- `main` apunta a `4ff4ea399fa4d8f624b63547394ee241cbfcfac9`.
+- Quality checks #940 pasó: 65 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, 6/6 E2E, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
+- GitHub Pages #96 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
 - La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
 
 ### Seguridad y pedidos
