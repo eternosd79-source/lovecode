@@ -5,7 +5,7 @@
   "description": "CorazónCódigo — experiencias web románticas personalizadas",
   "scripts": {
     "check:syntax": "node scripts/check-js-syntax.js",
-    "test:security": "node --test tests/security-baseline.test.js",
+    "test:security": "node --test tests/security-baseline.test.js tests/service-worker.test.js",
     "test": "npm run check:syntax && npm run check:inline-js && npm run check:public-assets && npm run test:security && npm run test:smoke",
     "check:inline-js": "node scripts/check-inline-js.js",
     "check:public-assets": "node scripts/check-public-assets.js",
