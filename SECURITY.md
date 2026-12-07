@@ -69,7 +69,7 @@ La suite verifica sintaxis JavaScript e invariantes estáticas. No reemplaza pru
 
 ## Acceso a pedidos — migración 009
 
-La migración `supabase/migrations/009_order_access_rpcs.sql` revoca SELECT/INSERT/UPDATE/DELETE directos sobre `public.orders` para `anon` y `authenticated` y expone únicamente RPCs administrativas con comprobación de rol: `admin_list_orders`, `admin_approve_order`, `admin_revoke_order`, `admin_delete_order` y `admin_set_order_zip`. El contador público utiliza `get_public_paid_order_count`, que devuelve un agregado y no registros de pedidos. Aplica 009 después de 008 y valida en staging.
+La migración `supabase/migrations/009_order_access_rpcs.sql` revoca SELECT/INSERT/UPDATE/DELETE directos sobre `public.orders` para `anon` y `authenticated` y expone únicamente RPCs administrativas con comprobación de rol: `admin_list_orders`, `admin_approve_order`, `admin_revoke_order`, `admin_delete_order` y `admin_set_order_zip`. El contador público utiliza `get_public_paid_order_count`, que devuelve un agregado y no registros de pedidos. Aplica 009 después de 008 y valida primero en PostgreSQL 17 local.
 
 ## Verificación adicional de expiración y catálogo
 
@@ -89,4 +89,4 @@ El personalizador guarda una referencia interna al objeto, no una URL pública. 
 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 
-`user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. Falta añadir retención automática/limpieza de fotos huérfanas y validar el ciclo completo en staging.
+`user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. Falta añadir retención automática/limpieza de fotos huérfanas y validar el ciclo completo en el entorno de integración local.
