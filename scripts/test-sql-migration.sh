@@ -6,6 +6,9 @@ if [[ -z "${DATABASE_URL:-}" ]]; then
   exit 1
 fi
 
+# Fail closed: the fixture and migrations must never run against a remote database.
+node scripts/assert-local-database-url.js
+
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/supabase-fixture.sql
 # Exercise the historical migration path that previously collided in Supabase Preview.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/004_admin_rls_orders.sql
