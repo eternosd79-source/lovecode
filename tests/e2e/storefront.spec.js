@@ -163,14 +163,32 @@ test("responsive layouts avoid horizontal overflow from mobile to wide desktop",
 
   for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    const dimensions = await page.evaluate(() => ({
-      viewportWidth: document.documentElement.clientWidth,
-      documentWidth: document.documentElement.scrollWidth,
-    }));
+    const dimensions = await page.evaluate(() => {
+      const viewportWidth = document.documentElement.clientWidth;
+      const overflowingElements = Array.from(document.querySelectorAll("body *"))
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          const rawClass = typeof element.className === "string" ? element.className : "";
+          return {
+            selector: `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}${rawClass ? `.${rawClass.trim().split(/\\s+/).join(".")}` : ""}`,
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+          };
+        })
+        .filter(element => element.right > viewportWidth + 1 || element.left < -1)
+        .slice(0, 12);
+
+      return {
+        viewportWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        overflowingElements,
+      };
+    });
 
     expect(
       dimensions.documentWidth,
-      `Unexpected horizontal overflow at viewport width ${width}px`
+      `Unexpected horizontal overflow at viewport width ${width}px. Elements: ${JSON.stringify(dimensions.overflowingElements)}`
     ).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
   }
 });
