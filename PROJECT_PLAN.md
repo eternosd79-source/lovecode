@@ -10,8 +10,8 @@
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
 | Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #991 valida 67 JS, 143 recursos, 31 miniaturas, 63 pruebas Node (incluidas 4 del Service Worker), 9 E2E, Deno 2 y replay de migraciones en PostgreSQL 17. |
-| Proyecto completo | **74%** | La interfaz local ya tiene nueve E2E automatizados; el menú es accesible por teclado y el layout se comprueba entre 320 y 1440 px. Siguen pendientes integración y validación con la instancia real, recorridos conectados de pedidos/administración/entrega y el dominio personalizado. |
-| Preparación para producción | **37%** | CI #991 valida 63 pruebas Node, 9 E2E y cuatro regresiones aisladas del Service Worker; GitHub Pages #104 terminó correctamente. Siguen pendientes dominio personalizado, secretos y Edge Functions reales, backup/rollback y recorridos conectados a Supabase en producción. |
+| Proyecto completo | **74%** | La interfaz local tiene nueve E2E automatizados. La auditoría de solo lectura confirma que la instancia activa ya registra migraciones 004–011, tiene el bucket privado y dos Edge Functions activas. Siguen pendientes reconciliar ledger/esquema, validar secretos, programar la limpieza y ejecutar recorridos E2E conectados de pedidos/administración/entrega y dominio personalizado. |
+| Preparación para producción | **37%** | CI #991 y GitHub Pages #104 terminaron correctamente. La instancia ya tiene migraciones, bucket privado y Edge Functions activas, pero aún faltan backup/rollback comprobados, verificación de secretos, job de limpieza, E2E conectados y dominio personalizado. |
 
 Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub. El 100% de código significa que el trabajo de código acordado está integrado; no significa que el sistema esté validado en producción.
 
@@ -24,7 +24,7 @@ Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub
 | 3. Seguridad de datos | Completada en código/CI | Migraciones 004–011, separación de tokens, RLS, RPCs, límites de solicitudes y regresiones aprobadas en PostgreSQL 17 |
 | 4. Fotos y entrega | Completada en código/CI | Bucket privado preparado para nuevas fotos, URLs firmadas, rate limiting y bloqueo inmediato de regalos vencidos |
 | 5. Calidad y pruebas de interfaz local | Completada en CI | 67 JS, 12 scripts inline, 143 recursos, 9 E2E con Chromium, matriz 320–1440 px, SEO/PWA, Deno 2 y replay PostgreSQL 17 |
-| 6. Integración y publicación | Pendiente | Reconciliación de Supabase real, backup y rollback, secretos/Edge, E2E conectados a servicios reales y verificación del dominio |
+| 6. Integración y publicación | Parcial | Ledger y esquema presentes, bucket privado creado y dos Edge Functions activas; faltan reconciliación completa, backup/rollback, verificación de secretos, limpieza programada, E2E conectados y dominio personalizado |
 
 ## Evidencia de CI
 
@@ -52,27 +52,27 @@ Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA compl
 
 - Los PR #4–#18 y #20–#22 están integrados en `main`; el código, los recursos y nueve E2E locales, además de cuatro pruebas unitarias de privacidad del Service Worker, están integrados.
 - Se corrigió la reproducibilidad de migraciones históricas 004–007 y se añadieron protecciones de rate limiting y expiración en 008–011.
-- Las Edge Functions tienen SDK fijado, comprobación Deno 2 y CORS restringido por defecto al dominio oficial; los dominios alternativos requieren `ALLOWED_ORIGINS`.
+- `get-gift-content` y `send-order-email` aparecen activas en la instancia. El contenido desplegado de ambas coincide exactamente con los archivos del repositorio; esto no confirma que sus secretos estén configurados ni que el flujo real funcione de extremo a extremo.
 - El Service Worker almacena solo el app shell público; pedidos, rastreo, administración y regalos personalizados permanecen fuera de Cache Storage.
-- La instancia Supabase real no fue modificada por esta integración. No se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
-- El historial de Supabase observado registra `002`, `003` y `20260413215000`; existen efectos SQL históricos que no coinciden completamente con ese ledger.
+- La auditoría de solo lectura confirmó que el ledger registra 002–011 y 20260413215000; `public.orders` tiene RLS y tokens separados, `public.Pedidos` tiene RLS y no concede acceso directo a roles de navegador. No volver a aplicar 008–011 ni ejecutar `supabase db push` hasta reconciliar el ledger con el esquema.
+- El registro de migraciones incluye `002`–`011` y `20260413215000`. La migración base con versión temporal aparece después de las numeradas; esta discrepancia de orden se debe resolver antes de cualquier nueva migración remota.
 - No hay un entorno staging separado. Para respetar Supabase Free se usará PostgreSQL 17 local con copia sanitizada para el preflight.
-- `pg_cron` está instalado en el esquema `pg_catalog`; la migración 011 descubre dinámicamente el esquema de la extensión.
+- Hay dos jobs activos de expiración (uno diario y otro horario). No aparece el job `cleanup-gift-delivery-rate-limits` que la migración 011 intenta programar; debe añadirse/verificarse en la fase final.
 - El módulo de afiliados permanece pausado y no realiza operaciones de base de datos desde el navegador.
 - El correo automático tiene una Edge Function protegida, pero checkout aún no la activa; falta un evento server-to-server confiable.
 - Transferencias y PayPhone requieren verificación y aprobación manual. No existe todavía webhook firmado de pago.
-- Las nuevas fotos están preparadas para el bucket privado `gift_photos_private`; el bucket histórico `user_uploads` sigue público por compatibilidad y no se ha migrado retroactivamente.
+- `gift_photos_private` ya existe como bucket privado, con límite de 5 MB y MIME permitido. En la auditoría no había objetos ni referencias activas a fotos privadas. `user_uploads` sigue público para compatibilidad histórica; no borrar ni hacer privado ese contenido sin plan de migración.
 
 ## Lo que falta para el 100% del proyecto
 
-1. Reconstruir el historial real de migraciones y comparar tablas, columnas, índices, vistas, funciones, triggers y políticas. No ejecutar `supabase db push` a ciegas.
+1. Reconciliar el ledger (002–011 y 20260413215000) con tablas, columnas, índices, vistas, funciones, triggers, permisos, políticas y jobs. No ejecutar `supabase db push` ni repetir 008–011 a ciegas.
 2. Crear un respaldo recuperable y un plan de rollback antes de tocar la instancia real.
 3. Ensayar el esquema actual y la cadena de actualización en PostgreSQL 17 local, con una copia sanitizada y estructura compatible con Supabase.
-4. En la última fase autorizada, aplicar únicamente el plan validado a la instancia Supabase existente, manteniendo Supabase Free.
-5. Configurar secretos Edge solo en el entorno servidor y desplegar `get-gift-content` y `send-order-email` cuando corresponda.
+4. En la última fase autorizada, aplicar solo correcciones mínimas que el preflight demuestre necesarias; las migraciones 008–011 ya aparecen en el ledger y no deben repetirse. Mantener Supabase Free.
+5. Verificar en el entorno servidor los secretos requeridos por ambas Edge Functions activas; no exponerlos. Solo redeplegar si una comparación posterior detecta divergencia de código o configuración.
 6. Ejecutar E2E conectados al entorno real después de reconciliar Supabase: pedido gratuito, pedido pendiente, cupón válido e inválido, aprobación administrativa, tokens privados y compartibles, fotos privadas, ZIP, expiración, regalos antiguos y dispositivos móviles. Los nueve E2E locales (incluidos dos con Service Worker real) y cuatro pruebas Node aisladas del Service Worker ya están automatizados en CI y no sustituyen estos recorridos integrados.
 7. Verificar el QR general `?promo=regalo` en el dominio personalizado, caché PWA, accesibilidad, rendimiento, errores y rollback.
-8. Definir retención y limpieza de fotos huérfanas; conservar el bucket público histórico solo para compatibilidad hasta resolver la migración de esos archivos.
+8. Definir retención y limpieza de fotos huérfanas, y programar el job ausente de limpieza de rate limits. Conservar el bucket público histórico solo para compatibilidad hasta resolver la migración de esos archivos.
 9. Decidir si afiliados se reactiva con RPCs seguras o se retira del alcance. Mantenerlo pausado hasta esa decisión.
 10. Definir el evento server-to-server de correo y, si se desea automatizar la confirmación de pagos, implementar y probar un webhook firmado. Hasta entonces, la aprobación de pagos continúa siendo manual.
 
