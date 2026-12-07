@@ -85,10 +85,10 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4–#17 integrados en `main`; commit de código validado `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`.
-- PR #11 añadió la suite inicial de E2E locales, PR #13 amplió navegación móvil y PR #15 añadió accesibilidad de teclado, cierre por Escape, retorno del foco y matriz responsiva de 320 a 1440 px.
-- Quality checks #956 pasó en `main`: 66 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 63/63 pruebas Node, 7/7 E2E, Deno 2 y migraciones 004–011 con PostgreSQL 17. Las cuatro pruebas unitarias añadidas en PR #17 cubren el límite privado/público del Service Worker.
-- GitHub Pages #100 publicó correctamente en `https://eternosd79-source.github.io/lovecode/`; el workflow está validado, pero faltan el dominio personalizado y las pruebas conectadas a servicios reales.
+- GitHub: PR #4–#22 integrados en `main`; commit de código validado `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
+- PR #11 añadió la suite inicial de E2E; PR #13 y #15 reforzaron el menú móvil y la matriz responsiva; PR #17 añadió cuatro pruebas unitarias del Service Worker; PR #20 añadió dos E2E de Chromium para privacidad offline; PR #21 fijó las acciones de GitHub por SHA; PR #22 añadió SEO/PWA y su validador automático.
+- Quality checks #991 pasó en `main`: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales, 31 miniaturas, 63/63 pruebas Node, 9/9 E2E, Deno 2 y migraciones 004–011 con PostgreSQL 17. El validador SEO/PWA confirma seis URL canónicas públicas, siete páginas `noindex`, sitemap, robots y manifiesto relativo.
+- GitHub Pages #104 publicó correctamente en `https://eternosd79-source.github.io/lovecode/`; el build de Cloudflare Workers también pasó. Siguen pendientes la verificación DNS/TLS del dominio personalizado y las pruebas conectadas a servicios reales.
 - Supabase real: no modificada durante esta auditoría; no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
 - Producción: no declararla lista hasta reconciliar la instancia real, completar pruebas integradas y verificar el dominio.
 
