@@ -125,9 +125,10 @@ self.addEventListener('fetch', event => {
                 // Only the public storefront shell is eligible for offline fallback.
                 // Personalized gifts, admin screens, and order/tracking documents
                 // remain network-only and are never substituted with cached HTML.
+                const scopePath = new URL(self.registration.scope).pathname.replace(/\/?$/, '/');
                 if (
                     url.origin === self.location.origin &&
-                    (url.pathname === '/' || url.pathname === '/index.html')
+                    (url.pathname === scopePath || url.pathname === `${scopePath}index.html`)
                 ) {
                     const appShellUrl = new URL('./index.html', self.registration.scope).href;
                     const appShell = await caches.match(appShellUrl);
