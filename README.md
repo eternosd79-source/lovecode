@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#17 integrados en `main`. Código validado en `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`; Quality checks #956 y GitHub Pages #100 pasaron. La suite incluye 66 archivos JavaScript, 63/63 pruebas Node, 7/7 E2E, cuatro pruebas de privacidad del Service Worker, Deno 2 y PostgreSQL 17. Supabase real sigue intacta y el plan Free se mantiene.
+> Estado: PR #4–#22 integrados en `main`. Código validado en `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`; Quality checks #991 y GitHub Pages #104 pasaron, y Cloudflare Workers build pasó. La suite incluye 67 archivos JavaScript, 12 bloques inline, 143 recursos locales, 63/63 pruebas Node y 9/9 E2E. Supabase real sigue intacta y el plan Free se mantiene.
 
 ---
 
@@ -375,22 +375,22 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#17 están integrados en `main`. PR #15 reforzó la navegación móvil accesible; PR #17 añadió las pruebas aisladas del Service Worker. El commit de código validado es `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`.
+Los PR #4–#22 están integrados en `main`. PR #15 mejoró la navegación móvil accesible; PR #17 añadió pruebas unitarias del Service Worker; PR #20 añadió dos E2E reales de privacidad offline en Chromium; PR #21 fijó las acciones de GitHub por SHA; PR #22 cerró SEO y PWA. El commit de código validado es `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
 
-La ejecución de Quality checks #956 sobre el commit de código validado terminó correctamente:
-- 66 archivos JavaScript pasan el chequeo de sintaxis.
-- 10 scripts inline pasan sintaxis en 46 páginas HTML.
-- 141 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
-- 63 pruebas Node correctas, 0 fallos, incluidas cuatro regresiones aisladas del Service Worker.
-- 7/7 pruebas E2E de Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout, navegación móvil accesible (ARIA, Escape y foco) y ausencia de overflow a 320, 360, 390, 430, 768, 1024 y 1440 px.
+La ejecución de Quality checks #991 sobre el commit de código validado terminó correctamente:
+- 67 archivos JavaScript pasan el chequeo de sintaxis.
+- 12 scripts inline pasan sintaxis en 46 páginas HTML.
+- 143 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
+- 63 pruebas Node correctas, 0 fallos, incluidas cuatro regresiones unitarias aisladas del Service Worker.
+- 9/9 pruebas E2E de Chromium: catálogo, QR, filtros, vista previa, checkout, navegación móvil accesible, siete anchos de pantalla y dos escenarios reales del Service Worker (admin privado offline y shell público offline).
 - Deno 2 valida ambas funciones Edge.
 - Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
 
 Los E2E del navegador cubren la interfaz estática local. Las solicitudes HTTPS externas están bloqueadas durante esas pruebas: no se conecta a Supabase, no se crean pedidos y no se suben archivos. Por eso no sustituyen las pruebas conectadas de pedidos, cupones, autenticación y entrega contra la instancia real.
 
-El despliegue de GitHub Pages #100 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto valida el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
+El despliegue de GitHub Pages #104 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. El check de Cloudflare Workers también terminó correctamente en el commit validado. Esto no acredita todavía la verificación DNS/TLS del dominio personalizado ni los recorridos conectados a los servicios reales.
 
-Las cuatro pruebas nuevas del Service Worker validan que solo se precargue el shell público, que la navegación raíz tenga fallback offline, que `admin.html` quede en red y responda 503/no-store offline, y que las respuestas/tokens de Supabase no entren en CacheStorage.
+Las cuatro pruebas unitarias del Service Worker validan el precache público, el fallback del shell raíz offline, el 503/no-store de administración privada offline y la exclusión de respuestas y tokens de Supabase de CacheStorage. Dos E2E adicionales ejercitan estos límites en Chromium con el worker real y las solicitudes HTTPS externas bloqueadas.
 
 La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
 
@@ -403,4 +403,4 @@ deno check supabase/functions/send-order-email/index.ts
 bash scripts/test-sql-migration.sh
 ```
 
-**Estado:** código y E2E locales validados; integración real, dominio personalizado y pruebas de producción siguen pendientes.
+**Estado:** código, SEO/PWA y E2E locales validados; integración real, verificación del dominio y pruebas de producción siguen pendientes.
