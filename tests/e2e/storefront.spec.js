@@ -81,7 +81,7 @@ test("a premium preview opens the checkout wizard and supports safe navigation a
   await page.goto("/");
 
   const treeCard = page.locator(".product-card").filter({
-    has: page.getByRole("heading", { name: "Árbol Flores Doradas" }),
+    hasText: "Árbol Flores Doradas",
   });
   await treeCard.locator(".btn-preview").click();
 
@@ -98,7 +98,7 @@ test("a premium preview opens the checkout wizard and supports safe navigation a
 
   await page.locator("#btnNext").click();
   await expect(page.locator("#step2")).toHaveClass(/active/);
-  await expect(page.locator("#progressBar")).toHaveCSS("width", /.+/);
+  await expect(page.locator("#progressBar")).toHaveAttribute("style", /width:\\s*50%/);
 
   await page.locator("#btnNext").click();
   await expect(page.locator("#step3")).toHaveClass(/active/);
