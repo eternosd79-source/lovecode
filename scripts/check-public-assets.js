@@ -5,6 +5,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const excludedDirectories = new Set([
+  ".git",
+  ".next",
+  "node_modules",
+  "fa",
+  "thumbs_gen",
+]);
 const manifestPath = path.join(root, "manifest.json");
 const serviceWorkerPath = path.join(root, "sw.js");
 
