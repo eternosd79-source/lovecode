@@ -90,18 +90,17 @@ for (const file of noindexPages) {
 }
 
 const headers = read("_headers");
-const headerBlocks = headers.split(/\\r?\\n\\s*\\r?\\n/);
+const headerBlocks = headers.split(/\r?\n\s*\r?\n/);
 for (const file of noindexPages) {
   const headerBlock = headerBlocks.find(block => {
-    const firstLine = block.split(/\\r?\\n/, 1)[0];
+    const firstLine = block.split(/\r?\n/, 1)[0];
     return firstLine.trim() === "/" + file;
   });
   assert.ok(headerBlock, "_headers must define a response block for " + file);
   assert.match(
     headerBlock,
-    /^[ \\t]+X-Robots-Tag: noindex, nofollow$/mi,
+    /^[ \t]+X-Robots-Tag: noindex, nofollow$/mi,
     "_headers must send noindex for " + file
   );
 }
-
 console.log("SEO/PWA check passed: relative manifest scope, six canonical sitemap pages, crawler directives and seven noindex workflows.");
