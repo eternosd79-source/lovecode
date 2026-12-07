@@ -127,8 +127,10 @@ function checkHtmlLocalAssets() {
 
   for (const htmlFile of htmlFiles) {
     const html = fs.readFileSync(htmlFile, "utf8");
+    // Ignore commented-out examples and optional resources.
+    const activeHtml = html.replace(/<!--[\\s\\S]*?-->/g, "");
     let match;
-    while ((match = attributePattern.exec(html)) !== null) {
+    while ((match = attributePattern.exec(activeHtml)) !== null) {
       const resolved = resolveHtmlAsset(match[2], htmlFile);
       if (resolved) checked.add(resolved);
     }
