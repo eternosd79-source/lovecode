@@ -14,6 +14,7 @@ const orderAccessMigration = read("supabase/migrations/009_order_access_rpcs.sql
 const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.sql");
 const giftRuntimeMigration = read("supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql");
 const cronFixMigration = read("supabase/migrations/012_fix_gift_delivery_cron_schedule.sql");
+const advisorCleanupMigration = read("supabase/migrations/013_advisor_warning_cleanup.sql");
 const qualityWorkflow = read(".github/workflows/quality.yml");
 const denoConfig = JSON.parse(read("deno.json"));
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
@@ -149,6 +150,7 @@ test("migration CI matches the production PostgreSQL major version", () => {
     "010_private_gift_photos.sql",
     "011_gift_delivery_rate_limits_and_expiry.sql",
     "012_fix_gift_delivery_cron_schedule.sql",
+    "013_advisor_warning_cleanup.sql",
   ];
   const legacyMigrationPositions = legacyMigrationNames.map((name) => migrationRunner.indexOf(name));
   assert.ok(legacyMigrationPositions.every((position) => position >= 0));
@@ -234,28 +236,45 @@ test("cron cleanup correction uses Supabase's cron schema and is replay-safe", (
   assert.match(cronRegression, /v_deleted <> 2/);
 });
 
-test("bootstrap schema embeds migrations 008–012 without drift", () => {
+test("Supabase Advisor cleanup removes duplicate referral index and overlapping template SELECT policies", () => {
+  const runner = read("scripts/test-sql-migration.sh");
+  const regression = read("tests/sql/advisor-regression.sql");
+  assert.match(advisorCleanupMigration, /DROP INDEX IF EXISTS public\.idx_referrals_affiliate/);
+  assert.match(advisorCleanupMigration, /CREATE INDEX IF NOT EXISTS idx_referrals_affiliate_id/);
+  assert.match(advisorCleanupMigration, /DROP POLICY IF EXISTS templates_admin_manage/);
+  assert.match(advisorCleanupMigration, /templates_admin_insert/);
+  assert.match(advisorCleanupMigration, /templates_admin_update/);
+  assert.match(advisorCleanupMigration, /templates_admin_delete/);
+  assert.match(regression, /exactly one authenticated SELECT policy/);
+  assert.match(runner, /013_advisor_warning_cleanup\.sql[\s\S]*?013_advisor_warning_cleanup\.sql/);
+});
+
+test("bootstrap schema embeds migrations 008–013 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
   const marker11 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 011";
   const marker12 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 012";
+  const marker13 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 013";
   const i8 = bootstrapSchema.lastIndexOf(marker8);
   const i9 = bootstrapSchema.lastIndexOf(marker9);
   const i10 = bootstrapSchema.lastIndexOf(marker10);
   const i11 = bootstrapSchema.lastIndexOf(marker11);
   const i12 = bootstrapSchema.lastIndexOf(marker12);
+  const i13 = bootstrapSchema.lastIndexOf(marker13);
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
   const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10 && i12 > i11, "bootstrap schema contains migrations 008–012");
+  const h13 = bootstrapSchema.lastIndexOf("-- ============================================================", i13);
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10 && i12 > i11 && i13 > i12, "bootstrap schema contains migrations 008–013");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
   assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
-  assert.equal(bootstrapSchema.slice(h12).trim(), cronFixMigration.trim());
+  assert.equal(bootstrapSchema.slice(h12, h13).trim(), cronFixMigration.trim());
+  assert.equal(bootstrapSchema.slice(h13).trim(), advisorCleanupMigration.trim());
   assert.match(giftRuntimeMigration, /JOIN pg_namespace AS n ON n\.oid = e\.extnamespace/);
   assert.match(giftRuntimeMigration, /%I\.job/);
   assert.match(giftRuntimeMigration, /%I\.schedule/);
@@ -551,13 +570,16 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 011");
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
   const i12 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 012");
+  const i13 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 013");
   const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && h12 > h11 && i12 > i11);
+  const h13 = bootstrapSchema.lastIndexOf("-- ============================================================", i13);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && h12 > h11 && i12 > i11 && h13 > h12 && i13 > i12);
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
   assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
-  assert.equal(bootstrapSchema.slice(h12).trim(), cronFixMigration.trim());
+  assert.equal(bootstrapSchema.slice(h12, h13).trim(), cronFixMigration.trim());
+  assert.equal(bootstrapSchema.slice(h13).trim(), advisorCleanupMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {
