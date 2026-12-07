@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "security/**"
+      - "quality/**"
   pull_request:
     branches:
       - main
@@ -17,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_DB: lovecode_test
           POSTGRES_USER: postgres
@@ -50,6 +51,9 @@ jobs:
 
       - name: Type-check gift delivery Edge Function
         run: deno check supabase/functions/get-gift-content/index.ts
+
+      - name: Type-check order notification Edge Function
+        run: deno check supabase/functions/send-order-email/index.ts
 
       - name: Run JavaScript and security regression suite
         run: npm test

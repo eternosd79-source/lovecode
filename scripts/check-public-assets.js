@@ -5,6 +5,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
+const excludedDirectories = new Set([
+  ".git",
+  ".next",
+  "node_modules",
+  "fa",
+  "thumbs_gen",
+]);
 const manifestPath = path.join(root, "manifest.json");
 const serviceWorkerPath = path.join(root, "sw.js");
 
@@ -44,6 +51,95 @@ function resolveLocalAsset(rawValue, source) {
   return relativePath;
 }
 
+function collectHtmlFiles(directory, result = []) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolutePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (!excludedDirectories.has(entry.name)) {
+        collectHtmlFiles(absolutePath, result);
+      }
+      continue;
+    }
+    if (entry.isFile() && entry.name.toLowerCase().endsWith(".html")) {
+      result.push(absolutePath);
+    }
+  }
+  return result;
+}
+
+function resolveHtmlAsset(rawValue, htmlFile) {
+  const value = rawValue.trim();
+  if (
+    !value ||
+    value.startsWith("#") ||
+    /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value)
+  ) {
+    return null;
+  }
+
+  const pathname = value.split(/[?#]/, 1)[0];
+  if (!pathname) return null;
+
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    throw new Error(
+      "Invalid URL encoding in " + path.relative(root, htmlFile) + ": " + value
+    );
+  }
+
+  const baseDirectory = decoded.startsWith("/")
+    ? root
+    : path.dirname(htmlFile);
+  let absolutePath = path.resolve(baseDirectory, decoded.replace(/^\/+/, ""));
+
+  if (!absolutePath.startsWith(root + path.sep) && absolutePath !== root) {
+    throw new Error(
+      "Local HTML asset escapes repository root in " +
+        path.relative(root, htmlFile) + ": " + value
+    );
+  }
+
+  if (fs.existsSync(absolutePath) && fs.statSync(absolutePath).isDirectory()) {
+    absolutePath = path.join(absolutePath, "index.html");
+  } else if (
+    !path.extname(absolutePath) &&
+    !fs.existsSync(absolutePath) &&
+    fs.existsSync(path.join(absolutePath, "index.html"))
+  ) {
+    absolutePath = path.join(absolutePath, "index.html");
+  }
+
+  if (!fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) {
+    throw new Error(
+      "Missing local HTML asset in " + path.relative(root, htmlFile) + ": " + value
+    );
+  }
+
+  return path.relative(root, absolutePath);
+}
+
+function checkHtmlLocalAssets() {
+  const htmlFiles = collectHtmlFiles(root).sort();
+  const checked = new Set();
+  const attributePattern = /\b(?:src|href|poster)\s*=\s*(["'])(.*?)\1/gi;
+
+  for (const htmlFile of htmlFiles) {
+    const html = fs.readFileSync(htmlFile, "utf8");
+    // Ignore commented-out examples and optional resources.
+    const activeHtml = html.replace(/<!--[\s\S]*?-->/g, "");
+    attributePattern.lastIndex = 0;
+    let match;
+    while ((match = attributePattern.exec(activeHtml)) !== null) {
+      const resolved = resolveHtmlAsset(match[2], htmlFile);
+      if (resolved) checked.add(resolved);
+    }
+  }
+
+  return { htmlFiles: htmlFiles.length, assets: [...checked] };
+}
+
 function checkManifest() {
   const manifest = JSON.parse(readText(manifestPath));
   const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
@@ -76,11 +172,15 @@ function checkServiceWorker() {
 }
 
 try {
-  const checked = [...new Set([...checkManifest(), ...checkServiceWorker()])];
+  const pwaAssets = [...new Set([...checkManifest(), ...checkServiceWorker()])];
+  const htmlResult = checkHtmlLocalAssets();
+  const checked = new Set([...pwaAssets, ...htmlResult.assets]);
+
   process.stdout.write(
-    `Public asset check passed: ${checked.length} local PWA and Service Worker assets exist.\n`
+    "Public asset check passed: " + checked.size +
+      " local assets and " + htmlResult.htmlFiles + " HTML pages checked.\n"
   );
 } catch (error) {
-  process.stderr.write(`Public asset check failed: ${error.message}\n`);
+  process.stderr.write("Public asset check failed: " + error.message + "\n");
   process.exit(1);
 }

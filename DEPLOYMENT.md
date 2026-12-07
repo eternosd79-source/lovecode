@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual:** la rama `security/hardening-2026-12` contiene endurecimiento de código y pruebas automáticas. No está fusionada en `main`, no está desplegada, las migraciones 008–010 no están validadas en staging y el proyecto Supabase conectado no tiene Edge Functions desplegadas ni un entorno staging. No uses este documento como autorización para publicar directamente.
+**Estado actual — 6 de diciembre de 2026:** la integración inicial está en `main` (commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`). El cierre adicional está preparado en el PR #4, abierto como borrador y no fusionado. CI está verde en su SHA actual: 61 archivos JS, 10 bloques inline, 105 recursos locales, 58/58 pruebas Node, ambas Edge Functions verificadas y replay SQL 004–011 en PostgreSQL 17. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. No ejecutes migraciones en producción todavía.
 
 ## 1. Plataforma y publicación estática
 
@@ -19,18 +19,18 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 ### Si ya existe una instancia con pedidos
 
 1. Haz un backup completo.
-2. Crea una instancia de staging y copia la estructura/datos de prueba necesarios.
+2. Como el proyecto debe seguir en Supabase Free, no crees ramas ni proyectos Supabase adicionales. Restaura un backup sanitizado en un entorno local de PostgreSQL 17 para ensayar el esquema y las migraciones.
 3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El historial real de la instancia no refleja todas las políticas y funciones que ya existen; no vuelvas a ejecutar 004–007 a ciegas.
-4. En el clon de staging, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
-5. Ejecuta en este orden `supabase/migrations/009_order_access_rpcs.sql` y `supabase/migrations/010_private_gift_photos.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
+4. En el clon local PostgreSQL 17, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
+5. Ejecuta en este orden `supabase/migrations/009_order_access_rpcs.sql`, `supabase/migrations/010_private_gift_photos.sql` y `supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql`. Revisa los errores SQL, las políticas activas, los permisos de las vistas heredadas y el acceso a Storage en Supabase.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
 ### Si es una instalación nueva
 
-Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009 y 010 al final. No detengas el script antes de completar las tres migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009 y 010. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta `supabase_schema.sql` completo, ya que incluye el esquema y las migraciones 008, 009, 010 y 011 al final. No detengas el script antes de completar las cuatro migraciones. Alternativamente, instala la cadena de migraciones en orden: 008, 009, 010 y 011. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–010 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
+Las migraciones 008–011 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
 
 ## 3. Variables y secretos
 
@@ -44,7 +44,7 @@ Nunca expongas estas variables en Netlify como código descargable ni en archivo
 
 Los secretos de la función `send-order-email` se configuran en Supabase Edge Function Secrets. La función requiere `EDGE_SHARED_SECRET` y no debe invocarse directamente desde el navegador. El envío automático está desactivado desde checkout hasta conectar un evento confiable de servidor.
 
-La configuración `window.__ENV` solo se utiliza si existe un paso de inyección en el despliegue. Las variables de Netlify no se convierten automáticamente en variables JavaScript del navegador en un sitio estático.
+La configuración `window.__ENV` solo se utiliza si existe un paso de inyección en el despliegue. Las variables de Netlify no se convierten automáticamente en variables JavaScript del navegador en un sitio estático. Las funciones Edge usan `https://corazoncodigo.me` como origen CORS predeterminado. Si se publica en otro dominio, configura `ALLOWED_ORIGINS` con una lista separada por comas en Edge Function Secrets; no añadas dominios no controlados.
 
 ## 4. Pagos y operación administrativa
 
@@ -60,7 +60,7 @@ En local o CI:
 npm test
 ```
 
-En staging, además, completa:
+En el entorno local de pruebas, además, completa:
 
 - Pedido de cada plan y precio correcto calculado en servidor.
 - Cupón válido, inválido, expirado y reutilizado.
@@ -79,7 +79,7 @@ En staging, además, completa:
 
 1. Revisa el pull request y exige CI verde.
 2. Haz backup de Supabase.
-3. Aplica la migración en staging y guarda evidencias de las pruebas.
+3. Aplica la migración en el clon local PostgreSQL 17 y guarda evidencias de las pruebas.
 4. Fusiona el pull request a `main` solo tras revisión.
 5. Despliega Netlify y prueba una compra de extremo a extremo.
 6. Monitorea errores, pedidos, almacenamiento y políticas.
@@ -90,7 +90,7 @@ En staging, además, completa:
 - El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. Despliega `get-gift-content` para emitir URLs firmadas de una hora a partir de un token de regalo válido.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI no equivale a pruebas E2E ni a pentesting.
-- El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La validación de su experiencia de entrada sigue pendiente en staging.
+- El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La validación de su experiencia de entrada sigue pendiente en el entorno de integración local antes de probarlo en el sitio publicado.
 
 
 ## Catálogo de planes
@@ -106,11 +106,11 @@ Los pedidos Ultra con opción ZIP deben cumplir uno de estos flujos:
 
 La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra y beneficio ZIP. El listado administrativo devuelve solamente `zip_ready`, no la URL privada del archivo. No devuelvas la URL ZIP en respuestas accesibles desde el navegador.
 
-## Almacenamiento privado y entrega de regalos (migración 010)
+## Almacenamiento privado, entrega y rate limiting (migraciones 010–011)
 
-1. Aplica `supabase/migrations/010_private_gift_photos.sql` después de 009.
-2. Despliega la Edge Function: `supabase functions deploy get-gift-content`.
-3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. Nunca las copies a Netlify ni al navegador.
-4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función valida ese token contra `get_gift_by_token`, que solo entrega regalos activos; luego firma las fotos privadas durante una hora.
-5. Prueba una foto nueva en staging: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados y URL firmada funcionando solo desde un enlace válido.
+1. Aplica `supabase/migrations/010_private_gift_photos.sql` después de 009 y luego `supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql`.
+2. Despliega la Edge Function: `supabase functions deploy get-gift-content` después de aplicar 011; la función exige el RPC de rate limit.
+3. Confirma que `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` están configuradas como secretos/variables de servidor de Supabase. `GIFT_RATE_LIMIT_SECRET` es opcional; si se omite, el HMAC usa la service-role key solo dentro del servidor. Nunca copies secretos a Netlify ni al navegador.
+4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
+5. Prueba una foto nueva en el entorno de integración local: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
 6. Los archivos antiguos de `user_uploads` permanecen públicos para no romper regalos ya compartidos. No muevas ni borres esos objetos hasta completar un procedimiento separado de migración y comprobar los enlaces históricos.

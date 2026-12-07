@@ -15,6 +15,13 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END;
 $roles$;
 
+DO $roles$
+BEGIN
+  CREATE ROLE service_role NOLOGIN BYPASSRLS;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END;
+$roles$;
+
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS storage;
 
@@ -33,14 +40,31 @@ CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid
 LANGUAGE sql
 STABLE
-AS $$
+AS $authuid$
   SELECT NULLIF(auth.jwt() ->> 'sub', '')::uuid;
-$$;
+$authuid$;
+
+CREATE OR REPLACE FUNCTION auth.role()
+RETURNS text
+LANGUAGE sql
+STABLE
+AS $authrole$
+  SELECT COALESCE(auth.jwt() ->> 'role', NULLIF(current_setting('request.jwt.claim.role', true), ''));
+$authrole$;
+
+CREATE OR REPLACE FUNCTION public.uuid_generate_v4()
+RETURNS uuid
+LANGUAGE sql
+VOLATILE
+AS $uuidv4$
+  SELECT gen_random_uuid();
+$uuidv4$;
 
 GRANT USAGE ON SCHEMA auth, storage TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
-GRANT TEMP ON DATABASE lovecode_test TO anon, authenticated;
+GRANT TEMP ON DATABASE lovecode_test TO anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA public TO service_role;
 
 CREATE TABLE public.templates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

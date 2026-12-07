@@ -11,6 +11,9 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const migration = read("supabase/migrations/008_security_hardening.sql");
 const orderAccessMigration = read("supabase/migrations/009_order_access_rpcs.sql");
 const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.sql");
+const giftRuntimeMigration = read("supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql");
+const qualityWorkflow = read(".github/workflows/quality.yml");
+const denoConfig = JSON.parse(read("deno.json"));
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
 const supabaseFunctionConfig = read("supabase/config.toml");
 const mainFixed = read("js/main-fixed.js");
@@ -41,6 +44,113 @@ const config = read("js/config.js");
 const errorHandler = read("js/error-handler.js");
 const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
+
+
+test("Edge Functions default to the canonical production origin and support explicit overrides", () => {
+  for (const source of [giftContentFunction, emailFunction]) {
+    assert.ok(source.includes('"https://corazoncodigo.me"'));
+    assert.ok(source.includes('Deno.env.get("ALLOWED_ORIGINS")'));
+    assert.doesNotMatch(source, /https:\/\/lovecod\.netlify\.app/);
+  }
+});
+
+test("expired gifts are blocked before the scheduled expiry job runs", () => {
+  assert.match(giftRuntimeMigration, /CREATE OR REPLACE FUNCTION public\.get_gift_by_token/);
+  assert.match(giftRuntimeMigration, /AND \(o\.expires_at IS NULL OR o\.expires_at > now\(\)\)/);
+  assert.match(giftRuntimeMigration, /THEN 'expired'/);
+  assert.match(giftRuntimeMigration, /JOIN pg_namespace AS n ON n\.oid = e\.extnamespace/);
+  assert.match(giftRuntimeMigration, /%I\.job/);
+  assert.match(giftRuntimeMigration, /%I\.schedule/);
+  assert.match(giftRuntimeMigration, /%I\.unschedule/);
+  assert.match(giftRuntimeMigration, /DELETE FROM private\.api_rate_limits/);
+  assert.match(giftRuntimeMigration, /RETURN v_total_deleted/);
+  assert.match(giftContentFunction, /get_gift_by_token/);
+  assert.ok(giftContentFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
+  assert.ok(emailFunction.includes('import { createClient } from "npm:@supabase/supabase-js@2.120.0";'));
+  assert.match(giftContentFunction, /Deno\.serve/);
+  assert.match(emailFunction, /Deno\.serve/);
+  assert.doesNotMatch(giftContentFunction, /deno\.land\/std@/);
+  assert.doesNotMatch(emailFunction, /deno\.land\/std@/);
+});
+
+test("public gift delivery uses a server-side fixed-window rate limit", () => {
+  assert.match(giftRuntimeMigration, /CREATE TABLE IF NOT EXISTS public\.gift_delivery_rate_limits/);
+  assert.match(giftRuntimeMigration, /ALTER TABLE public\.gift_delivery_rate_limits ENABLE ROW LEVEL SECURITY/);
+  assert.match(giftRuntimeMigration, /GRANT EXECUTE ON FUNCTION public\.consume_gift_delivery_rate_limit[\s\S]*?TO service_role/);
+  assert.match(giftRuntimeMigration, /REVOKE ALL ON FUNCTION public\.consume_gift_delivery_rate_limit[\s\S]*?FROM PUBLIC, anon, authenticated/);
+  assert.match(giftContentFunction, /consume_gift_delivery_rate_limit/);
+  assert.match(giftContentFunction, /RATE_LIMIT_REQUESTS = 30/);
+  assert.match(giftContentFunction, /name: "HMAC"/);
+  assert.match(giftContentFunction, /"Retry-After"/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.consume_public_rpc_rate_limit/);
+  assert.match(migration, /private\.api_rate_limit_secret/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.consume_public_rpc_rate_limit/);
+  assert.match(migration, /consume_public_rpc_rate_limit\('create-order', 5, 60\)/);
+  assert.match(migration, /consume_public_rpc_rate_limit\('validate-promo-code', 20, 60\)/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_gift_delivery_rate_limit/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_order_creation_rate_limit/);
+  assert.match(read("tests/sql/security-regression.sql"), /test_promo_validation_rate_limit/);
+});
+
+test("public asset checker ignores browser-internal URL schemes", () => {
+  const assetChecker = read("scripts/check-public-assets.js");
+  assert.ok(assetChecker.includes("[a-z][a-z0-9+.-]*:"));
+});
+
+test("public asset checker ignores optional resources inside HTML comments", () => {
+  const assetChecker = read("scripts/check-public-assets.js");
+  assert.ok(assetChecker.includes("const activeHtml = html.replace("));
+  assert.ok(assetChecker.includes("attributePattern.lastIndex = 0"));
+});
+
+test("PWA caches only the public app shell for offline startup", () => {
+  const serviceWorker = read("sw.js");
+  assert.ok(serviceWorker.includes("cc-v4.1.5"));
+  const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
+  const assetsEnd = serviceWorker.indexOf("];", assetsStart);
+  assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
+  const staticAssets = serviceWorker.slice(assetsStart, assetsEnd);
+  for (const asset of [
+    "./index.html",
+    "./manifest.json",
+    "./favicon.svg",
+    "./style.css?v=10",
+    "./logo-mark.svg",
+  ]) {
+    assert.ok(staticAssets.includes(asset), `missing offline app-shell asset: ${asset}`);
+  }
+  assert.ok(serviceWorker.includes("const scopePath = new URL(self.registration.scope)"));
+  assert.ok(serviceWorker.includes("url.pathname === scopePath"));
+  assert.ok(serviceWorker.includes("${scopePath}index.html"));
+  assert.ok(serviceWorker.includes("Personalized gifts, admin screens, and order/tracking documents"));
+  assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
+  const assetChecker = read("scripts/check-public-assets.js");
+  assert.ok(assetChecker.includes("checkServiceWorker"));
+  assert.ok(assetChecker.includes("checkHtmlLocalAssets"));
+  assert.ok(assetChecker.includes("attributePattern.lastIndex = 0"));
+  assert.ok(assetChecker.includes("Missing local HTML asset"));
+  assert.ok(assetChecker.includes("html.replace(/<!--"));
+});
+
+test("migration CI matches the production PostgreSQL major version", () => {
+  assert.match(qualityWorkflow, /image: postgres:17/);
+  assert.equal(denoConfig.nodeModulesDir, "auto");
+  assert.match(qualityWorkflow, /deno check supabase\/functions\/send-order-email\/index\.ts/);
+  const migrationRunner = read("scripts/test-sql-migration.sh");
+  const legacyMigrationNames = [
+    "004_admin_rls_orders.sql",
+    "005_admin_delete_insert_orders.sql",
+    "006_search_order_function.sql",
+    "007_rls_improvements_and_security.sql",
+    "008_security_hardening.sql",
+    "009_order_access_rpcs.sql",
+    "010_private_gift_photos.sql",
+    "011_gift_delivery_rate_limits_and_expiry.sql",
+  ];
+  const legacyMigrationPositions = legacyMigrationNames.map((name) => migrationRunner.indexOf(name));
+  assert.ok(legacyMigrationPositions.every((position) => position >= 0));
+  assert.deepEqual(legacyMigrationPositions, [...legacyMigrationPositions].sort((a, b) => a - b));
+});
 
 test("all template pages include the shared personalization bridge", () => {
   const directories = fs.readdirSync(root, { withFileTypes: true }).filter(entry => entry.isDirectory());
@@ -101,20 +211,28 @@ test("PWA manifest contains no references to missing screenshots", () => {
   assert.doesNotMatch(manifest, /"screenshots"\s*:/);
 });
 
-test("bootstrap schema embeds migrations 008–010 without drift", () => {
+test("bootstrap schema embeds migrations 008–011 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
+  const marker11 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 011";
   const i8 = bootstrapSchema.lastIndexOf(marker8);
   const i9 = bootstrapSchema.lastIndexOf(marker9);
   const i10 = bootstrapSchema.lastIndexOf(marker10);
+  const i11 = bootstrapSchema.lastIndexOf(marker11);
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9, "bootstrap schema contains migrations 008–010");
+  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10, "bootstrap schema contains migrations 008–011");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
+  assert.match(giftRuntimeMigration, /JOIN pg_namespace AS n ON n\.oid = e\.extnamespace/);
+  assert.match(giftRuntimeMigration, /%I\.job/);
+  assert.match(giftRuntimeMigration, /%I\.schedule/);
+  assert.match(giftRuntimeMigration, /%I\.unschedule/);
 });
 
 test("orders require an admin role for direct table access", () => {
@@ -344,13 +462,24 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.3"));
-  assert.ok(serviceWorker.includes("/style.css?v=10"));
-  assert.ok(serviceWorker.includes("/logo-mark.svg"));
-  assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
-  assert.match(indexHtml, /style\.css\?v=10/);
-  assert.match(indexHtml, /fonts\.gstatic\.com/);
-  assert.match(indexHtml, /PayPhone\.jpeg["'][^>]*loading="lazy"/);
+  assert.ok(serviceWorker.includes("cc-v4.1.5"));
+  const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
+  const assetsEnd = serviceWorker.indexOf("];", assetsStart);
+  assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
+  const staticAssets = serviceWorker.slice(assetsStart, assetsEnd);
+  for (const asset of [
+    "./index.html",
+    "./manifest.json",
+    "./favicon.svg",
+    "./style.css?v=10",
+    "./logo-mark.svg",
+  ]) {
+    assert.ok(staticAssets.includes(asset));
+  }
+  assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
+  assert.ok(indexHtml.includes("style.css?v=10"));
+  assert.ok(indexHtml.includes("fonts.gstatic.com"));
+  assert.ok(indexHtml.includes("PayPhone.jpeg") && indexHtml.includes('loading="lazy"'));
 });
 
 test("service worker does not store Supabase API responses", () => {
@@ -392,10 +521,13 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const i10 = bootstrapSchema.lastIndexOf("CORAZONCODIGO — MIGRATION 010");
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9);
+  const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 011");
+  const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && i11 > i10);
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
-  assert.equal(bootstrapSchema.slice(h10).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
+  assert.equal(bootstrapSchema.slice(h11).trim(), giftRuntimeMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {

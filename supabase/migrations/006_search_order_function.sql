@@ -1,3 +1,8 @@
+-- Migration 007 replaces this legacy signature with a narrow result projection.
+-- Drop it first because PostgreSQL does not allow renaming input parameters
+-- through CREATE OR REPLACE FUNCTION.
+DROP FUNCTION IF EXISTS public.search_order_by_id(TEXT);
+
 -- Función para buscar órdenes por el ID corto o largo ignorando mayúsculas y el '#'
 CREATE OR REPLACE FUNCTION search_order_by_id(search_term TEXT)
 RETURNS SETOF orders AS $$

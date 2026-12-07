@@ -4,6 +4,8 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
+> Estado: desarrollo de cierre en PR #4 (borrador). El CI del 6 de diciembre de 2026 está verde; Supabase de producción aún no se ha modificado y el proyecto no se debe considerar listo para producción.
+
 ---
 
 ## 📋 Tabla de Contenidos
@@ -58,7 +60,7 @@
 - 📋 Wizard de 4 pasos para personalización
 - 🔍 Búsqueda de órdenes previas
 - 📤 Descarga de ZIP (código fuente)
-- 🤝 Sistema de afiliados con comisiones
+- 🤝 Módulo de afiliados preparado (operaciones temporalmente pausadas hasta completar sus RPCs seguras)
 - 📱 PWA (Responsive + Offline)
 - 🔔 Mensajes de estado con Toast
 - 🎬 Previsualización en tiempo real
@@ -144,7 +146,7 @@ Wizard Checkout (checkout.js)
    ↓
 Validar (Sanitizer.js)
    ↓
-Crear orden (RPC insert_order_safe)
+Crear orden (RPC create_order_secure)
    ↓
 Supabase (BD + Storage)
    ↓
@@ -190,7 +192,9 @@ Usuario recibe regalo digital ✨
 ## 🚀 Setup Local
 
 ### Requisitos
-- Node.js 16+ (para testing, opcional)
+- Node.js 20+ (pruebas automatizadas)
+- Deno 2 (comprobación de Edge Functions)
+- PostgreSQL 17 (reproducción local de migraciones y regresiones SQL)
 - Git
 - Editor de código (VS Code recomendado)
 - Navegador moderno
@@ -198,25 +202,24 @@ Usuario recibe regalo digital ✨
 ### Instalación
 ```bash
 # 1. Clonar repositorio
-git clone https://github.com/tuuser/lovecode.git
+git clone https://github.com/eternosd79-source/lovecode.git
 cd lovecode
 
-# 2. Copiar variables de entorno
-cp .env.example .env.local
-
-# 3. Editar .env.local (opcional en dev, usa fallback)
-# VITE_SUPABASE_URL=...
-# VITE_SUPABASE_KEY=...
-
-# 4. Iniciar servidor local
-# Opción A: Python 3
+# 2. Servir el sitio estático en local (no requiere bundler)
 python3 -m http.server 8000
 
-# Opción B: Node.js (http-server)
-npx http-server
+# 3. Abrir http://localhost:8000
 
-# 5. Abrir en navegador
-open http://localhost:8000
+# 4. Ejecutar verificaciones del frontend
+npm test
+
+# 5. Comprobar las dos funciones Edge (Deno 2)
+deno check supabase/functions/get-gift-content/index.ts
+deno check supabase/functions/send-order-email/index.ts
+
+# 6. Con PostgreSQL 17 local y DATABASE_URL configurado,
+# reproducir migraciones 004–011 y regresiones SQL:
+bash scripts/test-sql-migration.sh
 ```
 
 ### Testing Local
@@ -238,13 +241,11 @@ open http://localhost:8000
 
 ## 📦 Deploy
 
-El proyecto es un sitio estático HTML/CSS/JavaScript alojado en Netlify. La rama de
-endurecimiento actual no está fusionada ni desplegada. El procedimiento vigente,
-incluyendo el orden de migraciones Supabase 008–010, está en
+El proyecto es un sitio estático HTML/CSS/JavaScript. La integración inicial está en `main`; la rama de cierre `quality/completion-2026-12` contiene pruebas y endurecimiento adicionales. El procedimiento de verificación local y el orden de migraciones Supabase 008–011 están en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
-Primero ejecuta CI, sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md), valida Supabase staging y revisa el pull request.
+Primero ejecuta CI, sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md), valida las migraciones en PostgreSQL 17 local y revisa el pull request. No crees ramas/proyectos adicionales de Supabase; el plan Free se mantiene.
 
 ---
 
@@ -320,14 +321,15 @@ Sí, en el editor puedes:
 
 ### ¿Funciona offline?
 Parcialmente:
-- ✅ Ver experiencias creadas (con Service Worker)
+- ✅ Abrir la carcasa pública del catálogo cuando ya se instaló el Service Worker.
+- ❌ Pedidos, rastreo y regalos personalizados requieren conexión; esas páginas no se guardan en caché.
 - ❌ Crear nuevas (necesita internet)
 
 ### ¿Es seguro mi información?
 Sí:
 - 🔒 Credenciales centralizadas (env-config.js)
 - 🔒 XSS protection (sanitizer.js)
-- 🔒 RLS en Supabase
+- 🔒 El repositorio contiene migraciones RLS y pruebas de regresión; la instancia Supabase activa aún no las ha recibido, por lo que esto no certifica la seguridad de producción.
 - 🔒 HTTPS obligatorio
 - 🔒 Audit log de cambios
 
@@ -355,9 +357,9 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 ---
 
-**Última actualización**: 30 de Abril de 2026  
+**Última actualización**: 6 de diciembre de 2026  
 **Versión**: 3.1.0  
-**Status**: ✅ Producción
+**Status**: Validación técnica; pendiente cierre de integración
 
 ## Seguridad y estado del proyecto
 
@@ -371,15 +373,24 @@ El QR promocional abre el catálogo con una invitación a probar una experiencia
 
 Este QR no identifica a quien lo distribuye ni guarda atribución personal. El QR de seguimiento de un regalo se genera por separado después de crear el pedido.
 
-### Estado de publicación
+### Estado de publicación — 6 de diciembre de 2026
 
-Los cambios de seguridad se mantienen en la rama de trabajo hasta completar pruebas automatizadas, validar el esquema de Supabase en un entorno de pruebas y confirmar el flujo completo de creación, pago, activación y entrega. No se deben ejecutar migraciones en producción ni fusionar el cambio mientras el historial de la base de datos siga sin reconciliarse.
+La integración inicial está en `main` desde el commit 431aa66f8091b4486e9ca6948a36a1160a0becb3. El cierre adicional de código está preparado en el PR #4, que permanece abierto en borrador y no está fusionado.
 
-Para ejecutar las comprobaciones locales (Node.js 20+):
+La última ejecución de GitHub Actions para la rama de cierre pasó:
+- 61 archivos JavaScript pasan el chequeo de sintaxis.
+- 10 scripts inline pasan sintaxis en 45 páginas HTML.
+- 105 recursos locales comprobados y 45 páginas HTML escaneadas.
+- 58 pruebas Node correctas, 0 fallos.
+- Deno 2 valida ambas funciones Edge.
+- Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
 
+La instancia Supabase real no ha sido modificada: no se aplicaron migraciones, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene. El PR #4 no debe fusionarse hasta revisar el diff y resolver el plan de integración real de Supabase.
+
+Para ejecutar las verificaciones:
 ```bash
 npm test
+bash scripts/test-sql-migration.sh
 ```
 
-**Última revisión:** 4 de diciembre de 2026  
-**Estado:** validación técnica en curso; no declarar producción lista hasta cerrar las pruebas de integración.
+**Estado:** código de cierre validado en CI; integración real, E2E y publicación siguen pendientes.

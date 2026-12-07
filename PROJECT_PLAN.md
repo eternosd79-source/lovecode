@@ -1,70 +1,98 @@
 # CorazónCódigo — Plan de cierre técnico
 
-**Revisión:** 4 de diciembre de 2026  
-**Rama de trabajo:** `security/hardening-2026-12`  
-**Objetivo:** entregar un flujo estable para crear regalos digitales, ofrecer una experiencia gratuita desde un QR general y gestionar pedidos de forma segura, manteniendo Supabase en el plan gratuito.
+**Revisión:** 6 de diciembre de 2026  
+**Rama de trabajo:** `quality/completion-2026-12`  
+**PR de revisión:** #4 (borrador, abierto, no fusionado)  
+**Objetivo:** cerrar el código del flujo de regalos digitales, validar su calidad y dejar la integración de Supabase para la última fase, manteniendo el plan gratuito.
 
-## Alcance final
+## Porcentajes de avance
 
-El proyecto incluye catálogo de experiencias, personalización, checkout seguro, pedidos, aprobación administrativa, seguimiento privado, enlace de regalo compartible, entrega de fotos privadas, QR promocional general y QR individual de seguimiento.
+| Área | Avance estimado | Qué significa |
+|---|---:|---|
+| Código de cierre en la rama | **95%** | El CI completo está verde; faltan revisión, integración con main y algún alcance opcional desactivado. |
+| Proyecto completo | **70%** | El código está preparado, pero la base real, los despliegues y las pruebas E2E no están completados. |
+| Preparación para producción | **30%** | Las pruebas automatizadas pasan; no hay migración ni validación de producción. |
 
-El QR promocional utiliza `?promo=regalo`, muestra la invitación gratuita de 24 horas y filtra las experiencias gratuitas. No almacena datos de quien lo distribuye. El QR de seguimiento se genera para cada pedido y abre el enlace privado correspondiente.
+Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub. No se considera 100% hasta cerrar la integración final y probar el flujo real.
 
-## Etapas de cierre
+## Etapas
 
-| Etapa | Entregable | Criterio de finalización |
+| Etapa | Estado | Criterio |
 |---|---|---|
-| 1. Alcance y experiencia | Catálogo, personalización, QR general y navegación | Sin pantallas ni flujos que estén fuera del producto acordado |
-| 2. Pedidos y pagos | Creación server-side, validación de precios/promos y aprobación administrativa | El navegador no puede marcar pedidos como pagados ni modificar datos sensibles |
-| 3. Seguridad de datos | RLS, vistas seguras, funciones privilegiadas, tokens separados | Pruebas SQL de permisos y acceso mínimo aprobadas |
-| 4. Fotos y entrega | Bucket privado, enlaces firmados y entrega de ZIP Ultra | Las fotos nuevas no son accesibles por lectura anónima |
-| 5. Calidad | Pruebas Node, sintaxis, recursos PWA, Deno y PostgreSQL | CI verde en el commit actual y pruebas de regresión completas |
-| 6. Publicación | Staging, respaldo, validación E2E, despliegue y rollback | Compra de prueba completa y verificación posterior al despliegue |
+| 1. Alcance y experiencia | Completada en código | Catálogo, personalización, QR general, navegación y recursos locales comprobados |
+| 2. Pedidos y pagos | Completada en código; pago manual | RPC de creación, cálculo de precios y promociones en servidor, aprobación administrativa; la confirmación de pago sigue siendo manual |
+| 3. Seguridad de datos | Completada en código/CI | Migraciones versionadas, separación de tokens, RLS, RPCs y regresiones aprobadas en PostgreSQL 17 |
+| 4. Fotos y entrega | Completada en código/CI | Bucket privado preparado, URLs firmadas, rate limiting y bloqueo inmediato de regalos vencidos |
+| 5. Calidad | Completada en CI | Sintaxis, scripts inline, recursos HTML/PWA, Deno y replay de migraciones |
+| 6. Integración y publicación | Pendiente | Reconciliación real de Supabase, backup, despliegue Edge, E2E y verificación posterior |
 
-## Estado técnico conocido
+## Evidencia de CI — SHA actual de cierre
 
-- GitHub conserva los cambios en una rama separada y en un pull request en borrador.
-- La CI del historial reciente ha ejecutado validaciones JavaScript, pruebas Node, comprobaciones Deno y regresiones PostgreSQL.
-- El historial actual de Supabase solo registra las migraciones `002`, `003` y `20260413215000`; por tanto, todavía se debe reconstruir la secuencia de actualización antes de tocar la instancia.
-- La rama de Supabase figura con estado `MIGRATIONS_FAILED`. El proyecto aparece activo, pero eso no demuestra que el esquema esté listo para recibir las migraciones.
-- La cuenta conectada solo tiene un proyecto Supabase y no hay Edge Functions desplegadas; la función `get-gift-content` existe en el repositorio, pero no en el proyecto activo.
-- La migración 008 debe revisarse contra el esquema real; la 009 restringe el acceso directo a pedidos mediante RPCs administrativas; la 010 crea el bucket privado para las fotos nuevas.
+La ejecución verde de GitHub Actions sobre la rama de cierre verificó:
 
-## Pendientes que bloquean declarar el 100%
+- 61 archivos JavaScript pasan el chequeo de sintaxis.
+- 10 scripts inline pasan sintaxis en 45 páginas HTML.
+- 105 recursos locales comprobados y 45 páginas HTML escaneadas.
+- 58 pruebas Node: 58 pasaron, 0 fallaron.
+- Deno 2 valida `get-gift-content` y `send-order-email`.
+- El replay de migraciones 004–011 y las pruebas de seguridad pasa sobre PostgreSQL 17.
 
-1. Comparar tablas, columnas, índices, vistas, funciones, triggers y políticas de la instancia real con las migraciones 008–010.
-2. Confirmar el estado de los buckets y compatibilidad con los regalos ya compartidos.
-3. Preparar respaldo y procedimiento de recuperación antes de cualquier migración.
-4. Aplicar las migraciones primero en un entorno staging y verificar el acceso administrativo.
-5. Probar un pedido gratuito, uno pagado, un cupón, una aprobación, un QR de promoción y un enlace de regalo con fotos.
-6. Ejecutar pruebas E2E en navegadores reales y revisar móvil, accesibilidad, rendimiento y errores.
-7. Publicar solo tras aprobación, con rollback preparado y sin cambiar el plan gratuito.
+Esto prueba el repositorio y una base de prueba efímera. No prueba la instancia Supabase real ni una compra en producción.
+
+## Estado técnico confirmado
+
+- La integración inicial está en `main` desde el commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`.
+- El cierre adicional está en el PR #4. El PR está abierto como borrador y no se ha fusionado.
+- El PR modifica 23 archivos y la rama está 107 commits por delante de main, sin divergencia. El historial se puede compactar mediante squash al fusionar.
+- La instancia Supabase real sigue sin cambios por este trabajo. No se aplicaron 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
+- El historial de Supabase observado registra `002`, `003` y `20260413215000`; existen efectos de SQL histórico que no coinciden completamente con ese ledger.
+- No hay un entorno staging separado. Para respetar Supabase Free se utilizará PostgreSQL 17 local con copia sanitizada para el preflight.
+- `pg_cron` está instalado en el esquema `pg_catalog`; la migración 011 descubre dinámicamente el esquema de la extensión.
+- El Service Worker almacena solo el app shell público. Pedidos, rastreo, panel de administración y regalos personalizados siguen siendo network-only.
+- El módulo de afiliados está pausado: no se presenta como función activa ni realiza operaciones de base de datos desde el navegador.
+- El correo automático tiene una Edge Function protegida, pero todavía no se activa desde checkout; falta un evento server-to-server de confianza.
+- Transferencias y PayPhone requieren verificación y aprobación manual. No existe todavía webhook firmado de pago.
+
+## Lo que falta para el 100% del proyecto
+
+1. Revisar y aprobar el PR #4; fusionar mediante squash solo después de la revisión.
+2. Reconstruir el historial real de migraciones antes de ejecutar cualquier cambio remoto. No hacer `supabase db push` ciegamente.
+3. Crear un backup recuperable y un plan de rollback.
+4. Ensayar el esquema actual y la cadena de actualización en PostgreSQL 17 local, con una copia sanitizada y estructura compatible con Supabase.
+5. En la última fase, y solo con autorización, aplicar los cambios validados a la instancia Supabase existente, manteniendo el plan Free.
+6. Configurar los secretos y desplegar las Edge Functions.
+7. Ejecutar E2E reales: pedido gratuito, pedido pendiente, cupón válido e inválido, aprobación, tokens privados y compartibles, fotos privadas, ZIP, expiración, regalos antiguos y vistas móviles.
+8. Verificar el dominio publicado, QR general, caché PWA, accesibilidad, rendimiento, errores y rollback.
+9. Decidir si el módulo de afiliados se reactiva con RPCs seguras o se retira del alcance; mantenerlo pausado hasta esa decisión.
 
 ## Reglas de operación
 
-- No usar ni recomendar un plan de pago de Supabase.
-- No publicar cambios automáticamente en producción.
-- No exponer claves `service_role` en el navegador.
+- No usar planes ni servicios de pago de Supabase.
+- No crear ramas/proyectos Supabase adicionales para staging.
+- No aplicar SQL ni cambiar Storage en la instancia real hasta la etapa final autorizada.
+- No exponer claves `service_role`, secretos Edge o claves de Resend en el navegador.
 - No usar datos reales de clientes en pruebas.
-- No considerar una CI verde como sustituto de la validación de staging.
-- No marcar el proyecto al 100% hasta que las pruebas de integración y la validación de publicación estén completas.
+- No considerar CI verde como sustituto de E2E ni de verificación de producción.
+- No declarar 100% mientras la integración real, las pruebas E2E y la publicación sigan pendientes.
 
 ## Pruebas locales
 
-Requiere Node.js 20 o superior:
+Requisitos: Node.js 20+, Deno 2 y PostgreSQL 17.
 
 ```bash
 npm test
+deno check supabase/functions/get-gift-content/index.ts
+deno check supabase/functions/send-order-email/index.ts
+bash scripts/test-sql-migration.sh
 ```
 
-Las comprobaciones automatizadas cubren sintaxis, scripts inline, recursos PWA e invariantes de seguridad. No sustituyen el entorno Supabase de staging ni las pruebas E2E.
+Para la prueba SQL, configura `DATABASE_URL` apuntando a una base PostgreSQL 17 local y desechable. No la apuntes al proyecto Supabase real.
 
 ## Política de publicación
 
-1. Revisar el diff y exigir CI verde en el commit actual.
-2. Respaldar la base de datos.
-3. Reconciliar y ejecutar migraciones en staging.
-4. Validar una compra completa y la entrega del regalo.
-5. Fusionar el pull request únicamente tras revisión.
-6. Desplegar y comprobar el sitio publicado.
-7. Monitorear errores, pedidos, almacenamiento y seguridad; conservar el procedimiento de rollback.
+1. Revisar el PR #4 y exigir CI verde en el SHA actual.
+2. Fusionar solo después de revisión y autorización.
+3. Realizar el preflight y backup en local antes de la última fase de Supabase.
+4. Aplicar el plan remoto aprobado, probar una compra completa y comprobar acceso administrativo y entrega.
+5. Desplegar y verificar el sitio/funciones solo después de validar.
+6. Mantener el procedimiento de rollback y vigilar errores, pedidos y almacenamiento.

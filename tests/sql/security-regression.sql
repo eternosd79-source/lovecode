@@ -1,6 +1,14 @@
 -- Runtime security regression checks after applying migration 008.
 BEGIN;
 
+-- Simulate a trusted proxy address for all anonymous RPC regression tests.
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
+
+
 INSERT INTO public.templates (slug, name)
 VALUES ('arbol', 'Árbol Flores Doradas')
 ON CONFLICT (slug) DO NOTHING;
@@ -100,6 +108,11 @@ END;
 $test_integrity_constraints$;
 
 SET LOCAL ROLE anon;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 -- Anonymous users may query one aggregate count, never order records.
@@ -285,6 +298,12 @@ END;
 $test_direct_insert$;
 
 -- Unknown slugs and mismatched template IDs must be rejected server-side.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.214')::text,
+  true
+);
+
 DO $test_template_validation$
 DECLARE
   valid_template_id uuid;
@@ -326,6 +345,12 @@ BEGIN
 END;
 $test_template_validation$;
 
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.213')::text,
+  true
+);
+
 -- The public function can create a demo, but it cannot choose an arbitrary price.
 INSERT INTO test_orders(kind, payload)
 SELECT 'free', public.create_order_secure(
@@ -346,6 +371,12 @@ SELECT 'free', public.create_order_secure(
 );
 
 -- Private photo references must point to the expected bucket and safe object name.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.212')::text,
+  true
+);
+
 DO $test_private_photo_reference$
 BEGIN
   BEGIN
@@ -373,6 +404,12 @@ END;
 $test_private_photo_reference$;
 
 -- Unknown/forged plan labels are rejected by the server whitelist.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.211')::text,
+  true
+);
+
 DO $test_invalid_plan$
 BEGIN
   BEGIN
@@ -398,6 +435,12 @@ BEGIN
   END;
 END;
 $test_invalid_plan$;
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.210')::text,
+  true
+);
 
 -- A standard paid plan remains pending until admin approval.
 INSERT INTO test_orders(kind, payload)
@@ -444,6 +487,12 @@ END;
 $test_coupon_validation$;
 
 -- A general campaign QR may open the catalog; order creation stores no external attribution.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.209')::text,
+  true
+);
+
 INSERT INTO test_orders(kind, payload)
 SELECT 'campaign_qr', public.create_order_secure(
   'Cliente QR',
@@ -460,6 +509,12 @@ SELECT 'campaign_qr', public.create_order_secure(
   30,
   '{"title":"Para María","message":"Un detalle especial"}'::jsonb,
   NULL
+);
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.208')::text,
+  true
 );
 
 INSERT INTO test_orders(kind, payload)
@@ -480,6 +535,12 @@ SELECT 'campaign_qr_repeat', public.create_order_secure(
   NULL
 );
 
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.207')::text,
+  true
+);
+
 INSERT INTO test_orders(kind, payload)
 SELECT 'ultra', public.create_order_secure(
   'Cliente Ultra',
@@ -496,6 +557,12 @@ SELECT 'ultra', public.create_order_secure(
   30,
   '{"title":"Para Carla","message":"Hosting extendido","ultra_benefit":"hosting"}'::jsonb,
   NULL
+);
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.206')::text,
+  true
 );
 
 INSERT INTO test_orders(kind, payload)
@@ -516,6 +583,12 @@ SELECT 'ultra_zip', public.create_order_secure(
   NULL
 );
 
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.205')::text,
+  true
+);
+
 INSERT INTO test_orders(kind, payload)
 SELECT 'ultra_coupon', public.create_order_secure(
   'Cliente Ultra Cupón',
@@ -532,6 +605,12 @@ SELECT 'ultra_coupon', public.create_order_secure(
   30,
   '{"title":"Para Valeria","message":"Cupón Ultra","ultra_benefit":"zip"}'::jsonb,
   'PROMOULTRA1'
+);
+
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.204')::text,
+  true
 );
 
 INSERT INTO test_orders(kind, payload)
@@ -665,6 +744,12 @@ END;
 $test_audit_trigger$;
 
 -- Public promo validation cannot expose a listing or the order linked to a code.
+SELECT set_config(
+  'request.headers',
+  json_build_object('cf-connecting-ip', '198.51.100.203')::text,
+  true
+);
+
 DO $test_coupon_consumption$
 BEGIN
   IF (SELECT is_used FROM public.promo_codes WHERE code = 'PROMO1234') IS DISTINCT FROM true THEN
@@ -731,6 +816,11 @@ $test_prepaid_ultra_expiry$;
 
 -- Authenticated non-admin users cannot query orders or call admin RPCs.
 SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{}}', true);
 DO $test_non_admin$
 BEGIN
@@ -969,4 +1059,206 @@ END;
 $test_prepaid_ultra_zip$;
 
 RESET ROLE;
+
+-- Expiry must be enforced by read RPCs even if the scheduled job has not run.
+DO $test_expired_gift_access$
+DECLARE
+  v_tracking_token uuid;
+  v_gift_token uuid;
+  v_status text;
+  v_final_link text;
+  v_zip_url text;
+  v_returned_gift_token uuid;
+BEGIN
+  INSERT INTO public.orders (
+    customer_name, target_name, plan_name, status, expires_at, final_link, zip_url
+  )
+  VALUES (
+    'Expiry Regression', 'Expired Gift', 'Básico ($1.50)', 'paid',
+    now() - interval '1 minute',
+    'https://example.invalid/expired-gift',
+    'https://example.invalid/expired.zip'
+  )
+  RETURNING tracking_token, gift_token
+  INTO v_tracking_token, v_gift_token;
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(v_gift_token::text)) <> 0 THEN
+    RAISE EXCEPTION 'expired gift token returned gift content';
+  END IF;
+
+  SELECT status, final_link, zip_url, gift_token
+    INTO v_status, v_final_link, v_zip_url, v_returned_gift_token
+    FROM public.search_order_by_id(v_tracking_token::text);
+
+  IF v_status <> 'expired'
+     OR v_final_link IS NOT NULL
+     OR v_zip_url IS NOT NULL
+     OR v_returned_gift_token IS NOT NULL THEN
+    RAISE EXCEPTION 'expired order tracking still returned active gift capabilities';
+  END IF;
+END;
+$test_expired_gift_access$;
+
+-- Existing paid gifts without an expiry date retain their legacy active behavior.
+DO $test_legacy_no_expiry_gift$
+DECLARE
+  v_gift_token uuid;
+BEGIN
+  INSERT INTO public.orders (
+    customer_name, target_name, plan_name, status, expires_at, custom_message
+  )
+  VALUES (
+    'Legacy Regression', 'Legacy Gift', 'Básico ($1.50)', 'paid', NULL, 'Legacy gift'
+  )
+  RETURNING gift_token INTO v_gift_token;
+
+  IF (SELECT count(*) FROM public.get_gift_by_token(v_gift_token::text)) <> 1 THEN
+    RAISE EXCEPTION 'paid legacy gift with no expiry date was incorrectly blocked';
+  END IF;
+END;
+$test_legacy_no_expiry_gift$;
+
+-- Only the server role may consume rate-limit counters; raw addresses are not stored.
+DO $test_gift_delivery_rate_limit_privileges$
+BEGIN
+  IF has_function_privilege('anon',
+       'public.consume_gift_delivery_rate_limit(text,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.consume_gift_delivery_rate_limit(text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'browser roles can call the gift-delivery rate limiter';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.gift_delivery_rate_limits', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.gift_delivery_rate_limits', 'SELECT')
+     OR has_table_privilege('service_role', 'public.gift_delivery_rate_limits', 'SELECT') THEN
+    RAISE EXCEPTION 'browser or service roles can read rate-limit storage directly';
+  END IF;
+END;
+$test_gift_delivery_rate_limit_privileges$;
+
+SET LOCAL ROLE service_role;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
+DO $test_gift_delivery_rate_limit$
+DECLARE
+  v_allowed boolean;
+  v_remaining integer;
+BEGIN
+  SELECT allowed, remaining INTO v_allowed, v_remaining
+    FROM public.consume_gift_delivery_rate_limit(repeat('a', 64), 2, 60);
+  IF v_allowed IS DISTINCT FROM true OR v_remaining <> 1 THEN
+    RAISE EXCEPTION 'first request should be allowed with one request remaining';
+  END IF;
+
+  SELECT allowed, remaining INTO v_allowed, v_remaining
+    FROM public.consume_gift_delivery_rate_limit(repeat('a', 64), 2, 60);
+  IF v_allowed IS DISTINCT FROM true OR v_remaining <> 0 THEN
+    RAISE EXCEPTION 'second request should be allowed with zero requests remaining';
+  END IF;
+
+  SELECT allowed, remaining INTO v_allowed, v_remaining
+    FROM public.consume_gift_delivery_rate_limit(repeat('a', 64), 2, 60);
+  IF v_allowed IS DISTINCT FROM false OR v_remaining <> 0 THEN
+    RAISE EXCEPTION 'third request should be rate limited';
+  END IF;
+END;
+$test_gift_delivery_rate_limit$;
+RESET ROLE;
+
+
+-- Trusted proxy metadata is initialized at the top of this transaction.
+
+DO $test_public_rpc_rate_limit_permissions$
+BEGIN
+  IF has_function_privilege('anon',
+       'public.consume_public_rpc_rate_limit(text,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.consume_public_rpc_rate_limit(text,integer,integer)', 'EXECUTE')
+     OR has_function_privilege('service_role',
+       'public.consume_public_rpc_rate_limit(text,integer,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'browser or service roles can directly execute the public RPC rate limiter';
+  END IF;
+
+  IF has_schema_privilege('anon', 'private', 'USAGE')
+     OR has_schema_privilege('authenticated', 'private', 'USAGE')
+     OR has_table_privilege('anon', 'private.api_rate_limits', 'SELECT')
+     OR has_table_privilege('authenticated', 'private.api_rate_limits', 'SELECT')
+     OR has_table_privilege('service_role', 'private.api_rate_limits', 'SELECT') THEN
+    RAISE EXCEPTION 'private API rate-limit storage is exposed';
+  END IF;
+END;
+$test_public_rpc_rate_limit_permissions$;
+
+SET LOCAL ROLE anon;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
+DO $test_order_creation_rate_limit$
+DECLARE
+  v_result jsonb;
+  i integer;
+BEGIN
+  FOR i IN 1..5 LOOP
+    v_result := public.create_order_secure(
+      'Rate Limit Customer',
+      'Rate Limit Recipient',
+      'Básico ($1.50, 2 semanas)',
+      'arbol',
+      'Árbol Flores Doradas'
+    );
+    IF v_result ->> 'id' IS NULL THEN
+      RAISE EXCEPTION 'order request % was unexpectedly rejected', i;
+    END IF;
+  END LOOP;
+
+  BEGIN
+    PERFORM public.create_order_secure(
+      'Rate Limit Customer',
+      'Rate Limit Recipient',
+      'Básico ($1.50, 2 semanas)',
+      'arbol',
+      'Árbol Flores Doradas'
+    );
+    RAISE EXCEPTION 'sixth order request should have been rate limited';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE 'RATE_LIMITED:%' THEN
+      RAISE;
+    END IF;
+  END;
+END;
+$test_order_creation_rate_limit$;
+
+DO $test_promo_validation_rate_limit$
+DECLARE
+  v_result jsonb;
+  i integer;
+BEGIN
+  FOR i IN 1..20 LOOP
+    v_result := public.validate_promo_code(
+      'NOT-A-REAL-CODE',
+      'arbol',
+      'Básico ($1.50, 2 semanas)'
+    );
+    IF v_result ->> 'message' LIKE 'Demasiados intentos%' THEN
+      RAISE EXCEPTION 'promo validation was rate limited before the quota';
+    END IF;
+  END LOOP;
+
+  v_result := public.validate_promo_code(
+    'NOT-A-REAL-CODE',
+    'arbol',
+    'Básico ($1.50, 2 semanas)'
+  );
+  IF v_result ->> 'message' NOT LIKE 'Demasiados intentos%' THEN
+    RAISE EXCEPTION 'promo validation was not rate limited after the quota';
+  END IF;
+END;
+$test_promo_validation_rate_limit$;
+RESET ROLE;
+
 ROLLBACK;

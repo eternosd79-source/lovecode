@@ -1,11 +1,10 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const PRIVATE_BUCKET = "gift_photos_private";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 const allowedOrigins = new Set(
   (Deno.env.get("ALLOWED_ORIGINS") ||
-    "https://lovecod.netlify.app,https://corazoncodigo.me")
+    "https://corazoncodigo.me")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),
@@ -26,10 +25,15 @@ const responseHeaders = (origin: string) => {
   return headers;
 };
 
-function json(body: Record<string, unknown>, status: number, origin: string) {
+function json(
+  body: Record<string, unknown>,
+  status: number,
+  origin: string,
+  extraHeaders: Record<string, string> = {},
+) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: responseHeaders(origin),
+    headers: { ...responseHeaders(origin), ...extraHeaders },
   });
 }
 
@@ -38,6 +42,26 @@ const UUID_PATTERN =
 const PRIVATE_ASSET_PATTERN =
   /^storage:\/\/gift_photos_private\/(gift_photo_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|jpeg|png|webp|gif))$/i;
 const MAX_REQUEST_BYTES = 2048;
+const RATE_LIMIT_REQUESTS = 30;
+const RATE_LIMIT_WINDOW_SECONDS = 60;
+
+async function createRateLimitKey(clientAddress: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(clientAddress),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+}
 
 class RequestTooLargeError extends Error {
   constructor() {
@@ -100,7 +124,7 @@ async function parseJsonObject(req: Request): Promise<Record<string, unknown>> {
   return parsed as Record<string, unknown>;
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const origin = req.headers.get("origin") || "";
 
   if (origin && !allowedOrigins.has(origin)) {
@@ -144,6 +168,56 @@ serve(async (req) => {
   });
 
   try {
+    // Hash the network address with a server-only secret; raw addresses are
+    // never written to the database. Prefer the trusted proxy header.
+    const forwardedFor = req.headers.get("x-forwarded-for");
+    const forwardedAddress = req.headers.get("cf-connecting-ip") ||
+      forwardedFor?.split(",").map((value) => value.trim()).filter(Boolean).at(-1) ||
+      "";
+    const clientAddress = forwardedAddress.trim().slice(0, 128);
+    if (!clientAddress) {
+      console.error("Gift delivery request did not include a trusted client address.");
+      return json({ error: "Gift delivery is temporarily unavailable" }, 503, origin);
+    }
+    const rateLimitSecret = Deno.env.get("GIFT_RATE_LIMIT_SECRET") || serviceRoleKey;
+    const rateLimitKey = await createRateLimitKey(clientAddress, rateLimitSecret);
+    const { data: rateLimitData, error: rateLimitError } = await supabase.rpc(
+      "consume_gift_delivery_rate_limit",
+      {
+        p_key_hash: rateLimitKey,
+        p_limit: RATE_LIMIT_REQUESTS,
+        p_window_seconds: RATE_LIMIT_WINDOW_SECONDS,
+      },
+    );
+
+    if (rateLimitError) {
+      console.error("Gift delivery rate limit could not be checked:", rateLimitError);
+      return json({ error: "Gift delivery is temporarily unavailable" }, 503, origin);
+    }
+
+    const rateLimit = Array.isArray(rateLimitData) ? rateLimitData[0] : null;
+    if (!rateLimit || typeof rateLimit.allowed !== "boolean") {
+      console.error("Gift delivery rate limit returned an invalid response.");
+      return json({ error: "Gift delivery is temporarily unavailable" }, 503, origin);
+    }
+
+    if (!rateLimit.allowed) {
+      const resetAt = Date.parse(String(rateLimit.reset_at || ""));
+      const retryAfter = Number.isFinite(resetAt)
+        ? Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
+        : RATE_LIMIT_WINDOW_SECONDS;
+      return json(
+        { error: "Too many requests. Please try again shortly." },
+        429,
+        origin,
+        {
+          "Retry-After": String(retryAfter),
+          "X-RateLimit-Limit": String(RATE_LIMIT_REQUESTS),
+          "X-RateLimit-Remaining": "0",
+        },
+      );
+    }
+
     // The unguessable gift token is the public share capability. The RPC
     // returns content only for paid gifts; the service role never reaches
     // the browser.
