@@ -424,13 +424,18 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.3"));
+  assert.ok(serviceWorker.includes("cc-v4.1.4"));
+  assert.ok(serviceWorker.includes("/index.html"));
+  assert.ok(serviceWorker.includes("/manifest.json"));
+  assert.ok(serviceWorker.includes("/favicon.svg"));
   assert.ok(serviceWorker.includes("/style.css?v=10"));
   assert.ok(serviceWorker.includes("/logo-mark.svg"));
-  assert.doesNotMatch(serviceWorker, /\/index\.html|\/manifest\.json|\/style\.css\?v=3/);
-  assert.match(indexHtml, /style\.css\?v=10/);
-  assert.match(indexHtml, /fonts\.gstatic\.com/);
-  assert.match(indexHtml, /PayPhone\.jpeg["'][^>]*loading="lazy"/);
+  const staticAssets = serviceWorker.match(/const\\s+STATIC_ASSETS\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*;/);
+  assert.ok(staticAssets);
+  assert.doesNotMatch(staticAssets[1], /personalizar|admin|tracking|pedido/i);
+  assert.match(indexHtml, /style\\.css\\?v=10/);
+  assert.match(indexHtml, /fonts\\.gstatic\\.com/);
+  assert.match(indexHtml, /PayPhone\\.jpeg["'][^>]*loading="lazy"/);
 });
 
 test("service worker does not store Supabase API responses", () => {
