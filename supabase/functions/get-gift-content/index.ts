@@ -4,7 +4,7 @@ const PRIVATE_BUCKET = "gift_photos_private";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 const allowedOrigins = new Set(
   (Deno.env.get("ALLOWED_ORIGINS") ||
-    "https://lovecod.netlify.app,https://corazoncodigo.me")
+    "https://corazoncodigo.me")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),
