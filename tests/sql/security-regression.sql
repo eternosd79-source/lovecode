@@ -108,6 +108,11 @@ END;
 $test_integrity_constraints$;
 
 SET LOCAL ROLE anon;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
 SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 -- Anonymous users may query one aggregate count, never order records.
@@ -739,6 +744,11 @@ $test_prepaid_ultra_expiry$;
 
 -- Authenticated non-admin users cannot query orders or call admin RPCs.
 SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","app_metadata":{}}', true);
 DO $test_non_admin$
 BEGIN
@@ -1055,6 +1065,11 @@ END;
 $test_gift_delivery_rate_limit_privileges$;
 
 SET LOCAL ROLE service_role;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
 DO $test_gift_delivery_rate_limit$
 DECLARE
   v_allowed boolean;
@@ -1106,6 +1121,11 @@ END;
 $test_public_rpc_rate_limit_permissions$;
 
 SET LOCAL ROLE anon;
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
 DO $test_order_creation_rate_limit$
 DECLARE
   v_result jsonb;
