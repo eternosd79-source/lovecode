@@ -112,3 +112,34 @@ test("a premium preview opens the checkout wizard and supports safe navigation a
   await page.locator("#btnCloseWizard").click();
   await expect(page.locator("#checkoutModal")).not.toHaveClass(/active/);
 });
+
+test("mobile navigation opens, closes after selecting catalog and avoids horizontal page overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const runtimeErrors = [];
+  page.on("pageerror", error => runtimeErrors.push(error.message));
+
+  await page.goto("/");
+  const hamburger = page.locator("#hamburgerBtn");
+  const mobileMenu = page.locator("#mobileMenu");
+
+  await expect(hamburger).toBeVisible();
+  await expect(page.locator(".nav-links")).toBeHidden();
+  await expect(mobileMenu).not.toHaveClass(/active/);
+
+  await hamburger.click();
+  await expect(hamburger).toHaveClass(/active/);
+  await expect(mobileMenu).toHaveClass(/active/);
+  await expect(page.locator("#mobileMenu a[href=\"#catalogo\"]").first()).toBeVisible();
+
+  await page.locator("#mobileMenu a[href=\"#catalogo\"]").first().click();
+  await expect(mobileMenu).not.toHaveClass(/active/);
+  await expect(hamburger).not.toHaveClass(/active/);
+  await expect(page).toHaveURL(/#catalogo$/);
+
+  const dimensions = await page.evaluate(() => ({
+    viewportWidth: document.documentElement.clientWidth,
+    documentWidth: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
+  expect(runtimeErrors).toEqual([]);
+});
