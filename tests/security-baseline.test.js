@@ -86,12 +86,24 @@ test("public gift delivery uses a server-side fixed-window rate limit", () => {
 
 test("PWA caches only the public app shell for offline startup", () => {
   const serviceWorker = read("sw.js");
-  assert.match(serviceWorker, /const CACHE_NAME = 'cc-v4\\.1\\.4'/);
-  assert.match(serviceWorker, /const STATIC_ASSETS = \\[[\\s\\S]*?'\\/index\\.html'[\\s\\S]*?'\\/manifest\\.json'[\\s\\S]*?'\\/favicon\\.svg'[\\s\\S]*?'\\/style\\.css\\?v=10'[\\s\\S]*?'\\/logo-mark\\.svg'[\\s\\S]*?\\]/);
-  assert.match(serviceWorker, /url\\.pathname === '\\/' \\|\\| url\\.pathname === '\\/index\\.html'/);
-  assert.match(serviceWorker, /Personalized gifts, admin screens, and order\\/tracking documents/);
-  assert.doesNotMatch(serviceWorker, /STATIC_ASSETS = \\[[\\s\\S]*?personalizar\\.html/);
-  assert.match(read("scripts/check-public-assets.js"), /checkServiceWorker/);
+  assert.ok(serviceWorker.includes("cc-v4.1.4"));
+  const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
+  const assetsEnd = serviceWorker.indexOf("];", assetsStart);
+  assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
+  const staticAssets = serviceWorker.slice(assetsStart, assetsEnd);
+  for (const asset of [
+    "/index.html",
+    "/manifest.json",
+    "/favicon.svg",
+    "/style.css?v=10",
+    "/logo-mark.svg",
+  ]) {
+    assert.ok(staticAssets.includes(asset), `missing offline app-shell asset: ${asset}`);
+  }
+  assert.ok(serviceWorker.includes("url.pathname === '/' || url.pathname === '/index.html'"));
+  assert.ok(serviceWorker.includes("Personalized gifts, admin screens, and order/tracking documents"));
+  assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
+  assert.ok(read("scripts/check-public-assets.js").includes("checkServiceWorker"));
 });
 
 test("migration CI matches the production PostgreSQL major version", () => {
