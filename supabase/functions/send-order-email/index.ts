@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const allowedOrigins = new Set(
   (Deno.env.get("ALLOWED_ORIGINS") ||
-    "https://lovecod.netlify.app,https://corazoncodigo.me")
+    "https://corazoncodigo.me")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),
