@@ -125,7 +125,6 @@ test("mobile navigation opens, closes after selecting catalog and avoids horizon
   await expect(hamburger).toBeVisible();
   await expect(hamburger).toHaveAttribute("aria-controls", "mobileMenu");
   await expect(hamburger).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("navigation", { name: "Navegación móvil" })).toBeVisible();
   await expect(page.locator(".nav-links")).toBeHidden();
   await expect(mobileMenu).not.toHaveClass(/active/);
 
@@ -134,6 +133,7 @@ test("mobile navigation opens, closes after selecting catalog and avoids horizon
   await expect(hamburger).toHaveAttribute("aria-expanded", "true");
   await expect(hamburger).toHaveAttribute("aria-label", "Cerrar menú");
   await expect(mobileMenu).toHaveClass(/active/);
+  await expect(page.getByRole("navigation", { name: "Navegación móvil" })).toBeVisible();
   await expect(page.locator("#mobileMenu a[href=\"#catalogo\"]").first()).toBeVisible();
 
   await page.keyboard.press("Escape");
