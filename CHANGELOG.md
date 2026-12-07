@@ -2,43 +2,41 @@
 
 ## Cierre de código — 6 de diciembre de 2026
 
-### Integración principal
-- Se fusionó PR #2 en \`main\` (commit \`431aa66f8091b4486e9ca6948a36a1160a0becb3\`).
-- El build y las pruebas de GitHub Actions, Cloudflare Workers y GitHub Pages de ese commit finalizaron correctamente.
-- Supabase Preview detectó una colisión con la política histórica \`orders_select_admin\`; la base Supabase activa no se modificó.
+### Integración y revisión
+- La integración inicial de seguridad, pedidos y QR está en main desde el commit 431aa66f8091b4486e9ca6948a36a1160a0becb3.
+- El nuevo cierre de código se encuentra en el PR #4, abierto como borrador y todavía no fusionado.
+- La CI sobre el SHA actual está verde: 61 archivos JavaScript, 10 bloques inline en 45 HTML, 105 recursos locales, 58/58 pruebas Node, ambas funciones Edge y replay SQL en PostgreSQL 17.
+- La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
 
-### Robustez adicional en revisión
-- Se añade la migración 011 para proteger la entrega pública de regalos con rate limiting server-side y bloqueo de tokens vencidos.
-- Se guarda únicamente un HMAC de la dirección de origen; no se persisten direcciones IP en claro ni se permite acceso directo del navegador a la tabla de límites.
-- Se hacen re-ejecutables las migraciones históricas 004/005/007 y se corrige la sustitución de la antigua RPC de búsqueda.
-- La CI pasa a PostgreSQL 17 y comprueba las dos funciones Edge con Deno 2.
-- Se fijan las dependencias del SDK de Supabase y se utiliza \`Deno.serve\`.
+### Seguridad y pedidos
+- Se corrigen migraciones históricas 004/005/006/007 para evitar colisiones de políticas y cambios incompatibles de firma de funciones.
+- La migración 008 aplica HMAC rate limiting server-side a creación de pedidos y validación de cupones.
+- La migración 011 agrega un límite de solicitudes a la entrega pública de regalos y protege la expiración de los enlaces aunque el cron se retrase.
+- Los contadores de rate limit no almacenan IP en texto claro y no se exponen a roles del navegador.
+- Los tokens de seguimiento y regalo permanecen separados.
 
-## Rama de endurecimiento — 4 de diciembre de 2026
+### Fotos y entrega
+- Las nuevas fotos se guardan en el bucket privado gift_photos_private.
+- La función get-gift-content valida el token del regalo y genera URLs firmadas de corta duración.
+- Los enlaces ZIP Ultra se entregan mediante RPC administrativa y no se exponen en respuestas públicas.
 
-### Pedidos y seguridad
+### PWA y calidad
+- El Service Worker precarga solo el app shell público y soporta instalación en un dominio raíz o una subruta.
+- Los documentos dinámicos y privados no se guardan en Cache Storage.
+- El escáner valida recursos locales de todas las páginas HTML y omite referencias comentadas.
+- La CI utiliza PostgreSQL 17 y comprueba ambas funciones Edge con Deno 2.
+
+## Integración inicial — 4 de diciembre de 2026
+
 - La creación de pedidos valida planes, precios y promociones desde el servidor.
-- El seguimiento privado usa un token independiente del enlace público para compartir un regalo.
-- Las tablas sensibles aplican RLS y las consultas de administración pasan por RPCs con comprobación de rol.
-- Las funciones privilegiadas establecen un \`search_path\` explícito y las vistas heredadas aplican los permisos del usuario consultor.
-- Se mantienen pruebas de regresión SQL para permisos, cupones, expiración, tokens y acceso a pedidos.
+- El seguimiento privado usa un token distinto del enlace público para compartir un regalo.
+- Las tablas sensibles se protegen con RLS y las operaciones administrativas usan RPCs con comprobación de rol.
+- El QR general usa ?promo=regalo, ofrece una experiencia gratuita de 24 horas y no guarda atribución personal.
+- El programa de afiliados permanece pausado hasta contar con RPCs seguras.
+- La confirmación de pagos continúa siendo manual; no se ha activado un webhook firmado.
 
-### Experiencia QR
-- Se incorpora un enlace QR promocional general: \`?promo=regalo\`.
-- El enlace presenta una invitación a probar experiencias gratuitas durante 24 horas y abre el filtro de plantillas gratuitas.
-- Los QR privados de seguimiento y descarga de regalos continúan funcionando de forma independiente.
-- La campaña genérica no registra identidad ni atribución personal.
+## Estado y alcance
 
-### Fotografías y entrega
-- Las nuevas fotografías se almacenan en el bucket privado \`gift_photos_private\`.
-- La función \`get-gift-content\` valida el token de regalo y genera enlaces firmados de corta duración.
-- El enlace ZIP de los pedidos Ultra se gestiona desde una RPC exclusiva del administrador y no se devuelve en listados públicos.
+CorazónCódigo incluye catálogo, personalización, checkout, gestión administrativa, seguimiento privado, regalos compartibles, fotos privadas para nuevos pedidos y una promoción general mediante QR. El plan Supabase debe permanecer Free.
 
-### Calidad y publicación
-- Se amplía la cobertura de pruebas de sintaxis JavaScript, scripts inline, recursos PWA y regresiones PostgreSQL.
-- La primera integración está en \`main\`; la nueva ronda de cierre se revisa por separado.
-- La publicación final sigue condicionada a reconciliar las migraciones con la instancia Supabase real, verificar almacenamiento y ejecutar una compra de extremo a extremo.
-
-## Alcance del producto
-
-CorazónCódigo ofrece experiencias digitales personalizables, checkout, seguimiento privado, enlaces compartibles, catálogo de plantillas, panel de administración y promoción general mediante QR. Se mantiene el objetivo de operar con el plan gratuito de Supabase.
+La etapa final sigue siendo reconciliar y aplicar las migraciones en la instancia real con backup y rollback, desplegar las funciones, probar el flujo E2E y verificar producción. No declarar el proyecto listo para producción antes de completar esa etapa.
