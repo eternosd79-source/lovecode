@@ -1,6 +1,14 @@
 -- Runtime security regression checks after applying migration 008.
 BEGIN;
 
+-- Simulate a trusted proxy address for all anonymous RPC regression tests.
+SELECT set_config(
+  'request.headers',
+  '{"cf-connecting-ip":"198.51.100.40"}',
+  true
+);
+
+
 INSERT INTO public.templates (slug, name)
 VALUES ('arbol', 'Árbol Flores Doradas')
 ON CONFLICT (slug) DO NOTHING;
@@ -1074,12 +1082,7 @@ $test_gift_delivery_rate_limit$;
 RESET ROLE;
 
 
--- Use a deterministic trusted-proxy header for public RPC limiter tests.
-SELECT set_config(
-  'request.headers',
-  '{"cf-connecting-ip":"198.51.100.40"}',
-  true
-);
+-- Trusted proxy metadata is initialized at the top of this transaction.
 
 DO $test_public_rpc_rate_limit_permissions$
 BEGIN
