@@ -2028,7 +2028,7 @@ RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public, private, pg_temp
-AS $
+AS $cleanup$
 DECLARE
   v_deleted integer := 0;
   v_total_deleted integer := 0;
@@ -2045,7 +2045,7 @@ BEGIN
 
   RETURN v_total_deleted;
 END;
-$;
+$cleanup$;
 
 REVOKE ALL ON FUNCTION public.cleanup_gift_delivery_rate_limits()
   FROM PUBLIC, anon, authenticated;
