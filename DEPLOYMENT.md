@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** PR #2 ya está fusionado en `main` (commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`). El build y las pruebas de GitHub Actions, Cloudflare Workers y GitHub Pages de ese commit finalizaron correctamente. Supabase Preview falló por la política histórica `orders_select_admin` duplicada. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. La rama `quality/completion-2026-12` prepara las correcciones adicionales; no ejecutes migraciones en producción todavía.
+**Estado actual — 6 de diciembre de 2026:** la integración inicial está en `main` (commit `431aa66f8091b4486e9ca6948a36a1160a0becb3`). El cierre adicional está preparado en el PR #4, abierto como borrador y no fusionado. CI está verde en su SHA actual: 61 archivos JS, 10 bloques inline, 105 recursos locales, 58/58 pruebas Node, ambas Edge Functions verificadas y replay SQL 004–011 en PostgreSQL 17. La base Supabase activa no se modificó y sigue sin Edge Functions desplegadas. No ejecutes migraciones en producción todavía.
 
 ## 1. Plataforma y publicación estática
 
