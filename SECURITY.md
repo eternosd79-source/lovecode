@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** los PR #4–#13 están integrados en `main` (commit `4ff4ea399fa4d8f624b63547394ee241cbfcfac9`). CI #940 pasó con 59 pruebas Node, 6 E2E de Chromium, 141 recursos locales y 31 miniaturas verificadas, además de Deno 2 y PostgreSQL 17. Las pruebas de navegador bloquean los servicios externos y no verifican ni modifican la base real. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
+**Estado — 6 de diciembre de 2026:** los PR #4–#15 están integrados en `main` (commit `e66359b1c6e4b5cb0ad3157bd796d17dd19ec0bc`). CI #949 pasó con 59 pruebas Node, 7 E2E de Chromium, 141 recursos locales y 31 miniaturas verificadas, además de Deno 2 y PostgreSQL 17. Los E2E incluyen navegación móvil accesible y pruebas responsivas entre 320 y 1440 px; bloquean los servicios externos y no verifican ni modifican la base real. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
 
 ## Modelo de seguridad actual
 
