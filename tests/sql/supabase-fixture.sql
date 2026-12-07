@@ -130,6 +130,10 @@ CREATE TABLE public.referrals (
   created_at timestamptz DEFAULT now()
 );
 
+-- Legacy index present in the actual project before migration 013.
+CREATE INDEX IF NOT EXISTS idx_referrals_affiliate
+  ON public.referrals (affiliate_id);
+
 CREATE TABLE public.newsletter_subscribers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text UNIQUE NOT NULL,
