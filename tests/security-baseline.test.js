@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -547,6 +548,50 @@ test("generic campaign QR opens the free-gift offer without attribution", () => 
   assert.match(qrOffer, /banner\.hidden = false/);
   assert.doesNotMatch(checkout, /params\.get\('qr'\)/);
   assert.doesNotMatch(botFlow, /params\.get\('qr'\)/);
+
+  const runOffer = (search) => {
+    const banner = { hidden: true };
+    let clickHandler;
+    let freeFilterClicks = 0;
+    const cta = {
+      addEventListener(eventName, handler) {
+        if (eventName === "click") clickHandler = handler;
+      },
+    };
+    const context = {
+      URLSearchParams,
+      window: { location: { search } },
+      document: {
+        getElementById(id) {
+          if (id === "qrOfferBanner") return banner;
+          if (id === "qrOfferCta") return cta;
+          return null;
+        },
+        querySelector(selector) {
+          assert.equal(selector, '.filter-btn[data-cat="Gratis"]');
+          return { click() { freeFilterClicks += 1; } };
+        },
+      },
+    };
+
+    vm.runInNewContext(qrOffer, context);
+    return {
+      banner,
+      clickHandler,
+      getFreeFilterClicks: () => freeFilterClicks,
+    };
+  };
+
+  const validOffer = runOffer("?promo=%20REGALO%20");
+  assert.equal(validOffer.banner.hidden, false, "valid promo reveals the offer");
+  assert.equal(typeof validOffer.clickHandler, "function", "CTA receives a click handler");
+  assert.equal(validOffer.getFreeFilterClicks(), 0, "filter stays unchanged before CTA click");
+  validOffer.clickHandler();
+  assert.equal(validOffer.getFreeFilterClicks(), 1, "CTA activates the free catalog filter");
+
+  const invalidOffer = runOffer("?promo=otro");
+  assert.equal(invalidOffer.banner.hidden, true, "unrelated promo does not reveal the offer");
+  assert.equal(invalidOffer.clickHandler, undefined, "unrelated promo does not bind the CTA");
 });
 
 test("SECURITY DEFINER functions pin pg_catalog before public in the search path", () => {
