@@ -3,13 +3,13 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- Los PR #4–#18, #20–#24, #29 y #32 están integrados en `main`; PR #32 corrige el cron de limpieza con una migración 012 idempotente.
-- El commit de código validado es `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
-- Quality checks #1028 pasó sobre `4db19e17fe4f6e68030cd1d74052af1d4146ba26`: 70 archivos JavaScript, 12 bloques inline, 143 recursos (31 miniaturas), 70 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17.
+- Los PR #4–#18, #20–#24, #29, #32 y #33 están integrados en `main`; PR #32 corrige el cron de limpieza con una migración 012 idempotente.
+- El commit de código validado es `032ef64e8b6cd231ae96553628b4b33909735802`.
+- Quality checks #1037 pasó sobre `032ef64e8b6cd231ae96553628b4b33909735802`: 70 archivos JavaScript, 12 bloques inline, 143 recursos (31 miniaturas), 71 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17.
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
 - La suite de nueve escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
-- GitHub Pages #108 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
-- La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
+- GitHub Pages #110 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
+- Durante esta revisión no se escribieron cambios en Supabase; las Edge Functions ya estaban activas y su contenido desplegado coincide con el repositorio.
 
 ### Seguridad y pedidos
 - Se corrigen migraciones históricas 004/005/006/007 para evitar colisiones de políticas y cambios incompatibles de firma de funciones.
@@ -50,7 +50,7 @@ La etapa final sigue siendo reconciliar y aplicar las migraciones en la instanci
 - El guard solo admite PostgreSQL local (`localhost`, `127.0.0.1`, `::1`) y bloquea hosts remotos, overrides `host`/`hostaddr`, endpoints Supabase y perfiles libpq `service`. Siete pruebas Node cubren el guardado.
 - PR #29 fija las tres referencias externas de Actions con SHA de 40 caracteres y ejecuta `check:workflow-pins` en el test general. CI verificó 3 referencias inmutables en el workflow.
 - Dependabot propone actualizaciones semanales de Actions los lunes a las 04:00 y npm a las 04:15, hora de Ecuador. Las propuestas requieren revisión; no hay auto-merge.
-- `main` en `4db19e17fe4f6e68030cd1d74052af1d4146ba26`: CI #1028 y Pages #108 pasaron (70 JS, 70 Node, 9 E2E, 143 recursos, SEO/PWA, Deno 2 y PostgreSQL 17).
+- `main` en `032ef64e8b6cd231ae96553628b4b33909735802`: CI #1037 y Pages #110 pasaron (70 JS, 71 Node, 9 E2E, 143 recursos, SEO/PWA, Deno 2 y PostgreSQL 17).
 
 
 ### Cron de limpieza de rate limits
@@ -58,4 +58,12 @@ La etapa final sigue siendo reconciliar y aplicar las migraciones en la instanci
 - La migración elimina registros cron previos con el mismo nombre y registra una única tarea `cleanup-gift-delivery-rate-limits` con horario `17 * * * *`.
 - El runner aplica la migración dos veces y ejecuta `tests/sql/cron-regression.sql`; se comprueban unicidad, horario, permisos de `service_role` y eliminación de contadores con más de 24 horas, conservando los recientes.
 - La suite usa PostgreSQL 17 local y un fixture cron; la migración 012 no se ha aplicado a Supabase real.
-- CI #1028 y Pages #108 terminaron correctamente sobre `4db19e17fe4f6e68030cd1d74052af1d4146ba26`.
+- CI #1037 y Pages #110 terminaron correctamente sobre `032ef64e8b6cd231ae96553628b4b33909735802`.
+
+
+### Conciliación Supabase de solo lectura — 6 de diciembre de 2026
+- El ledger de la instancia activa registra 002–011 y 20260413215000; la migración correctiva 012 aún no está registrada.
+- Los buckets gift_photos_private (privado, 0 objetos) y user_uploads (público, 10 objetos históricos) ya existen. Los objetos históricos no se modificaron.
+- get-gift-content y send-order-email están activas; ambas fuentes desplegadas coinciden exactamente con el repositorio. El correo no se invoca desde checkout.
+- El job cleanup-gift-delivery-rate-limits aparece en cron.job con frecuencia 17 * * * *; no se observó historial de ejecuciones para esa tarea y no se escribió en remoto.
+- El avance estimado del proyecto se actualiza del 74% al 82% por la auditoría estructural, la corrección cron en código y la paridad de las Edge Functions. La preparación para producción continúa en 37%.
