@@ -3,8 +3,11 @@
 // Estrategia de caching: Network-First para dinámico, Cache-First para estático
 // ============================================================
 
-const CACHE_NAME = 'cc-v4.1.3';
+const CACHE_NAME = 'cc-v4.1.4';
 const STATIC_ASSETS = [
+    '/index.html',
+    '/manifest.json',
+    '/favicon.svg',
     '/style.css?v=10',
     '/logo-mark.svg'
 ];
@@ -117,8 +120,19 @@ self.addEventListener('fetch', event => {
     // C. Dynamic documents and all other requests are network-only.
     // This prevents order IDs, payment states and private URLs from entering Cache Storage.
     return event.respondWith(
-        fetch(request).catch(() => {
+        fetch(request).catch(async () => {
             if (request.mode === 'navigate' || request.destination === 'document') {
+                // Only the public storefront shell is eligible for offline fallback.
+                // Personalized gifts, admin screens, and order/tracking documents
+                // remain network-only and are never substituted with cached HTML.
+                if (
+                    url.origin === self.location.origin &&
+                    (url.pathname === '/' || url.pathname === '/index.html')
+                ) {
+                    const appShell = await caches.match(new URL('/index.html', self.location.origin).href);
+                    if (appShell) return appShell;
+                }
+
                 return new Response(
                     '<h1>Sin conexión</h1><p>Reconéctate para consultar tus pedidos.</p>',
                     { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
