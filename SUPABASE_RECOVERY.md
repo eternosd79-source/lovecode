@@ -13,17 +13,17 @@ La inspección previa de solo lectura del proyecto activo encontró:
 - El esquema contiene tablas y efectos de SQL histórico que no coinciden por completo con ese ledger. Parte de las políticas y funciones parece haberse ejecutado manualmente o de forma parcial.
 - public.orders tiene tracking_token y gift_token separados; anon y authenticated no tienen SELECT directo.
 - La tabla heredada public."Pedidos" tiene RLS activa y no concede SELECT directo a anon ni authenticated.
-- Se observaron vistas heredadas con datos de pedidos/afiliados, políticas permisivas, funciones SECURITY DEFINER ejecutables por roles públicos y funciones con search_path mutable.
+- Las vistas heredadas affiliate_summary y orders_with_time_left usan security_invoker=true. Las RPC administrativas usan search_path fijado y is_app_admin(); las RPC públicas SECURITY DEFINER son deliberadas y deben conservar su validación interna.
 - El bucket gift_photos_private existe privado y vacío. user_uploads sigue público y contiene 10 objetos históricos; no se deben borrar ni invalidar sin plan de compatibilidad.
 - pg_cron está instalado en pg_catalog, pero sus jobs se almacenan en cron.job. El job de limpieza ya existe en cron.job; 012 corrige el registro reproducible para futuras instalaciones.
 - get-gift-content y send-order-email están activas; el contenido desplegado coincide byte por byte con el repositorio.
 - No hay staging separado disponible. Crear proyectos o ramas adicionales puede implicar cargos y está fuera del alcance: se mantiene el plan Free.
 
-La CI de la rama de cierre reproduce las migraciones 004–012 sobre PostgreSQL 17 efímero y pasa las regresiones. Eso no es lo mismo que ejecutar el historial completo de Supabase CLI ni valida todavía la instancia real.
+La CI de la rama de cierre reproduce las migraciones 004–013 sobre PostgreSQL 17 efímero y pasa las regresiones. Eso no es lo mismo que ejecutar el historial completo de Supabase CLI ni valida todavía la instancia real.
 
 ## Riesgos que siguen pendientes en la instancia real
 
-No se encontraron hallazgos críticos en la consulta actual del Advisor. Permanecen avisos sobre índices duplicados, políticas SELECT superpuestas en templates, RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en el plan Free.
+No se encontraron hallazgos críticos en la consulta actual del Advisor. Las dos advertencias por índice duplicado y políticas SELECT superpuestas tienen remediación en migration 013 y regresión local; la instancia seguirá mostrando esas advertencias hasta que se aplique de forma controlada. Se mantienen avisos informativos sobre RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en Free.
 
 La protección de contraseñas filtradas de Supabase Auth no está incluida en el plan Free. No se debe ampliar el plan solo por este aviso; mantener contraseñas largas y MFA para las cuentas administrativas.
 
@@ -39,8 +39,10 @@ La protección de contraseñas filtradas de Supabase Auth no está incluida en e
 | 009 | 009_order_access_rpcs.sql | Revoca acceso directo a pedidos y crea RPCs administrativas con comprobación de rol |
 | 010 | 010_private_gift_photos.sql | Bucket privado para nuevas fotografías |
 | 011 | 011_gift_delivery_rate_limits_and_expiry.sql | Rate limit de entrega pública, limpieza y bloqueo inmediato de regalos vencidos |
+| 012 | 012_fix_gift_delivery_cron_schedule.sql | Registra el job de limpieza en el esquema cron de forma idempotente |
+| 013 | 013_advisor_warning_cleanup.sql | Elimina índice de afiliados redundante y SELECT permisivo superpuesto en templates |
 
-El script scripts/test-sql-migration.sh prepara una base de prueba compatible, ejecuta 004–012 y corre tests/sql/security-regression.sql. No se conecta al proyecto Supabase real.
+El script scripts/test-sql-migration.sh prepara una base de prueba compatible, ejecuta 004–013 y corre las regresiones de seguridad, cron y Advisor. No se conecta al proyecto Supabase real.
 
 ## Advertencia sobre el historial
 
@@ -85,13 +87,13 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main`; commit actual `032ef64e8b6cd231ae96553628b4b33909735802`.
+- GitHub: PR #4–#18, #20–#24, #29 y #32–#36 integrados en main; commit actual 25b9b55cfb02d433138e98e55ff1527007a7eb53.
 - PR #11 añadió la suite inicial de E2E locales, PR #13 amplió navegación móvil y PR #15 añadió accesibilidad de teclado, cierre por Escape, retorno del foco y matriz responsiva de 320 a 1440 px.
-- Quality checks #1037 pasó en `main`: 70 archivos JavaScript, 12 bloques inline, 143 recursos, 31 miniaturas, 70/71 Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17.
-- CI #1037 valida manifiesto con rutas relativas, sitemap de seis URL canónicas, directivas de rastreo y `noindex` en siete workflows internos.
+- Quality checks #1045 pasó en main: 70 archivos JavaScript, 12 bloques inline, 143 recursos, 31 miniaturas, 72/72 Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17.
+- CI #1045 valida manifiesto con rutas relativas, sitemap de seis URL canónicas, directivas de rastreo y `noindex` en siete workflows internos.
 - El guard del replay SQL valida que `DATABASE_URL` apunte a `localhost`, `127.0.0.1` o `::1` antes de llamar a `psql`; bloquea endpoints remotos, parámetros `host`/`hostaddr` y perfiles `service`. Siete pruebas Node comprueban el guard.
-- GitHub Pages #110 publicó correctamente
-- Supabase real: no recibió escrituras durante esta auditoría. Su ledger ya registra 008–011; el bucket privado y ambas Edge Functions existen y están activos. La migración 012 aún no figura en el ledger.
+- GitHub Pages #113 publicó correctamente
+- Supabase real: no recibió escrituras durante esta auditoría. Su ledger ya registra 008–011; el bucket privado y ambas Edge Functions existen y están activos. La migración 012/013 aún no figuran en el ledger.
 - Producción: no declararla lista hasta reconciliar la instancia real, completar pruebas integradas y verificar el dominio.
 
 ## Etapa final de Supabase — solo tras autorización
@@ -111,7 +113,7 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - El replay SQL solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`; bloquea destinos remotos antes de ejecutar `psql` y está cubierto por siete pruebas Node.
 - Las tres referencias externas de Actions están fijadas por SHA completo; `check:workflow-pins` valida ese requisito.
 - Dependabot propone PRs semanales de Actions y npm, que requieren revisión.
-- CI #1037 y Pages #110 pasaron sobre `032ef64e8b6cd231ae96553628b4b33909735802`; Supabase real sigue sin cambios.
+- CI #1045 y Pages #113 pasaron sobre `25b9b55cfb02d433138e98e55ff1527007a7eb53`; Supabase real sigue sin cambios.
 
 
 ## Migración 012 de cron
@@ -120,7 +122,7 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - Borra registros duplicados con el nombre estable y deja exactamente un cron horario `17 * * * *`.
 - La regresión local aplica la migración dos veces y comprueba unicidad, schedule, command, permisos y limpieza de counters antiguos, preservando counters recientes.
 - La cadena 004–012 pasa en PostgreSQL 17 local. El guard `assert-local-database-url.js` impide apuntar el runner a Supabase o cualquier host remoto.
-- Migración 012 aún NO aplicada a la instancia Supabase activa; reservar su despliegue para la fase final con backup y rollback verificados.
+- Migraciones 012 y 013 aún NO aplicadas a la instancia Supabase activa; reservar su despliegue para la fase final con backup y rollback verificados.
 
 
 ## Conciliación más reciente — solo lectura
@@ -129,3 +131,18 @@ No realizar ninguno de esos pasos remotos sin autorización expresa.
 - Ambas Edge Functions están activas y byte-equivalentes al repositorio. Los secretos no se leyeron ni modificaron.
 - cron.job muestra cleanup-gift-delivery-rate-limits (17 * * * *), expire-lovecode-orders (cada hora) y expire_old_orders (diaria). No hay filas devueltas para el job de limpieza en cron.job_run_details.
 - El ledger registra 002–011 más 20260413215000; 012 aún no aparece. No se aplicó ninguna migración remota durante esta revisión.
+
+
+## Migración 013 — remediación de avisos Advisor
+- Crea/conserva idx_referrals_affiliate_id y elimina idx_referrals_affiliate, el índice repetido sobre referrals.affiliate_id.
+- Sustituye templates_admin_manage FOR ALL (que solapaba SELECT con lectura pública) por templates_admin_insert, templates_admin_update y templates_admin_delete, todos con is_app_admin().
+- Conserva una sola política SELECT pública para anon y authenticated.
+- El fixture ahora crea el índice legado idx_referrals_affiliate antes del replay; la regresión confirma su eliminación real.
+- La migración se ejecuta dos veces en PostgreSQL 17 local y queda una sola copia del índice y una única política SELECT para authenticated.
+- La migración 013 está en main, pero aún no está registrada/aplicada en Supabase remoto.
+
+## Estado del correo server-to-server
+- Vault está instalado y disponible para secretos cifrados.
+- pg_net no está instalado en el proyecto. Supabase documenta pg_net para HTTP asíncrono desde Postgres/trigger y Database Webhooks; requiere habilitar la extensión y configurar secretos de Vault antes de conectar send-order-email.
+- La función send-order-email ya está desplegada, exige x-edge-secret y no debe invocarse desde JavaScript del navegador. No se consultaron valores de EDGE_SHARED_SECRET, RESEND_API_KEY ni ADMIN_EMAIL.
+- No se habilitó pg_net ni se configuraron secretos durante esta fase.

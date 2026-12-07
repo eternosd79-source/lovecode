@@ -3,12 +3,12 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- Los PR #4–#18, #20–#24, #29, #32 y #33 están integrados en `main`; PR #32 corrige el cron de limpieza con una migración 012 idempotente.
-- El commit de código validado es `032ef64e8b6cd231ae96553628b4b33909735802`.
-- Quality checks #1037 pasó sobre `032ef64e8b6cd231ae96553628b4b33909735802`: 70 archivos JavaScript, 12 bloques inline, 143 recursos (31 miniaturas), 71 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17.
+- Los PR #4–#18, #20–#24, #29 y #32–#36 están integrados en `main`; PR #32 corrige el cron de limpieza con una migración 012 idempotente.
+- El commit de código validado es `25b9b55cfb02d433138e98e55ff1527007a7eb53`.
+- Quality checks #1045 pasó sobre `032ef64e8b6cd231ae96553628b4b33909735802`: 70 archivos JavaScript, 12 bloques inline, 143 recursos (31 miniaturas), 72 pruebas Node, 9/9 E2E, SEO/PWA, verificador de Actions, Deno 2 y PostgreSQL 17.
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
 - La suite de nueve escenarios incluye menú móvil con estado ARIA, cierre por `Escape`, retorno del foco y ausencia de overflow entre 320 y 1440 px.
-- GitHub Pages #110 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
+- GitHub Pages #113 terminó correctamente; el dominio personalizado y los recorridos conectados a servicios reales siguen pendientes.
 - Durante esta revisión no se escribieron cambios en Supabase; las Edge Functions ya estaban activas y su contenido desplegado coincide con el repositorio.
 
 ### Seguridad y pedidos
@@ -67,3 +67,11 @@ La etapa final sigue siendo reconciliar y aplicar las migraciones en la instanci
 - get-gift-content y send-order-email están activas; ambas fuentes desplegadas coinciden exactamente con el repositorio. El correo no se invoca desde checkout.
 - El job cleanup-gift-delivery-rate-limits aparece en cron.job con frecuencia 17 * * * *; no se observó historial de ejecuciones para esa tarea y no se escribió en remoto.
 - El avance estimado del proyecto se actualiza del 74% al 82% por la auditoría estructural, la corrección cron en código y la paridad de las Edge Functions. La preparación para producción continúa en 37%.
+
+
+### Cierre adicional — migración 013 y prueba de estado legado
+- La migración 013 elimina el índice redundante de referrals.affiliate_id y sustituye el solapamiento SELECT de templates por una sola política de lectura pública y políticas de escritura solo para administrador.
+- El fixture SQL reproduce el índice legado observado antes de ejecutar 013; la regresión comprueba que la migración lo elimina y deja un único índice canónico.
+- La suite ejecuta 012 y 013 dos veces en PostgreSQL 17; CI #1045 valida 72/72 pruebas Node, 9/9 E2E y replay/regresiones SQL.
+- PR #34 actualizó la auditoría viva; PR #35 añadió la migración 013; PR #36 reforzó el fixture legacy. Todas están fusionadas.
+- La instancia Supabase no se modificó; el ledger aún no registra 012/013 y el plan Free se mantiene.
