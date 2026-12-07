@@ -2,14 +2,14 @@
 
 **Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Integración de cierre:** PR #4–#7 fusionados; `main` actual `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`  
+**Integración de cierre:** PR #4–#9 fusionados; `main` actual `7e525a62ac647f3fd8e1d93968394779dcf7b43b`  
 **Objetivo:** completar el código del flujo de regalos digitales y dejar toda modificación de la instancia real de Supabase para la última fase, manteniendo el plan gratuito.
 
 ## Porcentajes de avance
 
 | Área | Avance estimado | Qué significa |
 |---|---:|---|
-| Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #926 valida 62 JS, 141 recursos, 31 miniaturas, 59 pruebas Node, Deno 2 y replay de migraciones en PostgreSQL 17. |
+| Desarrollo del código | **100%** | El alcance acordado está integrado en `main`; Quality checks #930 valida 62 JS, 141 recursos, 31 miniaturas, 59 pruebas Node, Deno 2 y replay de migraciones en PostgreSQL 17. La prueba QR también ejecuta el comportamiento del parámetro promocional. |
 | Proyecto completo | **70%** | La base real, los secretos/despliegues Edge, las pruebas E2E reales y la verificación posterior siguen pendientes. |
 | Preparación para producción | **30%** | CI y el flujo de GitHub Pages están validados; siguen pendientes el dominio personalizado, E2E reales, integración y verificación de la instancia. |
 
@@ -28,24 +28,24 @@ Los porcentajes son estimaciones de gestión, no métricas calculadas por GitHub
 
 ## Evidencia de CI
 
-La ejecución de Quality checks #926 sobre el commit actual `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b` terminó correctamente:
+La ejecución de Quality checks #930 sobre el commit actual `7e525a62ac647f3fd8e1d93968394779dcf7b43b` terminó correctamente:
 
 - 62 archivos JavaScript pasan el chequeo de sintaxis.
 - 10 scripts inline pasan sintaxis en 46 páginas HTML.
 - 141 recursos locales comprobados, incluidas 31 miniaturas del catálogo.
-- 59 pruebas Node: 59 pasaron, 0 fallaron.
+- 59 pruebas Node: 59 pasaron, 0 fallaron; la prueba QR ejecuta el parámetro promocional, la visibilidad de la oferta y el clic del filtro.
 - Deno 2 valida `get-gift-content` y `send-order-email`.
 - El replay de migraciones 004–011 y las pruebas de seguridad pasa sobre PostgreSQL 17.
 
-GitHub Pages #90 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado, la compra real ni la integración con Supabase.
+GitHub Pages #92 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado, las compras E2E ni la integración con Supabase.
 
-Los PR #4–#7 están integrados en `main`; PR #5 restauró cuatro recursos de Boulevard Pareja y PR #7 añadió la comprobación de miniaturas dinámicas. Los PR #6 y #7 también actualizaron documentación y verificaciones del catálogo.
+Los PR #4–#9 están integrados en `main`; PR #5 restauró los recursos de Boulevard Pareja, PR #7 añadió la comprobación de miniaturas y PR #9 amplió la prueba de ejecución del QR.
 
 La CI prueba el repositorio y una base PostgreSQL efímera. No prueba la instancia Supabase real ni una compra en producción.
 
 ## Estado técnico confirmado
 
-- Los PR #4–#7 están integrados en `main`; el cierre de código, la restauración de assets y la comprobación de miniaturas están integrados.
+- Los PR #4–#9 están integrados en `main`; el cierre de código, la restauración de recursos, la comprobación de miniaturas y la prueba de ejecución del QR están integrados.
 - Se corrigió la reproducibilidad de migraciones históricas 004–007 y se añadieron protecciones de rate limiting y expiración en 008–011.
 - Las Edge Functions tienen SDK fijado, comprobación Deno 2 y CORS restringido por defecto al dominio oficial; los dominios alternativos requieren `ALLOWED_ORIGINS`.
 - El Service Worker almacena solo el app shell público; pedidos, rastreo, administración y regalos personalizados permanecen fuera de Cache Storage.

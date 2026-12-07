@@ -3,15 +3,12 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- El PR #4 integró el cierre de seguridad, pedidos, almacenamiento privado preparado y pruebas; el PR #5 restauró los cuatro recursos visuales originales de Boulevard Pareja.
-- El PR #6 alineó la documentación con el estado real y el PR #7 añadió una validación automática de las miniaturas dinámicas del catálogo.
-- Los PR #4–#7 están integrados en `main`, commit `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`.
-- Quality checks #926 pasó: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
-- GitHub Pages #90 terminó correctamente; el dominio personalizado y los flujos E2E siguen pendientes.
+- Los PR #4–#9 están integrados en `main`. PR #5 restauró los cuatro recursos visuales de Boulevard Pareja; PR #7 añadió el control de miniaturas dinámicas; PR #9 agregó una prueba ejecutable del comportamiento del QR promocional.
+- La documentación quedó alineada en PR #6 y PR #8.
+- `main` apunta a `7e525a62ac647f3fd8e1d93968394779dcf7b43b`.
+- Quality checks #930 pasó: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17.
+- GitHub Pages #92 terminó correctamente; el dominio personalizado y los flujos E2E siguen pendientes.
 - La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
-- La instancia Supabase real no fue modificada y no se desplegaron Edge Functions.
-
-### Seguridad y pedidos
 
 ### Seguridad y pedidos
 - Se corrigen migraciones históricas 004/005/006/007 para evitar colisiones de políticas y cambios incompatibles de firma de funciones.
