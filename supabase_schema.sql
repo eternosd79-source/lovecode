@@ -1,6 +1,6 @@
 -- ============================================================
--- CORAZÓNCÓDIGO — SUPABASE BOOTSTRAP SCHEMA v4.1
--- IMPORTANTE: ejecutar el archivo COMPLETO. Al final se aplican los endurecimientos 008–010.
+-- CORAZÓNCÓDIGO — SUPABASE BOOTSTRAP SCHEMA v4.2
+-- IMPORTANTE: ejecutar el archivo COMPLETO. Al final se aplican los endurecimientos 008–012.
 -- NUEVAS TABLAS: templates, orders, affiliates, referrals, newsletter_subscribers
 -- Required by legacy UUID defaults in the base schema.
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";

@@ -235,6 +235,9 @@ test("cron cleanup correction uses Supabase's cron schema and is replay-safe", (
 });
 
 test("bootstrap schema embeds migrations 008–012 without drift", () => {
+  assert.match(bootstrapSchema, /^-- CORAZÓNCÓDIGO — SUPABASE BOOTSTRAP SCHEMA v4\\.2$/m);
+  assert.match(bootstrapSchema, /endurecimientos 008–012/);
+
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
@@ -251,6 +254,7 @@ test("bootstrap schema embeds migrations 008–012 without drift", () => {
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
   const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
   assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10 && i12 > i11, "bootstrap schema contains migrations 008–012");
+  assert.equal(bootstrapSchema.split(marker12).length - 1, 1, "bootstrap schema contains migration 012 exactly once");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
