@@ -38,7 +38,7 @@ if (hostCandidates.length === 0) {
 }
 
 for (const candidate of hostCandidates) {
-  const hostname = candidate.trim().toLowerCase().replace(/^\\[|\\]$/g, "");
+  const hostname = candidate.trim().toLowerCase().replace(/^\[|\]$/g, "");
   if (!allowedHosts.has(hostname)) {
     refuse("only localhost, 127.0.0.1 or ::1 are allowed. Remote database targets are blocked.");
   }
