@@ -107,6 +107,7 @@ test("PWA caches only the public app shell for offline startup", () => {
   assert.ok(assetChecker.includes("checkServiceWorker"));
   assert.ok(assetChecker.includes("checkHtmlLocalAssets"));
   assert.ok(assetChecker.includes("Missing local HTML asset"));
+  assert.ok(assetChecker.includes("html.replace(/<!--"));
 });
 
 test("migration CI matches the production PostgreSQL major version", () => {
