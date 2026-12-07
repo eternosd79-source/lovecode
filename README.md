@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: los PR #4–#7 están integrados en `main` (`61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`). CI #926 aprobó 62 archivos JavaScript, 59/59 pruebas Node y 141 recursos locales, incluidas 31 miniaturas del catálogo. La publicación de GitHub Pages también terminó correctamente. Supabase real sigue sin modificarse; faltan E2E y verificación del dominio/producción.
+> Estado: los PR #4–#9 están integrados en `main` (`7e525a62ac647f3fd8e1d93968394779dcf7b43b`). CI #930 aprobó 62 archivos JavaScript, 59/59 pruebas Node y 141 recursos locales, incluidas 31 miniaturas del catálogo. GitHub Pages #92 terminó correctamente. La instancia Supabase real sigue sin modificarse; faltan pruebas E2E y verificación del dominio personalizado.
 
 ---
 
@@ -375,17 +375,17 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4, #5, #6 y #7 están fusionados en `main`. El PR #4 integró el cierre de seguridad y calidad; el PR #5 restauró los cuatro recursos originales de Boulevard Pareja; el PR #6 alineó la documentación y el PR #7 añadió la comprobación de miniaturas del catálogo. `main` apunta a `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`.
+Los PR #4–#9 están integrados en `main`. El PR #5 restauró los cuatro recursos originales de Boulevard Pareja; el PR #7 añadió la comprobación automática de miniaturas; el PR #9 amplió la prueba del QR para ejecutar el código y validar la oferta, el clic del botón y el caso de un parámetro no válido. `main` apunta a `7e525a62ac647f3fd8e1d93968394779dcf7b43b`.
 
-La ejecución de Quality checks #926 sobre el commit actual terminó correctamente:
+La ejecución de Quality checks #930 sobre el commit actual terminó correctamente:
 - 62 archivos JavaScript pasan el chequeo de sintaxis.
 - 10 scripts inline pasan sintaxis en 46 páginas HTML.
 - 141 recursos locales comprobados, incluidas 31 miniaturas de catálogo, en 46 páginas HTML.
-- 59 pruebas Node correctas, 0 fallos.
+- 59 pruebas Node correctas, 0 fallos; la prueba del QR comprueba el comportamiento en ejecución.
 - Deno 2 valida ambas funciones Edge.
 - Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
 
-El despliegue de GitHub Pages #90 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto comprueba el flujo de publicación de Pages, pero no sustituye la verificación del dominio personalizado, los flujos E2E ni la conexión real con Supabase.
+El despliegue de GitHub Pages #92 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto confirma que el flujo de publicación funciona, pero no sustituye la verificación del dominio personalizado, los flujos E2E ni la conexión real con Supabase.
 
 La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
 
