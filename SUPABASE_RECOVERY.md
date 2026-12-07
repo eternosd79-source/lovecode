@@ -85,9 +85,11 @@ Por eso:
 
 ## Estado de código y publicación
 
-- GitHub: PR #4 fusionado mediante squash en `96ea41ee4a19bcf88dd287ebb6e891b33abcb4b5`; PR #5 fusionado mediante squash en `5add9adafc0e0e74157efc14a37a3b4c6315f102`.
-- La restauración del PR #5 recuperó `carro.png`, `boulevard.png`, `personaje.png` y `thumb.png` para Boulevard Pareja y su miniatura de catálogo.
-- Quality checks #921 terminó correctamente: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 110 recursos locales, 58/58 pruebas Node, ambas funciones Edge con Deno 2 y migraciones 004–011 con PostgreSQL 17.
+- GitHub: PR #4–#7 integrados en `main`; commit actual `61d9eb63d7636acc6e8ffbf3eaff5bc0d75c4e8b`.
+- PR #5 recuperó `carro.png`, `boulevard.png`, `personaje.png` y `thumb.png`; PR #7 añadió la comprobación de las miniaturas dinámicas del catálogo.
+- Quality checks #926 pasó: 62 archivos JavaScript, 10 bloques inline en 46 HTML, 141 recursos locales, 31 miniaturas, 59/59 pruebas Node, ambas funciones Edge con Deno 2 y migraciones 004–011 con PostgreSQL 17.
+- GitHub Pages #90 publicó correctamente en `https://eternosd79-source.github.io/lovecode/`; esto no valida el dominio personalizado ni E2E reales.
+- Supabase real: no se modificó durante esta auditoría; siguen sin aplicar las migraciones 008–011, sin bucket privado y sin Edge Functions desplegadas.
 - Supabase real: no modificada; no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions.
 - Producción: no declararla lista hasta reconciliar la instancia real, completar las pruebas E2E y verificar la publicación.
 
