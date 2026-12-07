@@ -218,7 +218,7 @@ deno check supabase/functions/get-gift-content/index.ts
 deno check supabase/functions/send-order-email/index.ts
 
 # 6. Con PostgreSQL 17 local y DATABASE_URL configurado,
-# reproducir migraciones 004–012 y regresiones SQL:
+# reproducir migraciones 004–013 y regresiones SQL:
 bash scripts/test-sql-migration.sh
 ```
 

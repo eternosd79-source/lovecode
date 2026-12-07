@@ -60,7 +60,7 @@ La configuración `window.__ENV` solo se utiliza si existe un paso de inyección
 
 El navegador no tiene permisos directos sobre la tabla `orders`; el administrador utiliza RPCs que validan el rol y limitan las columnas devueltas. El navegador no puede cambiar un pedido a `paid`. En esta versión, los pagos por transferencia y PayPhone requieren que una persona autorizada verifique el comprobante y apruebe el pedido desde el panel. No presentes el pago como automático hasta tener un webhook firmado o conciliación de pago verificada.
 
-Las operaciones de afiliados y el correo automático están temporalmente desactivados hasta migrarlos a procesos de servidor.
+Las operaciones de afiliados y el correo automático están temporalmente desactivados hasta migrarlos a procesos de servidor. Vault está instalado, pero pg_net no; su habilitación y las claves para el webhook quedan para la fase final.
 
 ## 5. Pruebas antes de producción
 

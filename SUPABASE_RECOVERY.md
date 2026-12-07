@@ -9,7 +9,7 @@
 La inspección previa de solo lectura del proyecto activo encontró:
 
 - Proyecto activo, PostgreSQL 17.6, con extensiones pgcrypto, pg_cron y Vault; pg_net no está instalada.
-- El ledger actual registra 002–011 y 20260413215000; la migración 012 aún no aparece.
+- El ledger actual registra 002–011 y 20260413215000; las migraciones 012 y 013 aún no aparecen.
 - El orden del ledger no coincide con el orden lexical de las migraciones locales: 20260413215000_init_schema aparece después de 002–011. Además, el job cron de limpieza existe aunque 012 no figure; reconciliar el efecto con el historial antes de nuevas escrituras.
 - public.orders tiene tracking_token y gift_token separados; anon y authenticated no tienen SELECT directo.
 - La tabla heredada public."Pedidos" tiene RLS activa y no concede SELECT directo a anon ni authenticated.
