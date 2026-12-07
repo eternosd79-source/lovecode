@@ -2,7 +2,7 @@
 
 **Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Integración de cierre:** PR #4–#18 y #20–#22 fusionados; `main` en `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`
+**Integración de cierre:** PR #4–#18 y #20–#23 fusionados; último commit de código validado `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`
 **Objetivo:** completar el código del flujo de regalos digitales y dejar toda modificación de la instancia real de Supabase para la última fase, manteniendo el plan gratuito.
 
 ## Porcentajes de avance
