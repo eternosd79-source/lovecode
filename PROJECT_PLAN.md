@@ -40,13 +40,13 @@ La ejecución de Quality checks #949 sobre el commit actual `e66359b1c6e4b5cb0ad
 
 GitHub Pages #98 también terminó correctamente y publicó `https://eternosd79-source.github.io/lovecode/`. Esto valida el workflow de Pages, pero no verifica el dominio personalizado ni las compras y entregas conectadas a Supabase.
 
-Los PR #4–#15 están integrados en `main`; PR #11 añadió E2E de la interfaz local y PR #13 agregó el escenario móvil. Las pruebas bloquean solicitudes HTTPS externas, así que no crean pedidos ni modifican servicios reales.
+Los PR #4–#15 están integrados en `main`; PR #11 añadió E2E locales, PR #13 incorporó el escenario móvil y PR #15 añadió accesibilidad de teclado, cierre con Escape y matriz de viewport de 320 a 1440 px. Las pruebas bloquean solicitudes HTTPS externas, así que no crean pedidos ni modifican servicios reales.
 
 La CI prueba el repositorio, una base PostgreSQL efímera y la interfaz local. No prueba la instancia Supabase real ni una compra en producción.
 
 ## Estado técnico confirmado
 
-- Los PR #4–#15 están integrados en `main`; código, restauración de recursos, control de miniaturas, prueba QR y siete recorridos E2E locales (incluido móvil) están integrados.
+- Los PR #4–#15 están integrados en `main`; código, restauración de recursos, control de miniaturas, prueba QR y siete recorridos E2E locales (incluidos menú móvil accesible y matriz de viewport) están integrados.
 - Se corrigió la reproducibilidad de migraciones históricas 004–007 y se añadieron protecciones de rate limiting y expiración en 008–011.
 - Las Edge Functions tienen SDK fijado, comprobación Deno 2 y CORS restringido por defecto al dominio oficial; los dominios alternativos requieren `ALLOWED_ORIGINS`.
 - El Service Worker almacena solo el app shell público; pedidos, rastreo, administración y regalos personalizados permanecen fuera de Cache Storage.
