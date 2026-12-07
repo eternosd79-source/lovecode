@@ -114,3 +114,11 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
 5. Prueba una foto nueva en el entorno de integración local: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
 6. Los archivos antiguos de `user_uploads` permanecen públicos para no romper regalos ya compartidos. No muevas ni borres esos objetos hasta completar un procedimiento separado de migración y comprobar los enlaces históricos.
+
+## 6. SEO, rastreo y PWA
+
+- `manifest.json` utiliza `start_url`, `scope`, iconos y accesos directos relativos para que la PWA funcione tanto en la raíz del dominio como bajo una subruta de Pages.
+- `robots.txt` apunta al sitemap canónico y evita que las URL con parámetros de campaña o seguimiento se indexen.
+- `sitemap.xml` contiene únicamente la portada y las páginas públicas de información, ayuda y políticas. Si cambia el dominio canónico, actualiza también el sitemap y los enlaces `canonical`.
+- Las rutas de administración, personalización, pago, pruebas y copias antiguas declaran `noindex, nofollow` en HTML y en `_headers`. Esto evita indexación, pero no sustituye autenticación ni controles de acceso.
+- `npm run check:seo-pwa` valida manifiesto, iconos, sitemap, canonical, robots y cabeceras. Se ejecuta también dentro de `npm test`.
