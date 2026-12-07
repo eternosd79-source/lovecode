@@ -1,8 +1,8 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main` (`032ef64e8b6cd231ae96553628b4b33909735802`). Quality checks #1037 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 71/71 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #110 terminó correctamente. La migración 012 repara el cron en código y pasa doble replay local; el ledger real registra 002–011 y 20260413215000, pero todavía no 012. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
+**Estado actual — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#36 integrados en main (25b9b55cfb02d433138e98e55ff1527007a7eb53). Quality checks #1045 pasó: 70 archivos JS, 12 bloques inline en 46 HTML, 143 recursos, 72/72 pruebas Node, 9/9 E2E, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Pages #113 terminó correctamente. Las migraciones 012 y 013 pasan doble replay local; el ledger real registra 002–011 y 20260413215000, pero todavía no 012/013. Siguen pendientes backup/rollback, conexión real, dominio personalizado y E2E integrados. Supabase Free se mantiene.
 
-CI #1037 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+CI #1045 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
@@ -10,7 +10,7 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
-Migración 012 se comprueba con doble ejecución consecutiva en PostgreSQL 17 local: deja una sola tarea cron horaria y la regresión verifica permisos y retención de contadores. El runner de migraciones bloquea bases remotas antes de ejecutar SQL. No se ha desplegado esta migración en Supabase real.
+Migraciones 012 y 013 se comprueban con doble ejecución consecutiva en PostgreSQL 17 local. La 012 deja una sola tarea cron horaria y comprueba permisos/retención; la 013 elimina el índice duplicado y el solapamiento SELECT de templates. Ambas siguen sin aplicarse a Supabase remoto.
 
 ## 1. Plataforma y publicación estática
 
@@ -30,17 +30,17 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 1. Haz un backup completo.
 2. Como el proyecto debe seguir en Supabase Free, no crees ramas ni proyectos Supabase adicionales. Restaura un backup sanitizado en un entorno local de PostgreSQL 17 para ensayar el esquema y las migraciones.
-3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El historial real de la instancia no refleja todas las políticas y funciones que ya existen; no vuelvas a ejecutar 004–007 a ciegas.
-4. En el clon local PostgreSQL 17, valida el esquema real y ejecuta `supabase/migrations/008_security_hardening.sql` solo después de aprobar el preflight.
-5. La inspección actual muestra que 008–011 ya aparecen en el ledger del proyecto activo. No las vuelvas a ejecutar. La 012 aún no está registrada; compara su objetivo con el job cleanup-gift-delivery-rate-limits que ya aparece en cron.job y solo plantea aplicarla tras reconciliación y backup.
+3. Sigue primero el [procedimiento de recuperación de Supabase](SUPABASE_RECOVERY.md). El ledger registra 002–011 y 20260413215000; 012/013 aún no están registradas. No reejecutes 004–011. Compara primero el estado vivo con las correcciones antes de preparar cualquier reconciliación.
+4. En el clon PostgreSQL 17, compara la estructura, políticas y funciones reales con el historial y con los archivos de migración. No reejecutes 008–011, pues ya constan en el ledger remoto.
+5. Las 012 y 013 aún no figuran en el ledger. Compara su efecto con el estado vivo: el job cleanup-gift-delivery-rate-limits ya existe y las políticas/índices de templates/referrals deben reconciliarse antes de aplicar cualquier cambio. Solo planifica 012/013 tras backup, restauración y rollback ensayado.
 6. Crea un usuario administrador y asigna `app_metadata.role = admin` desde un contexto confiable. El procedimiento SQL exacto está en `SECURITY.md`.
 7. Inicia sesión de nuevo y comprueba que el usuario administrador accede al panel y un usuario autenticado normal no.
 
 ### Si es una instalación nueva
 
-Ejecuta supabase_schema.sql completo solo para una instalación nueva y vacía; ahora incluye la cadena 008–012. Alternativamente, instala las migraciones en orden. No ejecutes el bootstrap sobre una instancia existente ni mezcles ambas rutas. No ejecutes ambas rutas sin verificar la base de datos.
+Ejecuta supabase_schema.sql completo solo para una instalación nueva y vacía; ahora incluye la cadena 008–013. Alternativamente, instala las migraciones en orden. No ejecutes el bootstrap sobre una instancia existente ni mezcles ambas rutas. No ejecutes ambas rutas sin verificar la base de datos.
 
-Las migraciones 008–012 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
+Las migraciones 008–013 incorporan tokens privados/compartibles, RLS, permisos de pedidos mediante RPCs administrativas, restricciones de integridad y almacenamiento privado de fotos. La migración 008 crea tokens nuevos para pedidos históricos. Prepara una comunicación verificada para clientes que aún conservan el identificador antiguo y no conocen su nuevo código privado. No regeneres ni envíes tokens por un canal no autenticado.
 
 ## 3. Variables y secretos
 
@@ -52,7 +52,7 @@ Nunca expongas estas variables en Netlify como código descargable ni en archivo
 - `RESEND_API_KEY`
 - `EDGE_SHARED_SECRET`
 
-Los secretos de la función `send-order-email` se configuran en Supabase Edge Function Secrets. La función requiere `EDGE_SHARED_SECRET` y no debe invocarse directamente desde el navegador. El envío automático está desactivado desde checkout hasta conectar un evento confiable de servidor.
+Los secretos de la función `send-order-email` se configuran en Supabase Edge Function Secrets. La función requiere `EDGE_SHARED_SECRET` y no debe invocarse directamente desde el navegador. El envío automático está desactivado desde checkout hasta conectar un evento confiable de servidor. Vault existe en el proyecto, pero pg_net no está instalado; el patrón webhook/pg_net deberá instalarse y probarse en la fase final.
 
 La configuración `window.__ENV` solo se utiliza si existe un paso de inyección en el despliegue. Las variables de Netlify no se convierten automáticamente en variables JavaScript del navegador en un sitio estático. Las funciones Edge usan `https://corazoncodigo.me` como origen CORS predeterminado. Si se publica en otro dominio, configura `ALLOWED_ORIGINS` con una lista separada por comas en Edge Function Secrets; no añadas dominios no controlados.
 
@@ -60,7 +60,7 @@ La configuración `window.__ENV` solo se utiliza si existe un paso de inyección
 
 El navegador no tiene permisos directos sobre la tabla `orders`; el administrador utiliza RPCs que validan el rol y limitan las columnas devueltas. El navegador no puede cambiar un pedido a `paid`. En esta versión, los pagos por transferencia y PayPhone requieren que una persona autorizada verifique el comprobante y apruebe el pedido desde el panel. No presentes el pago como automático hasta tener un webhook firmado o conciliación de pago verificada.
 
-Las operaciones de afiliados y el correo automático están temporalmente desactivados hasta migrarlos a procesos de servidor.
+Las operaciones de afiliados y el correo automático están temporalmente desactivados hasta migrarlos a procesos de servidor. Vault está instalado, pero pg_net no; su habilitación y las claves para el webhook quedan para la fase final.
 
 ## 5. Pruebas antes de producción
 
@@ -97,7 +97,7 @@ En el entorno local de pruebas, además, completa:
 
 ## 7. Limitaciones conocidas
 
-- El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. Despliega `get-gift-content` para emitir URLs firmadas de una hora a partir de un token de regalo válido.
+- El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content ya está ACTIVE y su código desplegado coincide con el repositorio; verifica secretos y configuración de CORS durante el preflight y despliega de nuevo solo si existe un diff aprobado.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI incluye E2E locales de interfaz y Service Worker, pero no equivale a E2E conectados a Supabase real ni a un pentest.
 - El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La experiencia `?promo=regalo` está cubierta por E2E local; falta verificarla en el dominio personalizado y con integración publicada.

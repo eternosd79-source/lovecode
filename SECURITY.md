@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main`; código validado en `032ef64e8b6cd231ae96553628b4b33909735802`. CI #1037 pasó con 70 archivos JavaScript, 71 pruebas Node, 9 E2E de Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Migración 012 repara la programación de cron y se prueba dos veces en la base local; no se ha aplicado a Supabase real. El ledger remoto registra 002–011 y 20260413215000; 012 aún no figura en el historial.
+**Estado — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#36 integrados en main; código validado en 25b9b55cfb02d433138e98e55ff1527007a7eb53. CI #1045 valida 72 pruebas Node, 9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Migraciones 012 y 013 se reproducen dos veces en la suite local; no se han aplicado a Supabase real. El ledger remoto registra 002–011 y 20260413215000; 012/013 no figuran.
 
 ## Modelo de seguridad actual
 
@@ -15,13 +15,13 @@
 
 Sitemap/robots y rutas internas se verifican en CI: seis URL canónicas, directivas de rastreo y siete workflows internos con `noindex`. La PWA usa scope y recursos relativos para funcionar en raíz o subruta.
 
-Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1037 no presenta aviso Node 20.
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1045 no presenta aviso Node 20.
 
 El ejecutor SQL de pruebas solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Comprueba los parámetros `host`/`hostaddr` y rechaza perfiles `service`; el guard corre antes del primer `psql`. No uses `DATABASE_URL` de Supabase con `scripts/test-sql-migration.sh`.
 
 El test `check:workflow-pins` falla si un workflow usa tags mutables o referencias sin SHA de 40 caracteres. Dependabot propone actualizaciones semanales de Actions y npm mediante PR para revisión; no hay auto-merge.
 
-Migración 012 vuelve a registrar de forma idempotente el trabajo `cleanup-gift-delivery-rate-limits` en `cron.job`, con horario `17 * * * *`, y asegura que exista una sola tarea. La regresión SQL verifica el cron, sus permisos y que se eliminen solo contadores con más de 24 horas. La validación se ejecuta en PostgreSQL 17 local con un fixture de cron; no equivale a desplegarla en Supabase real.
+Migración 012 corrige de forma idempotente el registro del trabajo cleanup-gift-delivery-rate-limits en cron.job, con horario 17 * * * *, y comprueba que exista una sola tarea. Migración 013 elimina el índice redundante referrals.affiliate_id y sustituye la política SELECT superpuesta de templates por una lectura pública y políticas administrativas separadas. Ambas tienen regresiones ejecutadas dos veces en PostgreSQL 17 local; no equivale a desplegarlas en Supabase real.
 
 ## Auditoría de la instancia activa (solo lectura)
 
@@ -30,9 +30,9 @@ Migración 012 vuelve a registrar de forma idempotente el trabajo `cleanup-gift-
 - Las vistas heredadas affiliate_summary y orders_with_time_left usan security_invoker=true.
 - Las RPC administrativas usan search_path fijado y autorización interna mediante is_app_admin(). Las RPC públicas de creación de pedidos, validación de cupones, rastreo y lectura por token son deliberadas; no dan SELECT directo sobre tablas sensibles.
 - gift_photos_private existe como bucket privado, limitado a 5 MB y MIME permitido; actualmente tiene 0 objetos. user_uploads sigue público y contiene 10 objetos históricos. No se borraron ni movieron datos.
-- get-gift-content y send-order-email están activas y su código desplegado coincide byte por byte con el repositorio. No se leyeron ni cambiaron valores de secretos. El correo no está conectado a checkout.
+- get-gift-content y send-order-email están activas y su código desplegado coincide byte por byte con el repositorio. No se leyeron ni cambiaron valores de secretos. El correo no está conectado a checkout; Vault existe pero pg_net no está instalado.
 - cron.job contiene dos tareas de expiración y cleanup-gift-delivery-rate-limits con frecuencia 17 * * * *. No se encontraron filas de ejecución del job de limpieza en cron.job_run_details; 012 aún no figura en el ledger.
-- Advisor no devuelve incidencias críticas. Quedan avisos por dos índices idénticos sobre referrals.affiliate_id, SELECT permisivo superpuesto en templates, RPC públicas SECURITY DEFINER previstas para flujos públicos y protección de contraseñas filtradas no disponible en el plan Free.
+- Advisor no devolvió incidencias críticas. Los avisos de índice duplicado y SELECT superpuesto tienen corrección en la migración 013 y prueba local; se mantienen presentes en la instancia hasta aplicar la migración con el plan de producción. Permanecen avisos informativos sobre RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en Free.
 
 Esta auditoría no sustituye restauración de backup, revisión de datos ni E2E conectados. No ejecutar migraciones remotas antes del preflight y la planificación de rollback.
 
@@ -42,7 +42,7 @@ Esta auditoría no sustituye restauración de backup, revisión de datos ni E2E 
 ### Proyecto Supabase existente
 
 1. Realiza un backup y restaura una copia sanitizada en PostgreSQL 17 local. No crees ramas ni proyectos Supabase adicionales: el proyecto permanece en el plan Free.
-2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El historial de migraciones no registra todas las políticas/funciones que existen en el esquema; no vuelvas a ejecutar 004–007 a ciegas.
+2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El ledger registra 002–011 y 20260413215000; 012 y 013 no figuran. No vuelvas a ejecutar 004–011; reconcilia primero la línea base y el job/políticas ya existentes.
 3. Sobre el clon local PostgreSQL 17, realiza el preflight completo antes de ejecutar `supabase/migrations/008_security_hardening.sql`.
 4. Crea/autoriza un usuario administrador y asigna el rol mediante `auth.users.raw_app_meta_data` desde SQL Editor como propietario del proyecto:
 
@@ -59,7 +59,7 @@ WHERE email = 'admin@example.com';
 
 ### Instalación nueva
 
-Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–012. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
+Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–013. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
 
 ## Riesgos y funciones pendientes
 
@@ -109,7 +109,7 @@ La migración 009 incluye `admin_set_order_zip` para completar pedidos Ultra pre
 
 La migración `supabase/migrations/010_private_gift_photos.sql` crea `gift_photos_private` como bucket no público, limita tamaño y MIME, y permite únicamente INSERT de nombres UUID con extensiones permitidas. No crea ninguna política de lectura anónima.
 
-El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. Despliega la Edge Function después de aplicar las migraciones 010 y 011.
+El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. get-gift-content ya está activa y su contenido desplegado coincide con el repositorio; verificar secretos/orígenes en el preflight y redesplegar solo si hay un diff aprobado.
 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 

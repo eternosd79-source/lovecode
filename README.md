@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29, #32 y #33 integrados en `main` (`032ef64e8b6cd231ae96553628b4b33909735802`). Quality checks #1037 y GitHub Pages #110 pasaron: 70 JS, 71 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. La auditoría de solo lectura encontró las dos Edge Functions activas con código idéntico al repo, bucket privado existente y cron de limpieza ya presente. No se hicieron escrituras en Supabase y se conserva el plan Free.
+> Estado: PR #4–#18, #20–#24, #29 y #32–#36 integrados en `main` (`25b9b55cfb02d433138e98e55ff1527007a7eb53`). Quality checks #1045 y GitHub Pages #113 pasaron: 72 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Las migraciones 012/013 y el instalador están integrados; no se aplicaron a Supabase remoto, que mantiene el plan Free.
 
 ---
 
@@ -218,7 +218,7 @@ deno check supabase/functions/get-gift-content/index.ts
 deno check supabase/functions/send-order-email/index.ts
 
 # 6. Con PostgreSQL 17 local y DATABASE_URL configurado,
-# reproducir migraciones 004–012 y regresiones SQL:
+# reproducir migraciones 004–013 y regresiones SQL:
 bash scripts/test-sql-migration.sh
 ```
 
@@ -375,27 +375,28 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#18, #20–#24, #29, #32 y #33 están integrados en main. PR #32 añadió la migración correctiva 012; PR #33 sincronizó esa migración con el instalador completo y las pruebas.
+Los PR #4–#18, #20–#24, #29 y #32–#36 están integrados en main. Las migraciones 012 y 013 forman parte de la secuencia versionada y del instalador completo.
 
-Quality checks #1037 sobre 032ef64e8b6cd231ae96553628b4b33909735802 y Pages #110 terminaron correctamente:
+Quality checks #1045 sobre 25b9b55cfb02d433138e98e55ff1527007a7eb53 y Pages #113:
 - 70 archivos JavaScript y 12 bloques inline en 46 HTML.
 - 143 recursos locales y 31 miniaturas.
-- 71/71 pruebas Node y 9/9 E2E Chromium.
+- 72/72 pruebas Node y 9/9 E2E Chromium.
 - SEO/PWA, tres referencias Actions fijadas por SHA y Deno 2.
-- Replay de migraciones 004–012 y regresiones SQL en PostgreSQL 17; la 012 se aplica dos veces para comprobar idempotencia.
+- Replay de migraciones 004–013 y regresiones SQL en PostgreSQL 17.
+- Las migraciones 012 y 013 se ejecutan dos veces; se comprueba programación cron única, limpieza de contadores, eliminación del índice duplicado y políticas SELECT sin solapamiento.
 - El runner SQL solo permite PostgreSQL local (localhost, 127.0.0.1 o ::1).
 
-La auditoría de solo lectura encontró que el ledger Supabase registra 002–011 y 20260413215000; 012 no está registrada. El bucket gift_photos_private ya existe privado y vacío, mientras user_uploads sigue público con 10 objetos históricos. No se movieron ni borraron esos objetos.
+La auditoría de solo lectura confirmó el ledger 002–011 y 20260413215000; 012 y 013 todavía no están registradas. El bucket gift_photos_private existe privado y vacío; user_uploads sigue público con 10 objetos históricos, que no se modificaron.
 
-Las Edge Functions get-gift-content y send-order-email están activas y sus fuentes desplegadas coinciden exactamente con los archivos del repositorio. La función de correo todavía no está conectada a un evento server-to-server desde checkout. Los valores de secretos no se leyeron ni cambiaron.
+get-gift-content y send-order-email están activas y su contenido desplegado coincide con el repositorio. El correo aún no se conecta a un evento server-to-server. Vault está instalado; pg_net no está instalado en esta instancia. Las claves/valores de secretos no se leyeron ni cambiaron.
 
-En cron.job aparecen dos tareas de expiración y cleanup-gift-delivery-rate-limits con horario 17 * * * *. No se encontraron filas de ejecución para ese job en cron.job_run_details y la migración 012 no figura en el ledger. No se tocó el cron remoto.
+En cron.job aparecen dos tareas de expiración y cleanup-gift-delivery-rate-limits (17 * * * *). No se encontraron filas de ejecución para el job de limpieza en cron.job_run_details.
 
-El proyecto se estima en **82%**, frente al 74% anterior: +3 puntos por la auditoría estructural de lectura, +3 por la corrección cron y sus regresiones y +2 por la verificación de Edge Functions. La preparación para producción sigue en 37%. Quedan retención de fotos, evento de correo, decisión de afiliados, E2E conectados, backup/rollback y dominio personalizado.
+El proyecto se estima en **83%**: +3 puntos por auditoría estructural, +3 por corrección cron y pruebas, +2 por paridad de Edge Functions y +1 por preparar/testear la corrección de dos avisos del Advisor. La preparación para producción sigue en 37%. Restan retención de fotos, evento de correo, decisión de afiliados, E2E conectados, backup/rollback, reconciliación del ledger y dominio personalizado.
 
-Durante esta revisión no se ejecutaron DDL/DML, migraciones, cambios de Storage, despliegues Edge ni cambios de secretos. Supabase Free se mantiene.
+No se ejecutaron DDL/DML, migraciones, cambios de Storage, despliegues Edge ni cambios de secretos. Supabase Free se mantiene.
 
-**Estado:** código validado; proyecto en cierre funcional. La preparación para producción y las pruebas conectadas siguen pendientes.
+**Estado:** código y regresiones locales cerrados; proyecto en cierre funcional, pendiente de validación conectada. Producción no está lista.
 
 ## Automatización de dependencias
 
