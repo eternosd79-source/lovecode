@@ -27,4 +27,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/012_fix_gift_deli
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/012_fix_gift_delivery_cron_schedule.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/cron-regression.sql
 
+# Remove duplicate referral indexing and overlapping template SELECT policies.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/013_advisor_warning_cleanup.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/013_advisor_warning_cleanup.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/advisor-regression.sql
+
 echo "Supabase-like PostgreSQL 17 security migration checks passed."
