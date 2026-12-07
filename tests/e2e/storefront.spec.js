@@ -98,7 +98,7 @@ test("a premium preview opens the checkout wizard and supports safe navigation a
 
   await page.locator("#btnNext").click();
   await expect(page.locator("#step2")).toHaveClass(/active/);
-  await expect(page.locator("#progressBar")).toHaveAttribute("style", /width:\\s*50%/);
+  await expect(page.locator("#progressBar")).toHaveAttribute("style", /width:\s*50%/);
 
   await page.locator("#btnNext").click();
   await expect(page.locator("#step3")).toHaveClass(/active/);
