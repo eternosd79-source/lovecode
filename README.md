@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#17 integrados en `main`. Código validado en `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`; Quality checks #956 y GitHub Pages #100 pasaron. La suite incluye 66 archivos JavaScript, 63/63 pruebas Node, 7/7 E2E, cuatro pruebas de privacidad del Service Worker, Deno 2 y PostgreSQL 17. Supabase real sigue intacta y el plan Free se mantiene.
+> Estado: PR #4–#18 y #20–#22 integrados en `main` (`6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`). Quality checks #991 y GitHub Pages #104 pasaron: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 63/63 pruebas Node, 9/9 E2E de Chromium, Deno 2, PostgreSQL 17 y comprobaciones SEO/PWA. Cuatro pruebas Node cubren el Service Worker y dos E2E verifican sus comportamientos público/privado offline en Chromium. Supabase real sigue intacta y el plan Free se mantiene.
 
 ---
 
@@ -359,7 +359,7 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 **Última actualización**: 6 de diciembre de 2026  
 **Versión**: 3.1.0  
-**Status**: Código y CI validados; integración real, E2E y producción pendientes
+**Status**: Código, E2E locales, CI, SEO/PWA y Pages validados; integración real, dominio personalizado y producción siguen pendientes
 
 ## Seguridad y estado del proyecto
 
@@ -375,20 +375,22 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 6 de diciembre de 2026
 
-Los PR #4–#17 están integrados en `main`. PR #15 reforzó la navegación móvil accesible; PR #17 añadió las pruebas aisladas del Service Worker. El commit de código validado es `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`.
+Los PR #4–#18 y #20–#22 están integrados en `main`. PR #15 reforzó la navegación móvil accesible; PR #17 añadió las pruebas aisladas del Service Worker. El commit de código validado es `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
 
-La ejecución de Quality checks #956 sobre el commit de código validado terminó correctamente:
-- 66 archivos JavaScript pasan el chequeo de sintaxis.
-- 10 scripts inline pasan sintaxis en 46 páginas HTML.
-- 141 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
+La ejecución de Quality checks #991 sobre el commit de código validado terminó correctamente:
+- 67 archivos JavaScript pasan el chequeo de sintaxis.
+- 12 scripts inline pasan sintaxis en 46 páginas HTML.
+- 143 recursos locales comprobados, incluidas 31 miniaturas de catálogo.
 - 63 pruebas Node correctas, 0 fallos, incluidas cuatro regresiones aisladas del Service Worker.
-- 7/7 pruebas E2E de Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout, navegación móvil accesible (ARIA, Escape y foco) y ausencia de overflow a 320, 360, 390, 430, 768, 1024 y 1440 px.
+- 9/9 pruebas E2E de Chromium: catálogo y miniaturas, QR válido e inválido, filtros, vista previa, checkout, navegación móvil accesible (ARIA, Escape y foco), matriz 320–1440 px y dos pruebas de Service Worker: admin sin caché/503 no-store offline y app shell público offline.
+- SEO/PWA check valida manifiesto con rutas relativas, seis URL canónicas de sitemap, directivas `robots.txt` y siete workflows internos con `noindex`.
 - Deno 2 valida ambas funciones Edge.
+- Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo y usan Node 24; el proyecto conserva Node 22 para sus pruebas. CI #991 terminó sin aviso de runtime Node 20.
 - Las migraciones 004–011 y las regresiones SQL pasan en PostgreSQL 17.
 
 Los E2E del navegador cubren la interfaz estática local. Las solicitudes HTTPS externas están bloqueadas durante esas pruebas: no se conecta a Supabase, no se crean pedidos y no se suben archivos. Por eso no sustituyen las pruebas conectadas de pedidos, cupones, autenticación y entrega contra la instancia real.
 
-El despliegue de GitHub Pages #100 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto valida el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
+El despliegue de GitHub Pages #104 terminó correctamente en `https://eternosd79-source.github.io/lovecode/`. Esto valida el flujo de Pages, pero no la verificación del dominio personalizado ni los recorridos conectados a los servicios reales.
 
 Las cuatro pruebas nuevas del Service Worker validan que solo se precargue el shell público, que la navegación raíz tenga fallback offline, que `admin.html` quede en red y responda 503/no-store offline, y que las respuestas/tokens de Supabase no entren en CacheStorage.
 
