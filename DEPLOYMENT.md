@@ -1,6 +1,10 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 6 de diciembre de 2026:** los PR #4–#17 están integrados en `main`; el commit de código validado es `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`. Quality checks #956 terminó correctamente: 66 archivos JS, 10 bloques inline en 46 HTML, 141 recursos locales (31 miniaturas), 63/63 pruebas Node, 7/7 E2E, cuatro regresiones unitarias del Service Worker, ambas Edge Functions verificadas con Deno 2 y replay SQL 004–011 en PostgreSQL 17. GitHub Pages #100 terminó correctamente. Las pruebas aíslan servicios externos y no modifican ni validan Supabase real; siguen pendientes el dominio personalizado y los recorridos conectados. Supabase real permanece sin cambios, con plan Free. No ejecutes migraciones en producción todavía.
+**Estado actual — 6 de diciembre de 2026:** los PR #4–#18 y #20–#22 están integrados en `main`; commit actual `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. Quality checks #991 pasó: 67 archivos JS, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 63/63 pruebas Node, 9/9 E2E, cuatro regresiones unitarias y dos E2E reales del Service Worker en Chromium, SEO/PWA, Deno 2 y PostgreSQL 17. GitHub Pages #104 terminó correctamente. Las pruebas aíslan servicios externos y no modifican ni validan Supabase real; siguen pendientes el dominio personalizado y los recorridos conectados. Supabase real permanece sin cambios, con plan Free. No ejecutes migraciones en producción todavía.
+
+CI #991 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+
+GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
 ## 1. Plataforma y publicación estática
 
@@ -89,8 +93,8 @@ En el entorno local de pruebas, además, completa:
 
 - El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. Despliega `get-gift-content` para emitir URLs firmadas de una hora a partir de un token de regalo válido.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
-- La suite CI no equivale a pruebas E2E ni a pentesting.
-- El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La validación de su experiencia de entrada sigue pendiente en el entorno de integración local antes de probarlo en el sitio publicado.
+- La suite CI incluye E2E locales de interfaz y Service Worker, pero no equivale a E2E conectados a Supabase real ni a un pentest.
+- El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La experiencia `?promo=regalo` está cubierta por E2E local; falta verificarla en el dominio personalizado y con integración publicada.
 
 
 ## Catálogo de planes

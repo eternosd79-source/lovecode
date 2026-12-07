@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** los PR #4–#17 están integrados en `main`; código validado en `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`. CI #956 pasó con 66 archivos JavaScript, 63 pruebas Node, 7 E2E de Chromium y cuatro regresiones unitarias del Service Worker, además de 141 recursos locales, Deno 2 y PostgreSQL 17. Las pruebas bloquean servicios externos y no verifican ni modifican la base real. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
+**Estado — 6 de diciembre de 2026:** los PR #4–#18 y #20–#22 están integrados en `main`; código validado en `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`. CI #991 pasó con 67 archivos JavaScript, 63 pruebas Node, 9 E2E de Chromium (dos con Service Worker real) y cuatro regresiones unitarias del Service Worker, además de 143 recursos locales, SEO/PWA, Deno 2 y PostgreSQL 17. Las pruebas bloquean servicios externos y no verifican ni modifican la base real. Ninguna de las migraciones 008–011 se ha aplicado a la instancia Supabase activa y los hallazgos críticos de la base real siguen pendientes. Este documento no certifica que producción sea segura.
 
 ## Modelo de seguridad actual
 
@@ -12,6 +12,10 @@
 - La página de pago del navegador no puede marcar una orden como pagada. La aprobación actual sigue siendo manual desde el panel administrativo.
 - Las vistas heredadas `affiliate_summary` y `orders_with_time_left` cambian a `security_invoker = true` y no quedan disponibles directamente para `anon` ni `authenticated`; las políticas RLS de las tablas base se aplican bajo los permisos del rol consultor.
 - El Service Worker no guarda respuestas de Supabase ni documentos dinámicos en Cache Storage.
+
+Sitemap/robots y rutas internas se verifican en CI: seis URL canónicas, directivas de rastreo y siete workflows internos con `noindex`. La PWA usa scope y recursos relativos para funcionar en raíz o subruta.
+
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #991 no presenta aviso Node 20.
 
 ## Migraciones y despliegue
 
