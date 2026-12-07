@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18 y #20–#22 integrados en `main` (`6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`). Quality checks #991 y GitHub Pages #104 pasaron: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 63/63 pruebas Node, 9/9 E2E de Chromium, Deno 2, PostgreSQL 17 y comprobaciones SEO/PWA. Cuatro pruebas Node cubren el Service Worker y dos E2E verifican sus comportamientos público/privado offline en Chromium. Supabase real sigue intacta y el plan Free se mantiene.
+> Estado: PR #4–#18 y #20–#22 integrados en `main` (`6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`). Quality checks #991 y GitHub Pages #104 pasaron: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales (31 miniaturas), 63/63 pruebas Node, 9/9 E2E de Chromium, Deno 2, PostgreSQL 17 y comprobaciones SEO/PWA. Cuatro pruebas Node cubren el Service Worker y dos E2E verifican sus comportamientos público/privado offline en Chromium. La instancia Supabase existente permanece en el plan Free. La auditoría de solo lectura confirma migraciones 004–011 registradas, el bucket privado y dos Edge Functions activas; los recorridos conectados, la verificación de secretos y la limpieza programada siguen pendientes.
 
 ---
 
@@ -394,7 +394,7 @@ El despliegue de GitHub Pages #104 terminó correctamente en `https://eternosd79
 
 Las cuatro pruebas nuevas del Service Worker validan que solo se precargue el shell público, que la navegación raíz tenga fallback offline, que `admin.html` quede en red y responda 503/no-store offline, y que las respuestas/tokens de Supabase no entren en CacheStorage.
 
-La instancia Supabase real no ha sido modificada: no se aplicaron migraciones 008–011, no se creó el bucket privado y no se desplegaron Edge Functions. El plan Supabase Free se mantiene.
+La auditoría de solo lectura del 6 de diciembre de 2026 confirmó que la instancia Supabase existente está activa en plan Free; el ledger registra 002–011 y 20260413215000, el bucket `gift_photos_private` está creado como privado y las Edge Functions `get-gift-content` y `send-order-email` están activas. Sus archivos desplegados coinciden con los del repositorio. No se validaron secretos ni recorridos E2E conectados; falta el job de limpieza de rate limits. Esta auditoría no ejecutó cambios remotos.
 
 Para ejecutar las verificaciones:
 ```bash
