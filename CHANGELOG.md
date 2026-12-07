@@ -3,7 +3,7 @@
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
-- Los PR #4–#18 y #20–#22 están integrados en `main`. PR #22 añadió comprobaciones SEO/PWA y reglas de rastreo; PR #20 añadió dos E2E de Service Worker real y PR #21 actualizó Actions.
+- Los PR #4–#18 y #20–#23 están integrados en `main`. PR #22 añadió comprobaciones SEO/PWA y reglas de rastreo; PR #20 añadió dos E2E de Service Worker real, PR #21 actualizó Actions y PR #23 sincronizó la documentación de cierre.
 - El commit de código validado es `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`.
 - Quality checks #991 pasó sobre `6d34d5ead5623632dadc9d5b7d73c27e5bb5d5d0`: 67 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos, 31 miniaturas, 63 pruebas Node, 9/9 E2E, SEO/PWA, Deno 2 y PostgreSQL 17.
 - PR #17 añadió cuatro pruebas unitarias aisladas del Service Worker: precache público, fallback del shell raíz offline, administración privada con 503/no-store sin conexión y exclusión de URLs/tokens/respuestas Supabase de CacheStorage.
