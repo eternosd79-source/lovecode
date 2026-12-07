@@ -5,8 +5,6 @@
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
 > Estado: PR #4–#17 integrados en `main`. Código validado en `bbde02cd85366aaef3d5ce63499f9479c5e8ac8a`; Quality checks #956 y GitHub Pages #100 pasaron. La suite incluye 66 archivos JavaScript, 63/63 pruebas Node, 7/7 E2E, cuatro pruebas de privacidad del Service Worker, Deno 2 y PostgreSQL 17. Supabase real sigue intacta y el plan Free se mantiene.
-  .replace("65 archivos JavaScript","66 archivos JavaScript")
-  .replace("59/59 pruebas Node","63/63 pruebas Node")
 
 ---
 
