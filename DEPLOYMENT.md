@@ -1,8 +1,8 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#42 integrados en main (`a526ee8e0e4d42a0ef0c6cb26e022962850e1815`). Quality Checks #1065 y Pages #119 terminaron correctamente; CI #1065 pasó los controles Node, E2E, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están desplegadas y coinciden con main. Quedan pg_net/Vault, schedulers, E2E conectados, backup/rollback y dominio. Proyecto 89%, código 100%, preparación para producción 37%. Supabase Free se mantiene.
+**Estado actual — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29, #32–#45 están integradas en `main` (`0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6`). Quality Checks #1078, Pages #122, Cloudflare Workers Build `31082fba-4150-4f17-accf-4d6c720a590c` y Supabase Preview terminaron correctamente; la suite pasó 74 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17. El producto/entregables del proyecto están al 100%; preparación para producción 37%. Quedan backup/restore, configuración de Vault/pg_net y workers, E2E conectados, rollback y dominio. Supabase Free se mantiene.
 
-CI #1065 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+CI #1078 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
@@ -10,7 +10,7 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
-Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. CI #1065 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
+Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. CI #1078 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
 
 ## 1. Plataforma y publicación estática
 
