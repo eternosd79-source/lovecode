@@ -20,6 +20,51 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free. La auditoría consultó solo l
 - No existen jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`; por eso los workers están desplegados pero no operativos aún.
 - No se movieron ni borraron los 10 objetos históricos de `user_uploads`.
 
+## Respaldo externo obligatorio mientras Supabase permanece en Free
+
+El plan Free no incluye respaldos diarios automáticos administrados por Supabase ni PITR. Supabase recomienda exportar periódicamente los datos con su CLI y guardar copias fuera del proyecto. Por eso, el backup restaurable sigue pendiente; no basta con tener las migraciones en GitHub.
+
+### 1. Exportación lógica de PostgreSQL
+
+Requisitos: Supabase CLI actual, Docker Desktop y PostgreSQL 17/cliente local. En CLI v3, el dump local es el comportamiento predeterminado; especifica explícitamente `--remote`. Evita `--db-url`, `--linked` y otros alias antiguos: están deprecados en v3 y retirados en v4.
+
+Desde el panel del proyecto, abre **Connect** y obtén la cadena de conexión. Ejecuta los comandos en tu propio equipo; no compartas la contraseña aquí, no la pongas en archivos versionados y no guardes la cadena en logs o capturas:
+
+```bash
+mkdir -p backup-supabase
+
+supabase db dump --remote="$SUPABASE_DB_URL" -f backup-supabase/roles.sql --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f backup-supabase/schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f backup-supabase/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+```
+
+La cadena de conexión debe estar disponible solo en la sesión local privada como `SUPABASE_DB_URL`. El CLI ejecuta `pg_dump` mediante Docker y excluye esquemas gestionados por Supabase (incluidos `auth`, `storage` y los creados por extensiones); por tanto, estos tres archivos no son por sí solos una copia completa de todos los recursos/configuración del proyecto. El backup SQL tampoco contiene los bytes de los archivos de Storage.
+
+### 2. Exportación separada de Storage
+
+Lista y copia ambos buckets al disco local. La copia es de lectura; no uses `storage mv` ni `storage rm`.
+
+```bash
+supabase storage ls ss:///user_uploads --recursive --remote="$PROJECT_REF" --experimental
+supabase storage cp -r ss:///user_uploads backup-supabase/storage/user_uploads --remote="$PROJECT_REF" --experimental
+
+supabase storage ls ss:///gift_photos_private --recursive --remote="$PROJECT_REF" --experimental
+supabase storage cp -r ss:///gift_photos_private backup-supabase/storage/gift_photos_private --remote="$PROJECT_REF" --experimental
+```
+
+Estado de la última auditoría de solo lectura: `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los diez archivos históricos intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
+
+### 3. Validación de recuperación
+
+1. Comprueba que `roles.sql`, `schema.sql` y `data.sql` existen, no están vacíos y tienen hashes registrados.
+2. Comprueba que los archivos de los buckets se pueden abrir localmente y que el listado descargado coincide con Storage.
+3. Restaura primero en un entorno local desechable compatible con Supabase/PostgreSQL 17. No uses el proyecto activo ni una rama/proyecto Supabase de pago para este ensayo.
+4. Revisa esquema, conteos de tablas, RLS, grants, funciones, triggers y políticas Storage; crea usuarios de prueba, nunca clientes reales.
+5. Prueba en local el flujo de pedido, el acceso administrativo, seguimiento, regalo y fotografías.
+6. Conserva el backup intacto y anota el resultado de la restauración. No consideres el backup verificado hasta completar esta prueba.
+
+La copia de PostgreSQL no recrea Edge Functions, secretos, ajustes de Auth, API keys, dominios, ajustes de Realtime ni configuración de proyecto; documenta y valida esos componentes por separado. El proyecto activo usa Vault, pero la lectura actual encontró **0 secretos**. Nunca exportes ni publiques secretos en el repositorio.
+
 ## Migraciones 014/015 y estado funcional
 
 | Migración | Estado remoto | Propósito |
