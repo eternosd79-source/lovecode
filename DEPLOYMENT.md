@@ -16,6 +16,8 @@ Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también est
 
 La auditoría de GitHub del commit `37eb223f2e99621eb648fa12be4537f02044133a` encontró `main` sin protección: no había branch protection activa, checks obligatorios ni rulesets del repositorio. Antes de abrir producción, el propietario debe activar un ruleset para `main`. Procedimiento y controles recomendados: [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md).
 
+La propiedad `homepage` del repositorio GitHub todavía apunta a `https://lovecode-eta.vercel.app`; corrígela en **About → Website** a `https://lovecode-mu.vercel.app/`. Cuando se compre el dominio definitivo, cambia también este metadato.
+
 Como mínimo, exige pull request antes de integrar, el check de CI `test`, bloqueo de force-push y protección contra borrado. Si solo existe una persona mantenedora, no exijas una aprobación de otra persona hasta que haya un segundo revisor autorizado; la PR y los checks pueden ser obligatorios sin ese bloqueo adicional. Después, valida el ruleset con una PR de prueba.
 
 ## 1. Plataforma y publicación estática
