@@ -1,3 +1,10 @@
+## Integración del cierre de proyecto en main — 7 de diciembre de 2026
+
+- PR #45 se integró mediante squash en `main`: `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6`.
+- Quality Checks #1078, GitHub Pages #122, Cloudflare Workers Build `31082fba-4150-4f17-accf-4d6c720a590c` y Supabase Preview finalizaron correctamente para el commit integrado.
+- El estado de cierre del proyecto se mantiene en 100% para el alcance de software, contenido y pruebas locales; la preparación para producción permanece en 37%.
+- No se realizaron escrituras ni cambios operativos en Supabase; se conserva el plan Free.
+
 ## Cierre de alcance del proyecto y lenguaje inclusivo — 7 de diciembre de 2026
 
 - Se separa formalmente el cierre de los entregables de software de la preparación operativa para producción; el 89% anterior mezclaba ambos alcances y no representaba el avance del producto de forma útil.
