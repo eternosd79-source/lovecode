@@ -1,3 +1,13 @@
+## Recalibración del preflight de producción y verificación de documentación — 7 de diciembre de 2026
+
+- El desglose ponderado del plan contiene 15 puntos completados de 26 (4/5 + 3/3 + 3/4 + 3/4 + 0/4 + 2/3 + 0/3): 57,69%, redondeado a **58%**. El 37% previo no coincidía con esa suma; se conserva como cifra histórica, no como medición vigente.
+- Código 100% y proyecto 100% en su alcance de software, contenido y pruebas locales. La fase de producción permanece en 58%; este ajuste corrige la aritmética y la documentación, no sustituye un backup o una prueba operativa.
+- PR #50 actualiza README, PROJECT_PLAN, SUPABASE_RECOVERY y DEPLOYMENT; mantiene los snapshots históricos de esta bitácora en vez de reescribirlos.
+- Quality Checks #1091 y Pages #126 pasaron en el main auditado `8a9d3a8`; Quality Checks #1094 pasó en la PR documental #50.
+- La lectura de Supabase confirmó que pg_net no está instalado, Vault tiene 0 secretos, el outbox tiene 0 filas y siguen solo los tres cron jobs de mantenimiento ya existentes. Los buckets conservan sus 40 objetos (30 en music_library y 10 en user_uploads; gift_photos_private vacío). No se ejecutaron escrituras ni se leyeron secretos.
+- La verificación real del dominio DNS/hosting sigue pendiente. El repositorio usa `corazoncodigo.me` en canonical/sitemap y como origen CORS predeterminado; confirmar el host de publicación y alinearlo antes de la aceptación final.
+- Supabase permanece en el plan Free. Backup/restore descargable y restauración local PostgreSQL 17 siguen siendo bloqueadores previos a configurar workers o hacer cambios remotos.
+
 ## Validación final del cierre y documentación — 7 de diciembre de 2026
 
 - PR #48 integrada en `main`: `e65a5713d9834c44e35d646f08284b67a0c1bc12`.

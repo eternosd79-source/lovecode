@@ -2,8 +2,8 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Último commit:** `e65a5713d9834c44e35d646f08284b67a0c1bc12` (PR #48 documental); la última entrega de código/contenido es `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6` (PR #45).  
-**Validación del último commit:** Quality Checks #1089, GitHub Pages #125, Cloudflare Workers Build `1cb1df24-57d1-42da-9c92-fece1038317d` y Supabase Preview finalizaron correctamente.  
+**Base auditada en main:** `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a` (PR #49 integrada); la entrega final de código/contenido está integrada en PR #45 y las PR #46–#49 sincronizaron la documentación.  
+**Validación de main:** Quality Checks #1091 y GitHub Pages #126 finalizaron correctamente; Cloudflare Workers Build y Supabase Preview también reportaron éxito.  
 **Objetivo:** mantener separado el cierre de entregables de software, catálogo, UX, contenido, pruebas locales y documentación de la preparación operativa para producción. Supabase permanece en Free.
 
 ## Porcentajes de avance
@@ -12,9 +12,9 @@
 |---|---:|---|
 | Desarrollo del código | **100%** | Funcionalidades y lógica implementadas; CI de main valida JavaScript, seguridad, E2E locales, Edge Functions y migraciones en PostgreSQL 17. |
 | Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos neutrales de la portada y de seis experiencias de propuesta, controles de seguridad en código, documentación y pruebas automatizadas. Todos estos entregables están incluidos en `main`; la PR #45 fue integrada tras CI completo y revisión de las 46 páginas HTML. Las PR #46–#48 completaron la sincronización documental del estado, el inventario de backup y la clasificación de avisos. |
-| Preparación para producción | **37%** | Fase separada: backup restaurable, restauración probada, configuración de secretos y workers, E2E conectados, dominio, rollback y aceptación final. |
+| Preparación para producción | **58%** | Fase separada; 15 de 26 puntos ponderados completados según el desglose de etapas que sigue. Restan backup restaurable, restauración probada, configuración de secretos y workers, E2E conectados, dominio, rollback y aceptación final. |
 
-**Regla para no mezclar porcentajes:** el 89% anterior era una estimación manual que incluía tareas operativas que dependen de credenciales, DNS y servicios externos. Esas tareas no son trabajo de implementación del producto y se trasladan a la fase de preparación para producción, que sigue en 37%. El 100% del proyecto significa que los entregables de software de esta versión están implementados y que las pruebas locales automatizadas pasan; no significa que los servicios conectados estén operando ni que el sitio esté listo para recibir clientes reales.
+**Regla de medición:** el desarrollo del código y el proyecto completo se mantienen en 100% dentro de su alcance de software. La preparación para producción se calcula como puntos completados dividido por puntos totales de la tabla de etapas: (4+3+3+3+0+2+0)/(5+3+4+4+4+3+3) = 15/26 = 57,69%, redondeado a **58%**. No es un promedio simple de etapas. El 100% del proyecto no significa que los servicios conectados estén operando ni que el sitio esté listo para recibir clientes reales.
 
 **Decisiones de alcance de esta versión:** los pagos permanecen sujetos a validación manual hasta disponer de un webhook firmado; el programa de afiliados permanece pausado. Son límites explícitos, no funcionalidades que deban activarse sin controles adicionales.
 
@@ -34,7 +34,7 @@
 
 ## Evidencia de CI y publicación
 
-Quality Checks #1089 sobre `main` (`e65a5713d9834c44e35d646f08284b67a0c1bc12`) y GitHub Pages #125 terminaron correctamente:
+Quality Checks #1091 sobre `main` (`8a9d3a8ee5b1c39da1c0445829016e7cd208f82a`) y GitHub Pages #126 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.
@@ -66,7 +66,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 - La protección contra contraseñas filtradas está desactivada y no se habilita mediante upgrade; Supabase Free se conserva.
 - Este es un inventario de avisos, no una certificación de seguridad. La revisión de comportamiento y E2E conectado permanece en preparación para producción.
 
-## Trabajo restante para llevar la preparación para producción del 37% al 100%
+## Trabajo restante para llevar la preparación para producción del 58% al 100%
 
 1. Obtener y probar un backup restaurable; restaurar copia sanitizada en PostgreSQL 17 y completar diff de esquema/ledger.
 2. Configurar pg_net y secretos Vault/Edge en contexto seguro; no ponerlos en frontend, logs o GitHub.
