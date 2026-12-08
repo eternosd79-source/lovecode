@@ -2,4 +2,7 @@
 verify_jwt = false
 
 [functions.send-order-email]
-verify_jwt = true
+verify_jwt = false
+
+[functions.cleanup-orphaned-gift-photos]
+verify_jwt = false

@@ -15,6 +15,10 @@ const privatePhotoMigration = read("supabase/migrations/010_private_gift_photos.
 const giftRuntimeMigration = read("supabase/migrations/011_gift_delivery_rate_limits_and_expiry.sql");
 const cronFixMigration = read("supabase/migrations/012_fix_gift_delivery_cron_schedule.sql");
 const advisorCleanupMigration = read("supabase/migrations/013_advisor_warning_cleanup.sql");
+const notificationOutboxMigration = read("supabase/migrations/014_order_notification_outbox.sql");
+const photoRetentionMigration = read("supabase/migrations/015_private_photo_retention_worker.sql");
+const emailWorkerFunction = read("supabase/functions/send-order-email/index.ts");
+const photoCleanupFunction = read("supabase/functions/cleanup-orphaned-gift-photos/index.ts");
 const qualityWorkflow = read(".github/workflows/quality.yml");
 const denoConfig = JSON.parse(read("deno.json"));
 const giftContentFunction = read("supabase/functions/get-gift-content/index.ts");
@@ -49,12 +53,13 @@ const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
 
 
-test("Edge Functions default to the canonical production origin and support explicit overrides", () => {
-  for (const source of [giftContentFunction, emailFunction]) {
-    assert.ok(source.includes('"https://corazoncodigo.me"'));
-    assert.ok(source.includes('Deno.env.get("ALLOWED_ORIGINS")'));
-    assert.doesNotMatch(source, /https:\/\/lovecod\.netlify\.app/);
-  }
+test("gift delivery CORS is allowlisted and the email worker rejects browser requests", () => {
+  assert.ok(giftContentFunction.includes('"https://corazoncodigo.me"'));
+  assert.ok(giftContentFunction.includes('Deno.env.get("ALLOWED_ORIGINS")'));
+  assert.doesNotMatch(giftContentFunction, /https:\/\/lovecod\.netlify\.app/);
+  assert.match(emailFunction, /req\.headers\.has\("origin"\)/);
+  assert.match(emailFunction, /x-edge-secret/);
+  assert.doesNotMatch(emailFunction, /Access-Control-Allow-Origin/);
 });
 
 test("expired gifts are blocked before the scheduled expiry job runs", () => {
@@ -250,32 +255,75 @@ test("Supabase Advisor cleanup removes duplicate referral index and overlapping 
   assert.match(runner, /013_advisor_warning_cleanup\.sql[\s\S]*?013_advisor_warning_cleanup\.sql/);
 });
 
-test("bootstrap schema embeds migrations 008–013 without drift", () => {
+test("order email outbox queues transactionally and retries with bounded idempotency", () => {
+  const runner = read("scripts/test-sql-migration.sh");
+  const regression = read("tests/sql/notification-outbox-regression.sql");
+  assert.match(notificationOutboxMigration, /CREATE TABLE IF NOT EXISTS public\.order_notification_outbox/);
+  assert.match(notificationOutboxMigration, /AFTER INSERT ON public\.orders/);
+  assert.match(notificationOutboxMigration, /FOR UPDATE SKIP LOCKED/);
+  assert.match(notificationOutboxMigration, /attempt_count < 5/);
+  assert.match(notificationOutboxMigration, /GRANT EXECUTE ON FUNCTION public\.claim_order_notifications\(integer\) TO service_role/);
+  assert.match(emailWorkerFunction, /x-edge-secret/);
+  assert.match(emailWorkerFunction, /Idempotency-Key/);
+  assert.match(emailWorkerFunction, /claim_order_notifications/);
+  assert.match(emailWorkerFunction, /mark_order_notification_failed/);
+  assert.match(supabaseFunctionConfig, /\[functions\.send-order-email\][\s\S]*?verify_jwt = false/);
+  assert.match(regression, /pending orders must be queued exactly once/);
+  assert.match(regression, /email outbox scheduler must be unique/);
+  assert.match(runner, /014_order_notification_outbox\.sql[\s\S]*?014_order_notification_outbox\.sql/);
+});
+
+test("private photo retention is dry-run by default and targets only old unreferenced private objects", () => {
+  const helper = read("supabase/functions/_shared/photo-retention.ts");
+  const regression = read("tests/sql/photo-cleanup-regression.sql");
+  const runner = read("scripts/test-sql-migration.sh");
+  assert.match(photoRetentionMigration, /gift_photo_cleanup_url/);
+  assert.match(photoRetentionMigration, /gift_photo_cleanup_api_key/);
+  assert.match(photoCleanupFunction, /const RETENTION_DAYS = 90/);
+  assert.match(photoCleanupFunction, /dry_run/);
+  assert.match(photoCleanupFunction, /PHOTO_CLEANUP_ENABLED/);
+  assert.match(photoCleanupFunction, /storage\.from\(PRIVATE_BUCKET\)\.remove/);
+  assert.doesNotMatch(photoCleanupFunction, /user_uploads/);
+  assert.match(helper, /collectPrivatePhotoReferences/);
+  assert.match(helper, /isOldUnreferencedPhoto/);
+  assert.match(regression, /photo cleanup scheduler must be unique and run weekly/);
+  assert.match(runner, /015_private_photo_retention_worker\.sql[\s\S]*?015_private_photo_retention_worker\.sql/);
+});
+
+test("bootstrap schema embeds migrations 008–015 without drift", () => {
   const marker8 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 008";
   const marker9 = "-- CORAZONCODIGO — MIGRATION 009";
   const marker10 = "-- CORAZONCODIGO — MIGRATION 010";
   const marker11 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 011";
   const marker12 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 012";
   const marker13 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 013";
+  const marker14 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 014";
+  const marker15 = "-- CORAZONCODIGO / LOVECODE — MIGRATION 015";
   const i8 = bootstrapSchema.lastIndexOf(marker8);
   const i9 = bootstrapSchema.lastIndexOf(marker9);
   const i10 = bootstrapSchema.lastIndexOf(marker10);
   const i11 = bootstrapSchema.lastIndexOf(marker11);
   const i12 = bootstrapSchema.lastIndexOf(marker12);
   const i13 = bootstrapSchema.lastIndexOf(marker13);
+  const i14 = bootstrapSchema.lastIndexOf(marker14);
+  const i15 = bootstrapSchema.lastIndexOf(marker15);
   const h8 = bootstrapSchema.lastIndexOf("-- ============================================================", i8);
   const h9 = bootstrapSchema.lastIndexOf("-- ============================================================", i9);
   const h10 = bootstrapSchema.lastIndexOf("-- ============================================================", i10);
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
   const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
   const h13 = bootstrapSchema.lastIndexOf("-- ============================================================", i13);
-  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10 && i12 > i11 && i13 > i12, "bootstrap schema contains migrations 008–013");
+  const h14 = bootstrapSchema.lastIndexOf("-- ============================================================", i14);
+  const h15 = bootstrapSchema.lastIndexOf("-- ============================================================", i15);
+  assert.ok(i8 >= 0 && i9 > i8 && i10 > i9 && i11 > i10 && i12 > i11 && i13 > i12 && i14 > i13 && i15 > i14, "bootstrap schema contains migrations 008–015");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
   assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
   assert.equal(bootstrapSchema.slice(h12, h13).trim(), cronFixMigration.trim());
-  assert.equal(bootstrapSchema.slice(h13).trim(), advisorCleanupMigration.trim());
+  assert.equal(bootstrapSchema.slice(h13, h14).trim(), advisorCleanupMigration.trim());
+  assert.equal(bootstrapSchema.slice(h14, h15).trim(), notificationOutboxMigration.trim());
+  assert.equal(bootstrapSchema.slice(h15).trim(), photoRetentionMigration.trim());
   assert.match(giftRuntimeMigration, /JOIN pg_namespace AS n ON n\.oid = e\.extnamespace/);
   assert.match(giftRuntimeMigration, /%I\.job/);
   assert.match(giftRuntimeMigration, /%I\.schedule/);
@@ -539,13 +587,17 @@ test("service worker does not store Supabase API responses", () => {
   assert.match(serviceWorker, /url\.origin === self\.location\.origin/);
 });
 
-test("privileged email function requires a server-only secret", () => {
+test("privileged email worker requires a server-only secret and stable provider idempotency", () => {
   assert.ok(emailFunction.includes("EDGE_SHARED_SECRET"));
-  assert.ok(emailFunction.includes("if (!edgeSecret)"));
-  assert.match(emailFunction, /constantTimeEqual\(incomingSecret, edgeSecret\)/);
-  assert.match(emailFunction, /function escapeHtml/);
-  assert.ok(emailFunction.includes("Server notification is not configured"));
-  assert.match(emailFunction, /jsonResponse\(\{ error: "Server notification is not configured" \}, 503, origin\)/);
+  assert.match(emailFunction, /if \(!expectedSecret\)/);
+  assert.match(emailFunction, /constantTimeEqual\(suppliedSecret, expectedSecret\)/);
+  assert.ok(emailFunction.includes("escapeHtml"));
+  assert.ok(emailFunction.includes("makeOrderNotificationIdempotencyKey"));
+  assert.match(emailFunction, /Idempotency-Key/);
+  assert.match(emailFunction, /claim_order_notifications/);
+  assert.match(emailFunction, /mark_order_notification_sent/);
+  assert.match(emailFunction, /mark_order_notification_failed/);
+  assert.match(emailFunction, /Server-to-server requests only/);
 });
 
 test("browser no longer writes telemetry directly to protected tables", () => {
@@ -571,16 +623,25 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 011");
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
   const i12 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 012");
-  const i13 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 013");
   const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
+  const i13 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 013");
   const h13 = bootstrapSchema.lastIndexOf("-- ============================================================", i13);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && h12 > h11 && i12 > i11 && h13 > h12 && i13 > i12);
+  const i14 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 014");
+  const h14 = bootstrapSchema.lastIndexOf("-- ============================================================", i14);
+  const i15 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 015");
+  const h15 = bootstrapSchema.lastIndexOf("-- ============================================================", i15);
+
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 &&
+    h12 > h11 && h13 > h12 && h14 > h13 && h15 > h14 &&
+    i15 > i14, "bootstrap includes migrations 008–015 in order");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
   assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
   assert.equal(bootstrapSchema.slice(h12, h13).trim(), cronFixMigration.trim());
-  assert.equal(bootstrapSchema.slice(h13).trim(), advisorCleanupMigration.trim());
+  assert.equal(bootstrapSchema.slice(h13, h14).trim(), advisorCleanupMigration.trim());
+  assert.equal(bootstrapSchema.slice(h14, h15).trim(), notificationOutboxMigration.trim());
+  assert.equal(bootstrapSchema.slice(h15).trim(), photoRetentionMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {
