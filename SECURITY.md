@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#39 integrados en main; commit `90e664796fb3db4ab43e9845b91e8dbea71d34c4`. CI #1055 pasó con 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; Pages #116 también pasó. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
+**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#40 integrados en main; commit `aa944b23fce56a675d9c3c2741048add0ea057da`. CI #1057 pasó con 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; Pages #117 también pasó. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
 
 ## Modelo de seguridad actual
 
@@ -15,7 +15,7 @@
 
 Sitemap/robots y rutas internas se verifican en CI: seis URL canónicas, directivas de rastreo y siete workflows internos con `noindex`. La PWA usa scope y recursos relativos para funcionar en raíz o subruta.
 
-Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1055 no presenta aviso Node 20.
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1057 no presenta aviso Node 20.
 
 El ejecutor SQL de pruebas solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Comprueba los parámetros `host`/`hostaddr` y rechaza perfiles `service`; el guard corre antes del primer `psql`. No uses `DATABASE_URL` de Supabase con `scripts/test-sql-migration.sh`.
 
@@ -115,4 +115,4 @@ El personalizador guarda una referencia interna al objeto, no una URL pública. 
 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 
-`user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. Falta añadir retención automática/limpieza de fotos huérfanas y validar el ciclo completo en el entorno de integración local.
+`user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. La retención automática está implementada en la migración 015 y `cleanup-orphaned-gift-photos` está desplegada; faltan pg_net/Vault, un dry-run conectado revisado y validar el ciclo completo en integración.
