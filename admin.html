@@ -152,7 +152,7 @@
         <div style="margin-bottom:28px;background:rgba(0,0,0,0.25);padding:18px 22px;border-radius:12px;border:1px solid rgba(255,255,255,0.05);">
             <h3 class="neon-cyan" style="font-size:1rem;margin:0 0 12px;"><i class="fa-solid fa-life-ring"></i> Guía de Operación</h3>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;font-size:0.84rem;color:#ccc;line-height:1.6;">
-                <p>✅ <strong>Aprobar pedido:</strong> Cuando el cliente envíe el comprobante por WhatsApp, busca su ID y presiona <em>"Aprobar"</em>. Esto activa el plan y comienza a correr el tiempo.</p>
+                <p>✅ <strong>Aprobar pedido:</strong> Primero confirma en tu banco o PayPhone que el dinero ya se acreditó en tu cuenta; una captura o comprobante enviado por WhatsApp no demuestra por sí solo el pago. Después busca el pedido y presiona <em>"Aprobar"</em>. Solo entonces se activa el plan y comienza a correr el tiempo.</p>
                 <p>⏱ <strong>Expiración automática:</strong> Supabase revisa cada hora si algún plan venció. Demo: 24h · Básico: 2 sem · $4.50/$5: 2.5 meses · Ultra: 6 meses.</p>
                 <p>🔁 <strong>Revocar:</strong> Puedes devolver un pedido a "pendiente" si el pago fue rechazado.</p>
             </div>
@@ -676,9 +676,26 @@
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
         const client = adminSupabase || window.db;
-        if (!client) { alert('Sin conexión a la base de datos.'); return; }
+        if (!client) {
+            alert('Sin conexión a la base de datos.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
+            return;
+        }
 
         const order = allOrders.find(o => o.id === id);
+        if (!order) {
+            alert('No encontramos este pedido. Actualiza la lista e inténtalo de nuevo.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
+            return;
+        }
+        if (!confirm('¿Ya verificaste que el dinero se acreditó en tu cuenta bancaria o PayPhone? Aprueba únicamente después de confirmar el ingreso real.')) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
+            return;
+        }
+
         const isUltra = Boolean(order && order.plan_name &&
             (order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra')));
         const benefit = isUltra

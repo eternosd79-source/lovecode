@@ -1,3 +1,14 @@
+## Cierre para ventas manuales — 7 de diciembre de 2026
+
+- Se reafirma el modelo comercial inicial: pago manual, verificación del abono por el propietario, aprobación manual desde el panel y entrega por WhatsApp. No se exige webhook, aprobación automática ni worker de correo.
+- La revisión read-only detectó una cuenta Auth y cero cuentas con `app_metadata.role=admin`. El panel no está listo para aprobar pedidos hasta que el propietario autorice de forma segura su propia cuenta.
+- El panel ahora exige confirmación de que el dinero se acreditó antes de aprobar y advierte que un comprobante no es prueba de abono.
+- Ultra con hosting extendido ahora expone su enlace de regalo, opción de copiar y QR en el rastreador; se agregaron pruebas de regresión.
+- Se agrega `MANUAL_SALES_LAUNCH.md`, procedimiento operativo y lista de aceptación.
+- CI de main anterior a esta PR: Quality Checks #1119 pasó. Vercel production READY, alias verificado.
+- Supabase permanece Free y ACTIVE_HEALTHY. No se realizaron escrituras remotas, cambios de Auth/roles, secretos, extensiones, cron, Edge deployments ni Storage.
+- Preparación para la primera venta manual: 14/24 = **58%**. El 63% previo se corrige tras encontrar el bloqueo de Auth. No se declara listo hasta que el propietario configure su cuenta, se pruebe el backup/restauración y pase el recorrido conectado.
+
 ## Integración del host Vercel provisional en main — 7 de diciembre de 2026
 
 - PR #53 integrada en `main`: `c2fef52698ca1c7beb19c677cfe5745d5cb59054`.

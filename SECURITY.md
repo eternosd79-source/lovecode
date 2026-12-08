@@ -1,6 +1,10 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 7 de diciembre de 2026 (hora de Ecuador):** el último `main` verificado es `52880026f03afcda77ee7b06a936c7bd34947b24` (PR #55 integrada). Quality Checks #1112 terminó correctamente; la suite cuantificada #1106 registró 79 pruebas Node y 9 E2E Chromium, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015 y `20260413215000_init_schema`. Las tres Edge Functions están ACTIVE en versión 2 y sus fuentes desplegadas coinciden exactamente con `main`. No se leyeron valores de secretos ni se hicieron escrituras remotas. La rama `main` no tiene protección ni rulesets activos; consulta [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md).
+**Estado — 7 de diciembre de 2026 (hora de Ecuador):** `main` verificado en `94854713176eeadbd7bd2e6c1d9eee01fc811221`; Quality Checks #1119 pasó. Vercel production READY, alias provisional verificado. Supabase Free y ACTIVE_HEALTHY (PostgreSQL 17.6.1.084). La auditoría read-only encontró una cuenta Auth y **cero usuarios con app_metadata.role=admin**; por ello la aprobación manual no se habilitará hasta que el propietario identifique y autorice su propia cuenta. No se modificó Auth ni se elevó ningún usuario.
+
+## Bloqueo del usuario administrador detectado
+
+El panel compara `data.user.app_metadata.role` con `admin`, y `public.is_app_admin()` vuelve a validar `auth.jwt()->'app_metadata'->>'role'` dentro de las RPC administrativas. La lectura conectada del 7 de diciembre encontró una cuenta Auth y ninguna con ese claim. No se asignó el rol automáticamente. El propietario debe identificar su propia cuenta en Supabase Dashboard y seguir el procedimiento por UUID de [MANUAL_SALES_LAUNCH.md](MANUAL_SALES_LAUNCH.md), renovando el JWT al iniciar sesión de nuevo. No otorgar privilegios a usuarios desconocidos ni usar `user_metadata`.
 
 ## Modelo de seguridad actual
 
@@ -116,3 +120,8 @@ El personalizador guarda una referencia interna al objeto, no una URL pública. 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 
 `user_uploads` se conserva público exclusivamente para fotos de regalos antiguos. No se deben enviar nuevas fotografías a ese bucket. La retención automática está implementada en la migración 015 y `cleanup-orphaned-gift-photos` está desplegada; faltan pg_net/Vault, un dry-run conectado revisado y validar el ciclo completo en integración.
+
+
+## Operación manual de ventas
+
+El comprador crea un pedido pendiente. El propietario comprueba el abono directamente en su banco/PayPhone y recién entonces aprueba desde el panel. El navegador no puede alterar el estado a `paid`; la RPC del servidor valida rol, estado, plan y vencimiento. El panel ahora incluye confirmación de ingreso real. El comprobante por WhatsApp no sustituye la conciliación del dinero. La primera versión entrega por WhatsApp; no depende de webhook ni de correo automático.

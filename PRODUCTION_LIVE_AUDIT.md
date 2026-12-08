@@ -1,107 +1,75 @@
-# Auditoría conectada de preparación para producción — CorazónCódigo
+# Auditoría conectada — preparación para la primera venta manual
 
 **Fecha:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Repositorio:** `eternosd79-source/lovecode`  
-**Rama revisada:** `main`  
-**Commit revisado:** `52880026f03afcda77ee7b06a936c7bd34947b24`  
-**Estado de preparación para producción:** **58% (15/26 puntos ponderados)**
+**Main verificado antes de esta PR:** `94854713176eeadbd7bd2e6c1d9eee01fc811221`  
+**CI:** Quality Checks #1119, run `47981916085`, éxito  
+**Vercel:** producción `READY`, alias `lovecode-mu.vercel.app` verificado  
+**Supabase:** Free, `ACTIVE_HEALTHY`, PostgreSQL 17.6.1.084
 
-## Resumen ejecutivo
+## Resumen
 
-El desarrollo del código y el alcance completo del proyecto continúan en 100%. La preparación para producción permanece en 58% porque todavía faltan tareas operativas que no se pueden sustituir por pruebas locales o por un estado de deployment verde.
+El alcance de venta aprobado por el propietario es manual: el comprador crea el pedido, paga por el método publicado, envía comprobante por WhatsApp; el propietario verifica el abono directamente en su cuenta, aprueba el pedido en el panel y entrega el regalo por WhatsApp. No se requiere webhook, aprobación automática ni worker de email para la primera salida.
 
-La organización Supabase está confirmada en el plan **Free**. El proyecto está `ACTIVE_HEALTHY` y ejecuta PostgreSQL 17.6.1.084. No se crearon proyectos ni ramas adicionales. No se hicieron escrituras en la base de datos, cambios de secretos, despliegues de Edge Functions, movimientos ni eliminaciones de archivos.
+**Preparación para venta manual: 58% (14/24 puntos).** El 63% previo era provisional; se corrigió al comprobar que la cuenta Auth todavía no tiene el rol admin, lo que bloquea la aprobación real.
 
-## Evidencia de GitHub y CI
+## Evidencia
 
-- El commit de `main` indicado arriba integra PR #55.
-- Quality Checks #1112 terminó con éxito. Su tarea `test` ejecutó regresiones JavaScript/seguridad, E2E Chromium, tipado Deno de las tres funciones Edge y regresiones PostgreSQL 17.
-- La ejecución cuantificada #1106 registró 79/79 pruebas Node y 9/9 E2E Chromium.
-- El estado de Vercel publicado para el commit revisado reportó éxito. Este estado no sustituye una verificación HTTP real del host público.
-- La API de GitHub confirmó que `main` sigue sin protección: `protected=false`, protección deshabilitada, ningún check requerido y lista de rulesets vacía.
-- El metadato público `homepage` del repositorio todavía es `https://lovecode-eta.vercel.app`; debe cambiarse a `https://lovecode-mu.vercel.app/`.
+### GitHub
+- PR #57 fue fusionada por squash a `main` en `94854713176eeadbd7bd2e6c1d9eee01fc811221`.
+- Quality Checks #1119 terminó con éxito.
+- `main` continúa sin protección; la lista de rulesets estaba vacía y no había checks requeridos.
+- El metadato `homepage` seguía en `https://lovecode-eta.vercel.app`; corregir a `https://lovecode-mu.vercel.app/` desde About del repositorio.
+- La conexión GitHub disponible es de lectura; no puede activar reglas ni editar ese metadato.
 
-### Protección obligatoria de `main`
+### Vercel y host
+- Proyecto `lovecode` y deployment de producción `READY`.
+- El alias `lovecode-mu.vercel.app` está verificado y asignado al deployment.
+- El entorno de auditoría no pudo completar el request HTTP: falló la resolución DNS. No se concluye que la web esté caída; quedan pendientes HTTP 200, HTTPS, cabeceras, canonical, sitemap y CORS desde una red operativa.
 
-Activar un ruleset en GitHub dirigido a `main` con:
-1. Pull request obligatoria.
-2. Check `test` obligatorio.
-3. Bloqueo de force-push.
-4. Protección contra borrado.
-5. Sin bypass general; no exigir aprobación de otra persona mientras solo exista una persona mantenedora autorizada.
+### Supabase
+- Organización Free; proyecto `ACTIVE_HEALTHY`; PostgreSQL 17.6.1.084.
+- Ledger 002–015 y `20260413215000_init_schema`. No reejecutar migraciones.
+- `orders` con RLS; anon sin SELECT directo ni permiso para aprobar.
+- `admin_list_orders` y `admin_approve_order` están desplegadas en base y protegidas por `is_app_admin()`, que consulta `app_metadata.role=admin`.
+- Una cuenta Auth y cero usuarios con ese claim. Es el bloqueo actual para el panel. No se asignó el rol porque no se verificó qué cuenta pertenece al propietario.
+- Tres Edge Functions ACTIVE v2; `get-gift-content` es necesaria para entregar los regalos. Los workers de email y limpieza quedan fuera del alcance manual inicial.
+- Vault instalado con cero secretos; `pg_net` no instalado; outbox de correo 0 filas; cron actuales para limpieza de límites y expiración. No hace falta crear workers automáticos de correo para la primera venta.
+- Storage: 30 objetos en `music_library`, 10 históricos en `user_uploads`, 0 en `gift_photos_private`. No se movió ni borró nada.
+- Advisor: cero findings críticos y cero health issues; los warnings SECURITY DEFINER no se modificaron a ciegas.
 
-Después, probar una PR y confirmar que el check pendiente/fallido impide integrar cambios. El procedimiento está en [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md). Esta conexión de auditoría permitió leer la protección, pero no activarla.
+## Porcentaje y pesos
 
-## Estado conectado de Supabase
+| Etapa | Puntos | Estado |
+|---|---:|---|
+| Auditoría y backup | 4/5 | Restauración no probada |
+| Mantenimiento DB | 3/3 | Completa |
+| Retención de fotos | 3/4 | Falta dry-run conectado |
+| Entrega requerida | 3/3 | `get-gift-content` activa; correos automáticos fuera de alcance |
+| Recorridos conectados | 0/4 | No hay preflight/E2E conectado |
+| Pago y aprobación manual | 1/2 | Falta rol del propietario y prueba panel |
+| Aceptación final | 0/3 | Faltan ruleset, legal, dispositivos y rollback |
+| **Total** | **14/24 = 58,33%** | **58%** |
 
-### Funciones Edge y workers
+## Correcciones incluidas en esta PR
 
-Las tres funciones se encuentran ACTIVE en versión 2:
-- `get-gift-content`
-- `send-order-email`
-- `cleanup-orphaned-gift-photos`
+- El panel pide confirmación expresa de que los fondos se han acreditado antes de llamar a `admin_approve_order`; la guía operativa indica que una captura no basta.
+- El rastreador de Ultra con hosting extendido ahora muestra el enlace de regalo con copiar, abrir y QR. Antes solo mostraba el estado del hosting.
+- Se añaden pruebas de regresión para ambos cambios.
+- Se agrega el runbook [MANUAL_SALES_LAUNCH.md](MANUAL_SALES_LAUNCH.md).
 
-Se comparó el contenido desplegado con los archivos de `main`, incluyendo los dos módulos compartidos de correo y limpieza. Todos los archivos comparados coinciden byte por byte. Por tanto, ya no existe la divergencia de versión CORS que describían documentos anteriores; no hace falta redesplegar la función para sincronizar su código.
+## Próximos pasos que requieren al propietario
 
-Sigue pendiente la operación programada:
-- `pg_net` no está instalado.
-- Vault está instalado y el conteo de secretos es 0. No se leyeron valores de secretos.
-- No existen los jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`.
-- El outbox de correo tiene 0 filas.
-- Los tres cron existentes son limpieza de límites de entrega y expiración de pedidos; no corresponden a los workers de correo y fotos.
+1. Asignar rol admin únicamente a la cuenta propia identificada en Auth y renovar sesión.
+2. Hacer backup completo y probar restauración PostgreSQL 17. Storage y Auth requieren exportación separada; seguir `SUPABASE_RECOVERY.md`.
+3. Ejecutar `npm run test:connected:readonly` desde equipo con conectividad y clave pública publishable/anon.
+4. Realizar compra de ensayo sin pago real ni datos de clientes y comprobar aprobación, regalo y entregables.
+5. Actualizar términos/privacidad/cookies (visibles como abril 2025; privacidad menciona PayPal aunque la web anuncia transferencia/PayPhone) con los datos reales del responsable.
+6. Activar ruleset de `main` y actualizar el homepage de GitHub.
+7. Aceptar QR/PWA, rendimiento, accesibilidad, móviles y rollback.
 
-No configurar workers, secretos ni schedulers antes del backup y la prueba de restauración. Nunca colocar secretos de servidor en JavaScript, GitHub, logs o mensajes.
+## Alcance excluido
 
-### Base de datos, migraciones y Storage
+Pagos automáticos, webhooks, aprobación automática, correo de confirmación y afiliados. El propietario entrega por WhatsApp y Supabase permanece Free.
 
-- El ledger registra migraciones 002–015 y `20260413215000_init_schema`. No reejecutarlas ni ejecutar `db push` a ciegas.
-- Las tablas de pedidos relevantes tienen RLS; anon y authenticated no tienen SELECT directo sobre los pedidos. Seguimiento y enlace público del regalo usan tokens separados.
-- Buckets e inventario agregado:
-  - `music_library`: público, 30 objetos.
-  - `user_uploads`: público, 10 objetos históricos.
-  - `gift_photos_private`: privado, 0 objetos.
-- Se preservan los 40 objetos existentes. No se movió ni borró ninguno.
-- El plan Free se mantiene; no crear proyectos ni ramas de base de datos adicionales.
-
-### Avisos de seguridad del Advisor
-
-La consulta de avisos reportó hallazgos de nivel warning, no una certificación de vulnerabilidad explotable por sí sola:
-- Cinco funciones `SECURITY DEFINER` ejecutables por `anon` forman parte de los flujos públicos previstos: creación validada de pedido, consulta del regalo por token impredecible, contador agregado, seguimiento por token y validación de promoción. Las funciones fijan `search_path`; creación de pedidos y validación de promociones tienen rate limit.
-- Diez avisos de `SECURITY DEFINER` accesibles para `authenticated` incluyen las RPC administrativas. Las cinco RPC administrativas verifican `is_app_admin()` dentro de la función y fijan `search_path`; que el rol pueda invocarlas no omite esa autorización.
-- La protección de contraseñas filtradas aparece desactivada. Mantener el plan Free; revisar la configuración Auth disponible y reforzar contraseña/MFA/sesiones según las opciones del plan.
-
-No se cambiaron grants ni funciones como reacción automática a los avisos. Cualquier ajuste debe conservar el modelo de acceso y pasar pruebas de regresión.
-
-## Host público y preflight
-
-El host provisional elegido para esta etapa es `https://lovecode-mu.vercel.app/`. El código de SEO, sitemap, `robots.txt` y el fallback CORS están alineados con ese origen.
-
-El preflight conectado de solo lectura `npm run test:connected:readonly` todavía no cuenta como aprobado. En esta sesión no fue posible completar una solicitud HTTP verificable al host desde el entorno de auditoría. Esto **no demuestra que el sitio esté caído**; significa que la disponibilidad, HTTPS, cabeceras, canonical, sitemap, CORS y controles anónimos aún deben comprobarse desde un entorno con acceso de red operativo.
-
-Vercel reportó estado de deployment exitoso, pero todavía falta verificar en el panel la configuración efectiva del proyecto, rama de producción, raíz de publicación y dominios asignados. No comprar ni configurar el dominio propio en esta fase; se cambiará en una sola entrega coordinada más adelante.
-
-## Porcentaje y trabajo pendiente
-
-El porcentaje se conserva en **15/26 = 57,69%, redondeado a 58%**:
-
-| Etapa | Puntos | Estado actual | Trabajo para cerrar |
-|---|---:|---:|---|
-| Auditoría y reconciliación | 4/5 | Parcialmente completada | Exportar PostgreSQL, Auth, metadatos y bytes de Storage; verificar hashes y restaurar una copia sanitizada en PostgreSQL 17 local |
-| Mantenimiento automático | 3/3 | Completada | Ningún cambio adicional de código; seguir monitorizando |
-| Retención de fotos | 3/4 | Parcialmente completada | Dry-run conectado y revisión de resultados antes de activar banderas y cron |
-| Edge Functions | 3/4 | Código sincronizado | Tras backup, preparar `pg_net`, secretos Vault/Edge y schedulers; validar envío y limpieza |
-| Recorridos conectados | 0/4 | Pendiente | Preflight conectado y E2E controlados para pedido, cupón, aprobación, seguimiento, regalo, foto, ZIP, expiración y correo |
-| Correo, pagos y afiliados | 2/3 | Parcialmente completada | Probar outbox/worker e idempotencia; pagos siguen manuales hasta webhook firmado; afiliados siguen pausados |
-| Validación final | 0/3 | Pendiente | Preflight HTTP/HTTPS/CORS; reglas de protección de `main`; corregir `homepage`; pruebas QR/PWA, accesibilidad, rendimiento, dispositivos y rollback |
-
-## Orden seguro de ejecución
-
-1. Crear backup fuera de Supabase con CLI v3, exportación separada de Auth y Storage, inventario de buckets y hashes.
-2. Restaurar y verificar la copia sanitizada en PostgreSQL 17 local. No restaurar sobre el proyecto activo.
-3. Ejecutar el preflight conectado de solo lectura contra `https://lovecode-mu.vercel.app` y Supabase real.
-4. Activar la protección de `main` y corregir el metadato `homepage` del repositorio.
-5. Preparar `pg_net`, Vault/Edge Secrets y workers después de revisar el backup; ejecutar primero dry-run de fotos.
-6. Ejecutar E2E conectados con datos de prueba y verificar correo, QR, PWA, pagos manuales y caducidad.
-7. Documentar rollback, aceptación del host y monitoreo. Recién entonces cerrar el 100% de preparación.
-
-**Reglas:** no modificar el plan de Supabase, no reejecutar migraciones 002–015, no publicar secretos, no borrar Storage y no declarar producción lista solo por CI verde.
+No se hicieron escrituras de datos, cambios de secretos, despliegues remotos, modificaciones de Storage ni cambios de plan en esta revisión.

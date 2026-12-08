@@ -767,6 +767,23 @@ test("Ultra approval requires the benefit selected by the customer and a ZIP lin
   assert.ok(approval.includes("p_zip_url !~* '^https://'"));
 });
 
+test("Ultra hosting tracker exposes the private-token-derived gift link for manual delivery", () => {
+  const start = tracking.indexOf("if (isUltra && benefit === 'hosting')");
+  const end = tracking.indexOf("} else if (isUltra)", start);
+  assert.ok(start >= 0 && end > start, "Ultra hosting delivery branch exists");
+  const hostingBranch = tracking.slice(start, end);
+  assert.match(hostingBranch, /safeFullLink/);
+  assert.match(hostingBranch, /id="finalLink"/);
+  assert.match(hostingBranch, /id="btnCopyGiftLink"/);
+  assert.match(hostingBranch, /data-qr-url/);
+});
+
+test("manual admin approval requires confirmation that payment is credited", () => {
+  assert.match(admin, /dinero se acreditó en tu cuenta bancaria o PayPhone/);
+  assert.match(admin, /comprobante enviado por WhatsApp no demuestra por sí solo el pago/);
+  assert.match(admin, /app_metadata\?\.role\s*!==\s*['"]admin['"]/);
+});
+
 test("admin can fulfill prepaid Ultra ZIP orders without exposing download URLs", () => {
   assert.match(orderAccessMigration, /CREATE OR REPLACE FUNCTION public\.admin_set_order_zip/);
   assert.match(orderAccessMigration, /zip_ready boolean/);
