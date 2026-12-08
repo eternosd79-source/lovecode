@@ -31,7 +31,7 @@ test("production smoke accepts HTTPS origins only and rejects embedded paths or 
 
 test("production smoke refuses privileged Supabase keys", () => {
   const payload = Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url");
-  const serviceRoleJwt = `eyJhbGciOiJub25lIn0.${payload}.signature`;
+  const serviceRoleJwt = "eyJhbGciOiJub25lIn0." + payload + ".signature";
   assert.equal(isPrivilegedKey("sb_secret_not-for-browser"), true);
   assert.equal(isPrivilegedKey(serviceRoleJwt), true);
   assert.equal(isPrivilegedKey("sb_publishable_test"), false);
@@ -78,10 +78,10 @@ function createMockFetch() {
     }
     if (url.pathname === "/rest/v1/orders") return new Response("denied", { status: 403 });
     if (url.pathname === "/rest/v1/Pedidos") return new Response("denied", { status: 401 });
-    if (url.pathname === `/storage/v1/object/list/${PRIVATE_BUCKET}`) {
+    if (url.pathname === "/storage/v1/object/list/" + PRIVATE_BUCKET) {
       return new Response("denied", { status: 400 });
     }
-    throw new Error(`Unexpected request: ${method} ${url.pathname}`);
+    throw new Error("Unexpected request: " + method + " " + url.pathname);
   };
 
   return { fetchImpl, calls };
@@ -107,7 +107,10 @@ test("read-only connected smoke fails when Edge Function CORS rejects the site",
   const wrappedFetch = async (input, options = {}) => {
     const url = new URL(input);
     if (url.pathname === "/functions/v1/get-gift-content" && options.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: { "access-control-allow-origin": "https://wrong-origin.test" } });
+      return new Response(null, {
+        status: 204,
+        headers: { "access-control-allow-origin": "https://wrong-origin.test" },
+      });
     }
     return fetchImpl(input, options);
   };
