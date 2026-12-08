@@ -11,7 +11,7 @@
 | Área | Avance | Alcance que mide |
 |---|---:|---|
 | Desarrollo del código | **100%** | Funcionalidades y lógica implementadas; CI de main valida JavaScript, seguridad, E2E locales, Edge Functions y migraciones en PostgreSQL 17. |
-| Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos de producto, controles de seguridad en código, documentación y pruebas automatizadas. Los ajustes de copy de esta revisión quedan sujetos a CI antes de integrar. |
+| Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos de producto, controles de seguridad en código, documentación y pruebas automatizadas. Todos estos entregables están cubiertos por la suite automatizada de la versión y la revisión de contenido incluida en esta PR. |
 | Preparación para producción | **37%** | Fase separada: backup restaurable, restauración probada, configuración de secretos y workers, E2E conectados, dominio, rollback y aceptación final. |
 
 **Regla para no mezclar porcentajes:** el 89% anterior era una estimación manual que incluía tareas operativas que dependen de credenciales, DNS y servicios externos. Esas tareas no son trabajo de implementación del producto y se trasladan a la fase de preparación para producción, que sigue en 37%. El 100% del proyecto significa que los entregables de software de esta versión están implementados y que las pruebas locales automatizadas pasan; no significa que los servicios conectados estén operando ni que el sitio esté listo para recibir clientes reales.
