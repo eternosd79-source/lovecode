@@ -2,7 +2,7 @@
 
 - Se separa formalmente el cierre de los entregables de software de la preparación operativa para producción; el 89% anterior mezclaba ambos alcances y no representaba el avance del producto de forma útil.
 - El proyecto se considera completo al 100% en alcance de implementación y pruebas locales. La preparación para producción permanece en 37% y conserva sus pendientes de backup/restore, secretos, workers, E2E conectados, dominio y rollback.
-- La portada usa lenguaje neutral para que la experiencia de regalo represente tanto a hombres como a mujeres; también deja de prometer reproducción automática de audio al abrir un enlace.
+- La portada y seis experiencias de propuesta usan lenguaje neutral para poder regalar a hombres y mujeres; también se elimina la promesa inexacta de reproducción automática de audio al abrir un enlace. Se revisaron las 46 páginas HTML: no se encontraron referencias a restaurantes o cafeterías en la versión actual.
 - Se mantiene Supabase en el plan Free y no se ejecutan escrituras, cambios de configuración ni operaciones de Storage en esta etapa.
 - Los pagos continúan con aprobación manual y el módulo de afiliados permanece pausado como decisión explícita de alcance.
 
