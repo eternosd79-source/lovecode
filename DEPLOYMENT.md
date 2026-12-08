@@ -101,7 +101,7 @@ En el entorno local de pruebas, además, completa:
 
 ## 7. Limitaciones conocidas
 
-- El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE y coinciden con main. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
+- `music_library` conserva 30 objetos públicos de la biblioteca de audio; `user_uploads` queda público para los 10 enlaces históricos heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE y coinciden con main. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI incluye E2E locales de interfaz y Service Worker, pero no equivale a E2E conectados a Supabase real ni a un pentest.
 - El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La experiencia `?promo=regalo` está cubierta por E2E local; falta verificarla en el dominio personalizado y con integración publicada.
