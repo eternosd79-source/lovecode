@@ -31,11 +31,11 @@ Requisitos: Supabase CLI actual, Docker Desktop y PostgreSQL 17/cliente local. E
 Desde el panel del proyecto, abre **Connect** y obtén la cadena de conexión. Ejecuta los comandos en tu propio equipo; no compartas la contraseña aquí, no la pongas en archivos versionados y no guardes la cadena en logs o capturas:
 
 ```bash
-mkdir -p backup-supabase
+mkdir -p ../lovecode-backups
 
-supabase db dump --remote="$SUPABASE_DB_URL" -f backup-supabase/roles.sql --role-only
-supabase db dump --remote="$SUPABASE_DB_URL" -f backup-supabase/schema.sql
-supabase db dump --remote="$SUPABASE_DB_URL" -f backup-supabase/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+supabase db dump --remote="$SUPABASE_DB_URL" -f ../lovecode-backups/roles.sql --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f ../lovecode-backups/schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f ../lovecode-backups/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
 ```
 
 La cadena de conexión debe estar disponible solo en la sesión local privada como `SUPABASE_DB_URL`. El CLI ejecuta `pg_dump` mediante Docker y excluye esquemas gestionados por Supabase (incluidos `auth`, `storage` y los creados por extensiones); por tanto, estos tres archivos no son por sí solos una copia completa de todos los recursos/configuración del proyecto. El backup SQL tampoco contiene los bytes de los archivos de Storage.
@@ -46,13 +46,28 @@ Lista y copia ambos buckets al disco local. La copia es de lectura; no uses `sto
 
 ```bash
 supabase storage ls ss:///user_uploads --recursive --remote="$PROJECT_REF" --experimental
-supabase storage cp -r ss:///user_uploads backup-supabase/storage/user_uploads --remote="$PROJECT_REF" --experimental
+supabase storage cp -r ss:///user_uploads ../lovecode-backups/storage/user_uploads --remote="$PROJECT_REF" --experimental
 
 supabase storage ls ss:///gift_photos_private --recursive --remote="$PROJECT_REF" --experimental
-supabase storage cp -r ss:///gift_photos_private backup-supabase/storage/gift_photos_private --remote="$PROJECT_REF" --experimental
+supabase storage cp -r ss:///gift_photos_private ../lovecode-backups/storage/gift_photos_private --remote="$PROJECT_REF" --experimental
 ```
 
 Estado de la última auditoría de solo lectura: `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los diez archivos históricos intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
+
+En PowerShell (Windows), genera el manifiesto de hashes fuera del repositorio:
+
+```powershell
+Get-ChildItem ..\\lovecode-backups -File -Recurse |
+  Get-FileHash -Algorithm SHA256 |
+  Export-Csv ..\\lovecode-backups.sha256.csv -NoTypeInformation
+```
+
+En macOS/Linux:
+
+```bash
+find ../lovecode-backups -type f -print0 | sort -z | xargs -0 sha256sum > ../lovecode-backups.sha256
+```
+
 
 ### 3. Validación de recuperación
 
@@ -91,7 +106,7 @@ La copia de PostgreSQL no recrea Edge Functions, secretos, ajustes de Auth, API 
 
 - Outbox tiene RLS; anon/authenticated no tienen SELECT directo. RPC de claim/mark no son ejecutables por anon/authenticated; service_role puede invocarlas.
 - Migración 013 elimina el índice redundante `referrals.affiliate_id` y el solapamiento SELECT de `templates`.
-- Advisor no mostró hallazgos críticos conocidos. Permanecen avisos informativos sobre RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en Free.
+- Advisor mantiene 15 avisos de funciones SECURITY DEFINER y uno de protección de contraseñas filtradas desactivada (no incluida en Free). La consulta SQL read-only verificó que las cinco RPC administrativas fijan `search_path`, bloquean `anon` y comprueban `is_app_admin()`; cinco RPC públicas permiten `anon` de forma intencional para pedido, regalo, contador agregado, seguimiento y validación de promociones. No se modificaron grants.
 - No se leyeron valores de Edge Secrets, Resend ni Vault.
 
 ## Evidencia de CI/publicación
