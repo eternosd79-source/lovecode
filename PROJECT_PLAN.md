@@ -1,17 +1,17 @@
 # CorazónCódigo — Plan de cierre técnico
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
-**Rama principal:** main  
-**Base revisada:** `5f8aa6f1e73ba76b9675f56fd526752a59a00ef0` (PR #44 integrado).  
-**Validación de esa base:** build, test, deploy, Cloudflare Workers y Supabase Preview finalizaron correctamente.  
-**Objetivo:** cerrar primero los entregables de software, catálogo, experiencia de usuario, contenido, pruebas locales y documentación. La preparación operativa para producción se mantiene como fase independiente. Mantener Supabase Free.
+**Rama principal:** `main`  
+**Commit integrado:** `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6` (PR #45).  
+**Validación de ese commit:** Quality Checks #1078, GitHub Pages #122, Cloudflare Workers Build `31082fba-4150-4f17-accf-4d6c720a590c` y Supabase Preview finalizaron correctamente.  
+**Objetivo:** mantener separado el cierre de entregables de software, catálogo, UX, contenido, pruebas locales y documentación de la preparación operativa para producción. Supabase permanece en Free.
 
 ## Porcentajes de avance
 
 | Área | Avance | Alcance que mide |
 |---|---:|---|
 | Desarrollo del código | **100%** | Funcionalidades y lógica implementadas; CI de main valida JavaScript, seguridad, E2E locales, Edge Functions y migraciones en PostgreSQL 17. |
-| Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos neutrales de la portada y de seis experiencias de propuesta, controles de seguridad en código, documentación y pruebas automatizadas. Todos estos entregables están incluidos en el repositorio; CI valida la lógica y las regresiones, y la revisión de contenido de esta PR cubre las 46 páginas HTML. |
+| Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos neutrales de la portada y de seis experiencias de propuesta, controles de seguridad en código, documentación y pruebas automatizadas. Todos estos entregables están incluidos en `main`; la PR #45 fue integrada tras CI completo y revisión de las 46 páginas HTML. |
 | Preparación para producción | **37%** | Fase separada: backup restaurable, restauración probada, configuración de secretos y workers, E2E conectados, dominio, rollback y aceptación final. |
 
 **Regla para no mezclar porcentajes:** el 89% anterior era una estimación manual que incluía tareas operativas que dependen de credenciales, DNS y servicios externos. Esas tareas no son trabajo de implementación del producto y se trasladan a la fase de preparación para producción, que sigue en 37%. El 100% del proyecto significa que los entregables de software de esta versión están implementados y que las pruebas locales automatizadas pasan; no significa que los servicios conectados estén operando ni que el sitio esté listo para recibir clientes reales.
