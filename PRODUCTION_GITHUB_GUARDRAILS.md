@@ -15,6 +15,14 @@ La lectura de la API de GitHub devolvió:
 
 El check de CI llamado `test` sí existe y terminó correctamente en Quality Checks #1108. Los estados publicados de Vercel y Cloudflare Workers para el commit también fueron satisfactorios. Son evidencias de que el pipeline funciona; no significa que la rama ya esté protegida ni que se haya probado el sitio conectado.
 
+## Metadatos públicos del repositorio
+
+La API de GitHub también devolvió el campo `homepage` con el valor antiguo `https://lovecode-eta.vercel.app`. Actualízalo en la sección **About** del repositorio para que apunte a la URL provisional pública:
+
+`https://lovecode-mu.vercel.app/`
+
+Este campo es solo metadato del repositorio; no cambia el dominio canonical del sitio ni la configuración de Vercel. Cuando se compre el dominio propio, actualiza este campo junto con canonical, sitemap, `robots.txt`, Open Graph y CORS.
+
 ## Configuración recomendada
 
 Un administrador del repositorio debe abrir:
