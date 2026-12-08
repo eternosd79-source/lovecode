@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
-const canonicalOrigin = "https://corazoncodigo.me";
+const canonicalOrigin = "https://lovecode-mu.vercel.app";
 
 function read(relativePath) {
   return fs.readFileSync(path.join(root, relativePath), "utf8");
