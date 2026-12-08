@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#42 integrados en main; commit `a526ee8e0e4d42a0ef0c6cb26e022962850e1815`. Quality Checks #1065 y Pages #119 terminaron correctamente; CI #1065 pasó con Node, E2E Chromium, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
+**Estado — 7 de diciembre de 2026 (hora de Ecuador):** el último `main` verificado es `37eb223f2e99621eb648fa12be4537f02044133a` (PR #53 y #54 integradas). Quality Checks #1108 terminó correctamente; la suite cuantificada #1106 validó 79 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están ACTIVE, pero solo `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 coinciden con sus fuentes de `main`: `get-gift-content` v1 conserva en el entorno remoto el fallback CORS anterior y no debe redesplegarse hasta completar backup y restauración. No se leyeron secretos ni se hicieron escrituras remotas. La rama `main` no tiene protección ni rulesets activos; consulta [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md) para cerrar ese control.
 
 ## Modelo de seguridad actual
 
@@ -30,7 +30,7 @@ Migraciones 012–015 corrigen cron, Advisor, outbox de correo y retención priv
 - `orders` y `public."Pedidos"` tienen RLS; anon/authenticated no tienen SELECT directo. Tokens de seguimiento y regalo separados.
 - Vistas heredadas con `security_invoker=true`; RPC administrativas con search_path fijado e is_app_admin().
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; tiene 0 filas. Dos pedidos pendientes ya existentes no fueron retroencolados.
-- Las tres Edge Functions están activas y su contenido desplegado coincide exactamente con main: get-gift-content v1, send-order-email v2 y cleanup-orphaned-gift-photos v2.
+- Las tres Edge Functions siguen ACTIVE. `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 coinciden con `main`; `get-gift-content` v1 tiene pendiente el nuevo fallback CORS del host Vercel provisional. No desplegarla hasta backup y restauración.
 - `gift_photos_private` es privado, 5 MB, MIME limitado y 0 objetos. `user_uploads` sigue público con 10 objetos históricos.
 - Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen jobs lovecode-order-email-outbox ni cleanup-orphaned-gift-photos.
 - El cron de rate limits está activo; continúan los dos jobs de expiración.
