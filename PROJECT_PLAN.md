@@ -24,7 +24,7 @@
 
 | Etapa | Estado actual | Qué falta |
 |---|---|---|
-| 1. Auditoría y reconciliación (5 puntos) | **4/5**. Comparados ledger, columnas, RLS, grants, policies, funciones, índices, vistas, triggers, Storage, cron y workers. El plan Free no incluye snapshots diarios automáticos: falta generar dump lógico con Supabase CLI v3+, exportar ambos buckets Storage y probar restauración PostgreSQL 17 local. | Backup recuperable, restauración sanitizada PostgreSQL 17 y comparación final antes de escrituras. |
+| 1. Auditoría y reconciliación (5 puntos) | **4/5**. Comparados ledger, columnas, RLS, grants, policies, funciones, índices, vistas, triggers, Storage, cron y workers. El plan Free no incluye snapshots diarios automáticos: falta generar dump lógico con Supabase CLI v3+, exportar los tres buckets Storage (40 objetos inventariados en la última lectura) y probar restauración PostgreSQL 17 local. | Backup recuperable, restauración sanitizada PostgreSQL 17 y comparación final antes de escrituras. |
 | 2. Mantenimiento automático (3 puntos) | **3/3**. Migraciones 012/013, idempotencia y regresiones; el cron de rate limits está activo y tiene historial de ejecución. | Sin pendiente de código. |
 | 3. Retención de fotos (4 puntos) | **3/4**. Migración 015 y worker activo; referencias comprobadas, política de 90 días, simulación predeterminada y dos barreras. | Dry-run conectado con configuración segura y revisión del resultado. El bucket privado está vacío. |
 | 4. Edge Functions (4 puntos) | **3/4**. Las tres funciones están activas y coinciden byte por byte con main. | Instalar/configurar pg_net, verificar secretos Edge en contexto seguro y configurar Vault. |
@@ -51,7 +51,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 - `orders` y `public."Pedidos"` tienen RLS; anon y authenticated no tienen SELECT directo. `tracking_token` y `gift_token` son distintos.
 - `affiliate_summary` y `orders_with_time_left` usan `security_invoker=true`.
 - Cron existente: `cleanup-gift-delivery-rate-limits` (17 * * * *), `expire_old_orders` (diario), `expire-lovecode-orders` (cada hora).
-- `gift_photos_private` es privado, 5 MB, MIME limitado y 0 objetos. `user_uploads` sigue público con 10 objetos históricos, intactos.
+- Inventario Storage de solo lectura (7 dic 2026): `music_library` público (30 objetos, sin límite/MIME allowlist reportado); `user_uploads` público (10 objetos históricos, 5 MB, JPEG/PNG/WebP/GIF); `gift_photos_private` privado (0 objetos, 5 MB, JPEG/PNG/WebP/GIF). Total: 40 objetos. Preservar todos y guardar también la configuración de los tres buckets.
 - `send-order-email` v2, `cleanup-orphaned-gift-photos` v2 y `get-gift-content` v1 están activas; las tres fuentes desplegadas coinciden byte por byte con main.
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; tiene 0 filas. Los 2 pedidos pendientes existentes no fueron retroencolados; nuevas inserciones elegibles sí activan el trigger.
 - Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen los jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`.
