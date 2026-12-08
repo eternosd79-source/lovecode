@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **37%** como fase separada. PR #45 ya está integrada en `main` (`0afdbf4`). Quality Checks #1078, Pages #122, Cloudflare Workers y Supabase Preview finalizaron correctamente; la suite incluye 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Las tres Edge Functions están desplegadas, pero los workers de correo y limpieza aún requieren configuración operativa. Supabase Free se conserva. El 100% del proyecto no significa que el sistema esté listo para recibir clientes reales.
+> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos de las etapas ponderadas en `PROJECT_PLAN.md`). Base auditada de `main`: `8a9d3a8` (PR #49 integrada). Quality Checks #1091, Pages #126, Cloudflare Workers Build y Supabase Preview finalizaron correctamente; la suite incluye 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Las tres Edge Functions están desplegadas, pero los workers de correo y limpieza aún requieren configuración operativa. Supabase Free se conserva. El 100% del proyecto no significa que el sistema esté listo para recibir clientes reales.
 
 ---
 
@@ -393,21 +393,21 @@ Auditoría Supabase posterior a la publicación:
 - `gift_photos_private` es privado y está vacío; `user_uploads` conserva 10 objetos históricos intactos.
 - El cron de rate limits sigue activo; los jobs nuevos de correo y fotos aún no están creados.
 
-El proyecto se estima en **89%**: desarrollo del código 100%, proyecto 89%, preparación para producción 37%. Restan backup/restauración, pg_net/Vault, activación de workers, E2E conectados, decisiones de pago/afiliados y aceptación final del dominio/QR/PWA.
+El desarrollo del código y el proyecto completo están en **100%** dentro de su alcance. La preparación para producción está en **58%** (15/26 puntos de la tabla ponderada de `PROJECT_PLAN.md`). Restan backup/restauración comprobados, pg_net/Vault, activación de workers, E2E conectados y aceptación final del dominio/QR/PWA.
 
 Supabase Free se mantiene. No se revelaron secretos ni se tocaron los objetos históricos.
 
-**Estado:** código 100%; proyecto 89%; las funciones están desplegadas, pero los workers aún no están operativos por falta de pg_net/Vault secrets y schedulers. Producción no está lista.
+**Estado:** código 100%; proyecto 100%; preparación para producción 58%. Las funciones están desplegadas, pero los workers aún no están operativos por falta de pg_net/Vault secrets y schedulers. Producción no está lista.
 
 ## Estado operativo más reciente — 7 de diciembre de 2026
 
-- main: `a526ee8e0e4d42a0ef0c6cb26e022962850e1815`; PR #32–#42 fusionadas.
-- Quality Checks #1065 y Pages #119 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17.
+- Base auditada de main: `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a`; PR #44–#49 fusionadas.
+- Quality Checks #1091 y Pages #126 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17; Cloudflare Workers Build y Supabase Preview también finalizaron correctamente.
 - El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
 - Las tres Edge Functions están desplegadas y coinciden byte por byte con main.
 - Vault está instalado, pero sin secretos registrados; pg_net no está instalado. No hay cron jobs de correo ni limpieza privada.
 - El outbox existe y tiene 0 filas. El bucket privado está vacío y los 10 objetos de user_uploads siguen intactos.
-- Avance estimado: código 100%, proyecto 89%, preparación para producción 37%. Workers desplegados, aún no operativos; faltan backup/restore, pg_net/Vault, schedulers, E2E conectados y aceptación final.
+- Avance auditado: código 100%, proyecto 100%, preparación para producción 58% (15/26 puntos ponderados). Workers desplegados, aún no operativos; faltan backup/restore, pg_net/Vault, schedulers, E2E conectados y aceptación final.
 
 ## Automatización de dependencias
 
