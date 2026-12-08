@@ -30,7 +30,7 @@
 | 4. Edge Functions (4 puntos) | **3/4**. Las tres funciones están activas y coinciden byte por byte con main. | Instalar/configurar pg_net, verificar secretos Edge en contexto seguro y configurar Vault. |
 | 5. Recorridos conectados (4 puntos) | **0/4**. CI local tiene 9 E2E Chromium y replay PostgreSQL 17. Se añadió `npm run test:connected:readonly` para verificar dominio, canonical, cabeceras, CORS, acceso anónimo y privacidad del bucket; sus tests usan mocks y todavía no se ejecutó contra el dominio real, por lo que no suma puntos conectados. | Ejecutar el preflight de solo lectura y después E2E controlados sobre la instancia conectada: pedido, cupón, aprobación, seguimiento, regalo, foto, ZIP, expiración y correo. |
 | 6. Correo, pagos y afiliados (3 puntos) | **2/3**. Outbox transaccional, RPC de claim/retry, trabajador de correo y función Edge desplegados. Pagos manuales; afiliados pausados. | Configurar pg_net/Vault y probar entrega real; conservar pagos manuales hasta webhook firmado y definir el alcance de afiliados. |
-| 7. Validación funcional final (3 puntos) | **0/3**. CI, Pages y recursos locales validados. | Aceptación conectada, dominio personalizado, QR, PWA, accesibilidad y dispositivos objetivo. |
+| 7. Validación funcional final (3 puntos) | **0/3**. CI, Pages y recursos locales validados. | Aceptación conectada, reconciliación de dominio, QR, PWA, accesibilidad y dispositivos objetivo. El código apunta a corazoncodigo.me, la URL compartida fue lovecod.netlify.app y los metadatos del repositorio indican lovecode-eta.vercel.app; falta definir el origen oficial y probar DNS/HTTPS. |
 
 ## Evidencia de CI y publicación
 
@@ -74,7 +74,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 4. Programar el worker de correo cada cinco minutos y probar un pedido de prueba, reintentos y clave idempotente de Resend.
 5. Ejecutar `npm run test:connected:readonly` contra el dominio definitivo y Supabase; luego realizar E2E conectados de pedidos, promociones, aprobación, seguimiento, regalo, fotos, ZIP y expiración.
 6. Mantener pagos manuales sin webhook firmado; afiliados siguen pausados hasta decidir alcance y RPC autorizadas.
-7. Completar aceptación de QR/PWA, accesibilidad, rendimiento, dominio personalizado, Android/iOS/escritorio y rollback.
+7. Definir un único origen público oficial (reconciliar canonical corazoncodigo.me, sitio Netlify compartido lovecod.netlify.app y homepage GitHub lovecode-eta.vercel.app), comprobar DNS/HTTPS, y completar QR/PWA, accesibilidad, rendimiento, Android/iOS/escritorio y rollback.
 
 ## Reglas de operación
 
