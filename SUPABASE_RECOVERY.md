@@ -13,12 +13,12 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free. La auditoría consultó solo l
 - Las vistas heredadas `affiliate_summary` y `orders_with_time_left` usan `security_invoker=true`.
 - RPC administrativas fijan `search_path` y validan `is_app_admin()`.
 - Cron actual: `cleanup-gift-delivery-rate-limits` a `17 * * * *`, `expire_old_orders` diaria y `expire-lovecode-orders` cada hora.
-- `gift_photos_private` es privado, 5 MB, MIME JPEG/PNG/WebP/GIF y 0 objetos. `user_uploads` sigue público con 10 objetos históricos intactos.
+- Inventario Storage de solo lectura (7 dic 2026): `music_library` público, 30 objetos, sin límite de tamaño ni MIME allowlist reportado; `user_uploads` público, 10 objetos históricos, 5 MB, JPEG/PNG/WebP/GIF; `gift_photos_private` privado, 0 objetos, 5 MB, JPEG/PNG/WebP/GIF. Total: 40 objetos. No se ha descargado, movido ni eliminado ningún objeto.
 - Edge Functions activas y byte-equivalentes a main: `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2.
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; 0 filas. Dos pedidos pendientes existentes no fueron retroencolados; nuevas inserciones elegibles activan el trigger.
 - Vault está instalado pero no hay secretos registrados. `pg_net` no está instalado.
 - No existen jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`; por eso los workers están desplegados pero no operativos aún.
-- No se movieron ni borraron los 10 objetos históricos de `user_uploads`.
+- No se movieron ni borraron objetos de Storage. Deben preservarse los 30 objetos de `music_library` y los 10 históricos de `user_uploads`; `gift_photos_private` permanece vacío.
 
 ## Respaldo externo obligatorio mientras Supabase permanece en Free
 
@@ -42,9 +42,12 @@ La cadena de conexión debe estar disponible solo en la sesión local privada co
 
 ### 2. Exportación separada de Storage
 
-Lista y copia ambos buckets al disco local. La copia es de lectura; no uses `storage mv` ni `storage rm`.
+Lista y copia los tres buckets al disco local. La copia es de lectura; no uses `storage mv` ni `storage rm`. La auditoría de solo lectura encontró 30 objetos en `music_library`, 10 en `user_uploads` y 0 en `gift_photos_private`.
 
 ```powershell
+supabase storage ls ss:///music_library --recursive --remote="$env:PROJECT_REF" --experimental
+supabase storage cp -r ss:///music_library ../lovecode-backups/storage/music_library --remote="$env:PROJECT_REF" --experimental
+
 supabase storage ls ss:///user_uploads --recursive --remote="$env:PROJECT_REF" --experimental
 supabase storage cp -r ss:///user_uploads ../lovecode-backups/storage/user_uploads --remote="$env:PROJECT_REF" --experimental
 
@@ -52,7 +55,7 @@ supabase storage ls ss:///gift_photos_private --recursive --remote="$env:PROJECT
 supabase storage cp -r ss:///gift_photos_private ../lovecode-backups/storage/gift_photos_private --remote="$env:PROJECT_REF" --experimental
 ```
 
-Estado de la última auditoría de solo lectura: `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los diez archivos históricos intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
+Estado de la auditoría de solo lectura (7 dic 2026): `music_library` es público y conserva **30 objetos**; `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los 40 objetos inventariados intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
 
 En PowerShell (Windows), genera el manifiesto de hashes fuera del repositorio:
 
@@ -77,6 +80,14 @@ find ../lovecode-backups -type f -print0 | sort -z | xargs -0 sha256sum > ../lov
 4. Revisa esquema, conteos de tablas, RLS, grants, funciones, triggers y políticas Storage; crea usuarios de prueba, nunca clientes reales.
 5. Prueba en local el flujo de pedido, el acceso administrativo, seguimiento, regalo y fotografías.
 6. Conserva el backup intacto y anota el resultado de la restauración. No consideres el backup verificado hasta completar esta prueba.
+
+Además de los bytes de los objetos, guarda el inventario de configuración de buckets, porque el dump de base de datos omite los esquemas gestionados de Storage y no reconstruye por sí solo los buckets. Esta consulta es de solo lectura y produce un CSV que se conserva fuera del repositorio:
+
+```powershell
+psql "$env:SUPABASE_DB_URL" -X -A -F "," -c "select id, public, file_size_limit, allowed_mime_types from storage.buckets order by id" > ../lovecode-backups/storage-buckets.csv
+```
+
+Revisa que el CSV enumere exactamente `music_library`, `user_uploads` y `gift_photos_private`, y conserva sus límites, MIME allowlists y estado público/privado. No ejecutes INSERT/UPDATE sobre `storage.buckets` ni cambies permisos durante esta fase de respaldo.
 
 La copia de PostgreSQL no recrea Edge Functions, secretos, ajustes de Auth, API keys, dominios, ajustes de Realtime ni configuración de proyecto; documenta y valida esos componentes por separado. El proyecto activo usa Vault, pero la lectura actual encontró **0 secretos**. Nunca exportes ni publiques secretos en el repositorio.
 
