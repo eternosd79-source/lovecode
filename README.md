@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos de las etapas ponderadas en `PROJECT_PLAN.md`). Base auditada de `main`: `8a9d3a8` (PR #49 integrada). Quality Checks #1091, Pages #126, Cloudflare Workers Build y Supabase Preview finalizaron correctamente; la suite incluye 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Las tres Edge Functions están desplegadas, pero los workers de correo y limpieza aún requieren configuración operativa. Supabase Free se conserva. El 100% del proyecto no significa que el sistema esté listo para recibir clientes reales.
+> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos de las etapas ponderadas en `PROJECT_PLAN.md`). URL pública provisional indicada: `https://lovecode-mu.vercel.app/` (se migrará al dominio propio cuando se compre). Base auditada de `main`: `2987c53` (PR #51 y #52 integradas). Quality Checks #1104 pasó; el despliegue Vercel del dominio debe confirmarse con el preflight conectado; la suite incluye 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Las tres Edge Functions están desplegadas, pero los workers de correo y limpieza aún requieren configuración operativa. Supabase Free se conserva. El 100% del proyecto no significa que el sistema esté listo para recibir clientes reales.
 
 ---
 
@@ -360,7 +360,7 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 **Última actualización**: 7 de diciembre de 2026  
 **Versión**: 4.0.0  
-**Status**: Código y CI locales validados; integración real y preparación para producción siguen pendientes
+**Status**: Código y CI locales validados; URL provisional Vercel seleccionada; integración real y preparación para producción siguen pendientes
 
 ## Seguridad y estado del proyecto
 
@@ -370,7 +370,7 @@ La rama de endurecimiento prepara el flujo de regalos con pedidos creados en el 
 
 El QR promocional abre el catálogo con una invitación a probar una experiencia gratuita durante 24 horas. El enlace de campaña es:
 
-`https://corazoncodigo.me/?promo=regalo`
+`https://lovecode-mu.vercel.app/?promo=regalo`
 
 Este QR no identifica a quien lo distribuye ni guarda atribución personal. El QR de seguimiento de un regalo se genera por separado después de crear el pedido.
 
