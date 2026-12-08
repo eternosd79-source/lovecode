@@ -25,13 +25,13 @@ El 100% de código/proyecto describe los entregables de software. No equivale a 
 
 | Etapa | Puntos | Estado | Pendiente para cerrar |
 |---|---:|---|---|
-| 1. Auditoría y recuperación | 4/5 | <badge color="warning">Pendiente 1</badge> | Backup lógico, exportación separada de Auth/Storage/metadatos y prueba real de restauración PostgreSQL 17. |
-| 2. Mantenimiento de la base | 3/3 | <badge color="success">Completa</badge> | Migraciones 012/013, rate limiting y tareas de expiración están presentes; no reejecutar migraciones. |
-| 3. Fotografías y retención | 3/4 | <badge color="warning">Pendiente 1</badge> | Ejecutar dry-run conectado y revisar el resultado. El bucket privado estaba vacío en la auditoría. No habilitar borrados automáticos aún. |
-| 4. Entrega del regalo | 3/3 | <badge color="success">Completa en alcance manual</badge> | `get-gift-content` está ACTIVE v2. Los workers automáticos de correo/limpieza no son necesarios para empezar a vender manualmente. |
-| 5. Recorrido conectado | 0/4 | <badge color="danger">Pendiente</badge> | Preflight HTTPS/CORS desde red operativa y una prueba integral con pedido ficticio, aprobación manual, tracking, regalo, fotos y vencimiento. |
-| 6. Pago y aprobación manual | 1/2 | <badge color="warning">Pendiente 1</badge> | El código de revisión/aprobación existe, pero Auth tiene una cuenta y cero usuarios con `app_metadata.role=admin`. El propietario debe autorizar su propia cuenta y probar el panel. |
-| 7. Aceptación final | 0/3 | <badge color="danger">Pendiente</badge> | Protección de `main`, homepage de GitHub, revisión legal/operativa, accesibilidad/dispositivos y procedimiento de rollback. |
+| 1. Auditoría y recuperación | 4/5 | Pendiente 1 | Backup lógico, exportación separada de Auth/Storage/metadatos y prueba real de restauración PostgreSQL 17. |
+| 2. Mantenimiento de la base | 3/3 | Completa | Migraciones 012/013, rate limiting y tareas de expiración están presentes; no reejecutar migraciones. |
+| 3. Fotografías y retención | 3/4 | Pendiente 1 | Ejecutar dry-run conectado y revisar el resultado. El bucket privado estaba vacío en la auditoría. No habilitar borrados automáticos aún. |
+| 4. Entrega del regalo | 3/3 | Completa en alcance manual | `get-gift-content` está ACTIVE v2. Los workers automáticos de correo/limpieza no son necesarios para empezar a vender manualmente. |
+| 5. Recorrido conectado | 0/4 | Pendiente | Preflight HTTPS/CORS desde red operativa y una prueba integral con pedido ficticio, aprobación manual, tracking, regalo, fotos y vencimiento. |
+| 6. Pago y aprobación manual | 1/2 | Pendiente 1 | El código de revisión/aprobación existe, pero Auth tiene una cuenta y cero usuarios con `app_metadata.role=admin`. El propietario debe autorizar su propia cuenta y probar el panel. |
+| 7. Aceptación final | 0/3 | Pendiente | Protección de `main`, homepage de GitHub, revisión legal/operativa, accesibilidad/dispositivos y procedimiento de rollback. |
 
 **Pendientes:** 10 puntos de 24. No se contará como completo un punto por tener código o documentación: requiere la validación indicada.
 
