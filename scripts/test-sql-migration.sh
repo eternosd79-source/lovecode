@@ -32,4 +32,14 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/013_advisor_warni
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/013_advisor_warning_cleanup.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/advisor-regression.sql
 
-echo "Supabase-like PostgreSQL 17 security migration checks passed."
+# Transactional order notification outbox: retries, access control and idempotent dispatch.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/014_order_notification_outbox.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/014_order_notification_outbox.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/notification-outbox-regression.sql
+
+# Private photo retention: opt-in worker and reference-safe 90-day policy.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/015_private_photo_retention_worker.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/015_private_photo_retention_worker.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/photo-cleanup-regression.sql
+
+echo "Supabase-like PostgreSQL 17 security, notification and photo retention checks passed."
