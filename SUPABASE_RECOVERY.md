@@ -1,7 +1,7 @@
 # Recuperación segura de Supabase — CorazónCódigo
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
-**Estado de Supabase:** la auditoría de metadatos y datos agregados sigue siendo la de solo lectura del 7 de diciembre; la PR #55 y la sincronización posterior de documentación no realizaron escrituras remotas, despliegues de funciones ni cambios de secretos. **Último `main` verificado:** `52880026f03afcda77ee7b06a936c7bd34947b24`. El fallback CORS de `get-gift-content` fue actualizado en el código de `main`, pero aún no se ha desplegado en Supabase.  
+**Estado de Supabase:** la auditoría de metadatos y datos agregados sigue siendo la de solo lectura del 7 de diciembre; la PR #55 y la sincronización posterior de documentación no realizaron escrituras remotas, despliegues de funciones ni cambios de secretos. **Último `main` verificado:** `52880026f03afcda77ee7b06a936c7bd34947b24`. La auditoría de solo lectura confirmó que las tres Edge Functions están ACTIVE en versión 2 y sus fuentes remotas coinciden byte por byte con `main`, incluido el fallback CORS Vercel de `get-gift-content`. El efecto de `ALLOWED_ORIGINS` sigue sin verificarse por preflight; no se leyó su valor.  
 **Objetivo:** preservar pedidos y enlaces históricos, mantener Supabase Free y completar los workers tras backup y preflight.
 
 ## Estado actual confirmado
@@ -14,7 +14,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free. La auditoría consultó solo l
 - RPC administrativas fijan `search_path` y validan `is_app_admin()`.
 - Cron actual: `cleanup-gift-delivery-rate-limits` a `17 * * * *`, `expire_old_orders` diaria y `expire-lovecode-orders` cada hora.
 - Inventario Storage de solo lectura (7 dic 2026): `music_library` público, 30 objetos, sin límite de tamaño ni MIME allowlist reportado; `user_uploads` público, 10 objetos históricos, 5 MB, JPEG/PNG/WebP/GIF; `gift_photos_private` privado, 0 objetos, 5 MB, JPEG/PNG/WebP/GIF. Total: 40 objetos. No se ha descargado, movido ni eliminado ningún objeto.
-- Edge Functions activas y byte-equivalentes a main: `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2.
+- Edge Functions activas en versión 2 y byte-equivalentes a `main`: `get-gift-content`, `send-order-email` y `cleanup-orphaned-gift-photos`. `get-gift-content` ya contiene el fallback CORS Vercel; el preflight aún debe comprobar si `ALLOWED_ORIGINS` lo sobrescribe.
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; 0 filas. Dos pedidos pendientes existentes no fueron retroencolados; nuevas inserciones elegibles activan el trigger.
 - Vault está instalado pero no hay secretos registrados. `pg_net` no está instalado.
 - No existen jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`; por eso los workers están desplegados pero no operativos aún.
