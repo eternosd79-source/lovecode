@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29 y #32–#39 integrados en main (`90e664796fb3db4ab43e9845b91e8dbea71d34c4`). CI #1055 y Pages #116 pasaron: 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2, PostgreSQL 17 y migraciones 004–015. Las tres Edge Functions están desplegadas y coinciden con main. Supabase Free se conserva.
+> Estado: PR #4–#18, #20–#24, #29 y #32–#40 integrados en main (`aa944b23fce56a675d9c3c2741048add0ea057da`). CI #1057 y Pages #117 pasaron: 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2, PostgreSQL 17 y migraciones 004–015. Las tres Edge Functions están desplegadas y coinciden con main. Supabase Free se conserva.
 
 ---
 
@@ -329,7 +329,7 @@ Parcialmente:
 Sí:
 - 🔒 Credenciales centralizadas (env-config.js)
 - 🔒 XSS protection (sanitizer.js)
-- 🔒 El repositorio contiene migraciones RLS y pruebas de regresión; la instancia Supabase activa aún no las ha recibido, por lo que esto no certifica la seguridad de producción.
+- 🔒 El repositorio contiene migraciones RLS y pruebas de regresión; la instancia Supabase activa registra las migraciones 002–015 y mantiene RLS; la auditoría fue de solo lectura y no equivale a una certificación de producción.
 - 🔒 HTTPS obligatorio
 - 🔒 Audit log de cambios
 
@@ -338,8 +338,7 @@ Sí:
 ## 📞 Soporte
 
 - **WhatsApp**: [+593 99 048 0389](https://wa.me/593990480389)
-- **Email**: [email]
-- **Issues**: [GitHub Issues](https://github.com/tuuser/lovecode/issues)
+- **Issues**: [GitHub Issues](https://github.com/eternosd79-source/lovecode/issues)
 
 ---
 
@@ -357,8 +356,8 @@ Todos los derechos reservados © 2025 CorazónCódigo
 
 ---
 
-**Última actualización**: 6 de diciembre de 2026  
-**Versión**: 3.1.0  
+**Última actualización**: 7 de diciembre de 2026  
+**Versión**: 4.0.0  
 **Status**: Código y CI locales validados; integración real y preparación para producción siguen pendientes
 
 ## Seguridad y estado del proyecto
@@ -377,7 +376,7 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 Los PR #4–#18, #20–#24, #29 y #32–#39 están integrados en main. Las migraciones 012–015 y el instalador completo están sincronizados.
 
-CI #1055 sobre `90e664796fb3db4ab43e9845b91e8dbea71d34c4` y Pages #116 terminaron correctamente:
+CI #1057 sobre `aa944b23fce56a675d9c3c2741048add0ea057da` y Pages #117 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers de mantenimiento.
@@ -400,8 +399,8 @@ Supabase Free se mantiene. No se revelaron secretos ni se tocaron los objetos hi
 
 ## Estado operativo más reciente — 7 de diciembre de 2026
 
-- main: `90e664796fb3db4ab43e9845b91e8dbea71d34c4`; PR #32–#39 fusionadas.
-- CI #1055 y Pages #116 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17.
+- main: `aa944b23fce56a675d9c3c2741048add0ea057da`; PR #32–#39 fusionadas.
+- CI #1057 y Pages #117 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17.
 - El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
 - Las tres Edge Functions están desplegadas y coinciden byte por byte con main.
 - Vault está instalado, pero sin secretos registrados; pg_net no está instalado. No hay cron jobs de correo ni limpieza privada.
