@@ -16,6 +16,7 @@ DECLARE
   v_url text;
   v_api_key text;
   v_edge_secret text;
+  v_enabled text;
   v_request_id bigint;
 BEGIN
   IF to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') IS NULL
@@ -27,14 +28,20 @@ BEGIN
   SELECT
     max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_url'),
     max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_api_key'),
-    max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_edge_secret')
-    INTO v_url, v_api_key, v_edge_secret
+    max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_edge_secret'),
+    max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_enabled')
+    INTO v_url, v_api_key, v_edge_secret, v_enabled
     FROM vault.decrypted_secrets
    WHERE name IN (
      'gift_photo_cleanup_url',
      'gift_photo_cleanup_api_key',
-     'gift_photo_cleanup_edge_secret'
+     'gift_photo_cleanup_edge_secret',
+     'gift_photo_cleanup_enabled'
    );
+
+  IF coalesce(v_enabled, '') <> 'true' THEN
+    RETURN NULL;
+  END IF;
 
   IF coalesce(v_url, '') !~ '^https://[a-z0-9-]+\.supabase\.co/functions/v1/cleanup-orphaned-gift-photos$'
      OR coalesce(v_api_key, '') = ''
@@ -89,13 +96,18 @@ BEGIN
    WHERE name IN (
      'gift_photo_cleanup_url',
      'gift_photo_cleanup_api_key',
-     'gift_photo_cleanup_edge_secret'
+     'gift_photo_cleanup_edge_secret',
+     'gift_photo_cleanup_enabled'
    );
+
+  IF coalesce(v_enabled, '') <> 'true' THEN
+    RAISE EXCEPTION 'Set gift_photo_cleanup_enabled=true in Vault only after validating a dry run';
+  END IF;
 
   IF coalesce(v_url, '') !~ '^https://[a-z0-9-]+\.supabase\.co/functions/v1/cleanup-orphaned-gift-photos$'
      OR coalesce(v_api_key, '') = ''
      OR coalesce(v_edge_secret, '') = '' THEN
-    RAISE EXCEPTION 'Create photo cleanup worker URL, API key and edge secret in Vault first';
+    RAISE EXCEPTION 'Create the photo cleanup URL, API key, edge secret and enabled flag in Vault first';
   END IF;
 
   FOR v_old_job_id IN
