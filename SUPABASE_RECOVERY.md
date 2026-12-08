@@ -1,7 +1,7 @@
 # Recuperación segura de Supabase — CorazónCódigo
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
-**Estado de Supabase:** fotografía de auditoría de solo lectura del 7 de diciembre de 2026, posterior a PR #38–#42; no se han ejecutado cambios remotos como parte de PR #45. **Código actual en main:** `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6` (PR #45 integrada).  
+**Estado de Supabase:** auditoría de solo lectura actualizada el 7 de diciembre de 2026 (hora de Ecuador); las PR #44–#49 actualizaron producto y documentación, pero no ejecutaron escrituras remotas en Supabase. **Último commit verificado en main:** `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a` (PR #49 integrada).  
 **Objetivo:** preservar pedidos y enlaces históricos, mantener Supabase Free y completar los workers tras backup y preflight.
 
 ## Estado actual confirmado
@@ -26,7 +26,7 @@ El plan Free no incluye respaldos diarios automáticos administrados por Supabas
 
 ### 1. Exportación lógica de PostgreSQL
 
-Requisitos: Supabase CLI actual y Docker Desktop para ejecutar `pg_dump` en un contenedor; instala PostgreSQL 17/`psql` para las exportaciones de metadatos y la restauración local. Para este proyecto administrado, sigue la guía oficial de backup y pasa la cadena de conexión remota explícitamente con `--remote="$env:SUPABASE_DB_URL"`. No uses `--db-url` en este flujo: la documentación lo reserva para conexiones a bases self-hosted.
+Requisitos: Supabase CLI **v3.x** y Docker Desktop para ejecutar `pg_dump` en un contenedor; instala PostgreSQL 17/`psql` para las exportaciones de metadatos y la restauración local. Antes de ejecutar, comprueba `supabase --version` y consulta `supabase db dump --help`, `supabase storage ls --help` y `supabase storage cp --help`. En CLI v3 los comandos que pueden actuar localmente apuntan a la pila local por defecto: para el volcado de PostgreSQL administrado pasa la URL explícitamente con `--remote="$env:SUPABASE_DB_URL"` (el valor debe ser una URL `postgres://` o `postgresql://`). Para Storage usa `--remote="$env:PROJECT_REF"`, donde `PROJECT_REF` es la referencia de 20 caracteres del proyecto; los comandos de Storage no aceptan una URL PostgreSQL como destino. No uses los flags heredados `--linked`, `--project-ref`, `--db-url` ni `--local`: en CLI v3 están obsoletos y se eliminarán en v4. No ejecutes `db push`, `db reset`, `storage mv` ni `storage rm` durante el respaldo.
 
 Desde el panel del proyecto, abre **Connect** y obtén la cadena de conexión. Ejecuta los comandos en tu propio equipo; no compartas la contraseña aquí, no la pongas en archivos versionados y no guardes la cadena en logs o capturas:
 
@@ -150,7 +150,11 @@ Durante un restore en un proyecto nuevo, verifica con especial cuidado los defau
 
 - Outbox tiene RLS; anon/authenticated no tienen SELECT directo. RPC de claim/mark no son ejecutables por anon/authenticated; service_role puede invocarlas.
 - Migración 013 elimina el índice redundante `referrals.affiliate_id` y el solapamiento SELECT de `templates`.
-- Advisor mantiene 15 avisos de funciones SECURITY DEFINER y uno de protección de contraseñas filtradas desactivada (no incluida en Free). La consulta SQL read-only verificó que las cinco RPC administrativas fijan `search_path`, bloquean `anon` y lanzan `No autorizado` si `is_app_admin()` es falso; ese helper valida el claim `app_metadata.role=admin`, nunca `user_metadata`. Cinco RPC públicas permiten `anon` de forma intencional para pedido, regalo, contador agregado, seguimiento y validación de promociones. No se modificaron grants.
+- La consulta read-only verificó que las cinco RPC administrativas fijan `search_path`, bloquean `anon` y lanzan `No autorizado` si `is_app_admin()` es falso; ese helper valida el claim `app_metadata.role=admin`, nunca `user_metadata`. Cinco RPC públicas permiten `anon` de forma intencional para pedido, regalo, contador agregado, seguimiento y validación de promociones. No se modificaron grants.
+- Revisión del Security/Performance Advisor con `get_issues` (7 dic 2026): los chequeos de seguridad, rendimiento y salud finalizaron; **cero hallazgos críticos**. Se detectan 5 funciones `SECURITY DEFINER` ejecutables por `anon` y 10 ejecutables por `authenticated` (las cinco RPC administrativas requieren además `is_app_admin()`; las cinco RPC públicas son accesibles intencionalmente para sus flujos). Estos avisos necesitan pruebas de contrato y autorización; no son por sí solos una orden para revocar permisos.
+- El linter también informa RLS activado sin políticas en cinco tablas (`private.api_rate_limit_secret`, `private.api_rate_limits`, `public.gift_delivery_rate_limits`, `public.order_notification_outbox` y `public."Pedidos"`). En este modelo se espera que permanezcan cerradas al acceso directo; confirma el acceso exclusivamente por funciones/controladores previstos antes de crear políticas.
+- Se detectan tres claves foráneas sin índice (`orders.template_id`, `promo_codes.used_by`, `referrals.order_id`) y once índices sin uso observado. Son observaciones de rendimiento, no incidentes críticos. No crear/eliminar índices en la base activa sin revisar carga real y medir el efecto; los índices “sin uso” pueden reflejar el bajo tráfico actual.
+- `auth_leaked_password_protection` sigue desactivada y el plan Free no incluye esa opción. Mantener Free; documentar la limitación y compensarla con políticas de contraseña, MFA cuando corresponda, protección de sesión y monitoreo, sin asumir que una opción Pro está habilitada.
 - No se leyeron valores de Edge Secrets, Resend ni Vault.
 
 ## Evidencia de CI/publicación
@@ -187,4 +191,4 @@ CI utiliza PostgreSQL efímero y mocks locales de Vault/pg_net que no realizan s
 
 ## Estado del proyecto
 
-Código 100%; proyecto 100% en alcance de software, contenido y pruebas locales; preparación para producción 37%. Restan backup/restore, pg_net/Vault, schedulers, prueba real del correo y dry-run de fotos, E2E conectados y aceptación final. No se realizaron escrituras remotas; el plan Free se mantiene.
+Código 100%; proyecto 100% en alcance de software, contenido y pruebas locales; preparación para producción 37% (medición documentada en `PROJECT_PLAN.md`). Restan backup/restore verificable, pg_net/Vault/secretos, schedulers, prueba real del correo y dry-run de fotos, E2E conectados y aceptación final. En esta revisión no se realizaron escrituras remotas, no se consultaron valores de secretos y el plan Free se mantiene.
