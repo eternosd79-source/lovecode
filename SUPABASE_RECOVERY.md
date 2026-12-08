@@ -52,7 +52,8 @@ supabase storage ls ss:///user_uploads --recursive --remote="$env:PROJECT_REF" -
 supabase storage cp -r ss:///user_uploads ../lovecode-backups/storage/user_uploads --remote="$env:PROJECT_REF" --experimental
 
 supabase storage ls ss:///gift_photos_private --recursive --remote="$env:PROJECT_REF" --experimental
-supabase storage cp -r ss:///gift_photos_private ../lovecode-backups/storage/gift_photos_private --remote="$env:PROJECT_REF" --experimental
+# La auditoría encontró 0 objetos privados: conserva la configuración del bucket;
+# solo ejecuta storage cp -r si la lista muestra objetos.
 ```
 
 Estado de la auditoría de solo lectura (7 dic 2026): `music_library` es público y conserva **30 objetos**; `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los 40 objetos inventariados intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
@@ -81,10 +82,10 @@ find ../lovecode-backups -type f -print0 | sort -z | xargs -0 sha256sum > ../lov
 5. Prueba en local el flujo de pedido, el acceso administrativo, seguimiento, regalo y fotografías.
 6. Conserva el backup intacto y anota el resultado de la restauración. No consideres el backup verificado hasta completar esta prueba.
 
-Además de los bytes de los objetos, guarda el inventario de configuración de buckets, porque el dump de base de datos omite los esquemas gestionados de Storage y no reconstruye por sí solo los buckets. Esta consulta es de solo lectura y produce un CSV que se conserva fuera del repositorio:
+Además de los bytes de los objetos, guarda el inventario de configuración de buckets, porque el dump de base de datos omite los esquemas gestionados de Storage y no reconstruye por sí solo los buckets. Esta consulta es de solo lectura y produce un JSON que se conserva fuera del repositorio:
 
 ```powershell
-psql "$env:SUPABASE_DB_URL" -X -A -F "," -c "select id, public, file_size_limit, allowed_mime_types from storage.buckets order by id" > ../lovecode-backups/storage-buckets.csv
+psql "$env:SUPABASE_DB_URL" -X -t -A -c "select coalesce(jsonb_agg(jsonb_build_object('id', id, 'public', public, 'file_size_limit', file_size_limit, 'allowed_mime_types', allowed_mime_types) order by id), '[]'::jsonb) from storage.buckets" > ../lovecode-backups/storage-buckets.json
 ```
 
 Revisa que el CSV enumere exactamente `music_library`, `user_uploads` y `gift_photos_private`, y conserva sus límites, MIME allowlists y estado público/privado. No ejecutes INSERT/UPDATE sobre `storage.buckets` ni cambies permisos durante esta fase de respaldo.
