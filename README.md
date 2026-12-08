@@ -218,7 +218,7 @@ deno check supabase/functions/get-gift-content/index.ts
 deno check supabase/functions/send-order-email/index.ts
 
 # 6. Con PostgreSQL 17 local y DATABASE_URL configurado,
-# reproducir migraciones 004–013 y regresiones SQL:
+# reproducir migraciones 004–015 y regresiones SQL:
 bash scripts/test-sql-migration.sh
 ```
 
@@ -397,6 +397,16 @@ El proyecto se estima en **89%**: desarrollo del código 100%, proyecto 89%, pre
 Supabase Free se mantiene. No se revelaron secretos ni se tocaron los objetos históricos.
 
 **Estado:** código 100%; proyecto 89%; las funciones están desplegadas, pero los workers aún no están operativos por falta de pg_net/Vault secrets y schedulers. Producción no está lista.
+
+## Estado operativo más reciente — 7 de diciembre de 2026
+
+- main: `90e664796fb3db4ab43e9845b91e8dbea71d34c4`; PR #32–#39 fusionadas.
+- CI #1055 y Pages #116 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17.
+- El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
+- Las tres Edge Functions están desplegadas y coinciden byte por byte con main.
+- Vault está instalado, pero sin secretos registrados; pg_net no está instalado. No hay cron jobs de correo ni limpieza privada.
+- El outbox existe y tiene 0 filas. El bucket privado está vacío y los 10 objetos de user_uploads siguen intactos.
+- Avance estimado: código 100%, proyecto 89%, preparación para producción 37%. Workers desplegados, aún no operativos; faltan backup/restore, pg_net/Vault, schedulers, E2E conectados y aceptación final.
 
 ## Automatización de dependencias
 
