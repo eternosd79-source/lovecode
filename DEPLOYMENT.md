@@ -1,8 +1,8 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29, #32–#45 están integradas en `main` (`0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6`). Quality Checks #1078, Pages #122, Cloudflare Workers Build `31082fba-4150-4f17-accf-4d6c720a590c` y Supabase Preview terminaron correctamente; la suite pasó 74 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17. El producto/entregables del proyecto están al 100%; preparación para producción 37%. Quedan backup/restore, configuración de Vault/pg_net y workers, E2E conectados, rollback y dominio. Supabase Free se mantiene.
+**Estado actual — 7 de diciembre de 2026 (hora de Ecuador):** PR #44–#49 están integradas en `main`; el commit auditado es `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a`. Quality Checks #1091 y Pages #126 terminaron correctamente; Cloudflare Workers Build y Supabase Preview también reportaron éxito. La suite validada incluye 74 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17. Desarrollo del código 100%; proyecto completo 100% en alcance de software y pruebas locales; preparación para producción **58% (15/26 puntos ponderados)**, corregida desde el valor previo que no coincidía con la suma del desglose. Quedan backup/restore real, configuración de pg_net/Vault y workers, E2E conectados, rollback y aceptación del dominio. Supabase Free se mantiene.
 
-CI #1078 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+Quality Checks #1091 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. La configuración versionada usa `corazoncodigo.me` como canonical, dominio del sitemap y origen CORS predeterminado. La documentación de despliegue aún marca la verificación DNS del dominio personalizado como pendiente; el panel DNS/hosting no se ha podido comprobar desde esta auditoría. Antes de la aceptación final, confirma el dominio que se publicará y alinea canonical, sitemap, `robots.txt`, HTTPS y `ALLOWED_ORIGINS` con ese host. Si se mantiene una URL de Netlify distinta, debe permitirse explícitamente en el CORS de Edge Functions mediante un secreto configurado de forma segura; no leer ni compartir su valor.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
@@ -10,7 +10,7 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
-Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. CI #1078 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
+Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. Quality Checks #1091 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
 
 ## 1. Plataforma y publicación estática
 
