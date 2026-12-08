@@ -26,7 +26,7 @@ El plan Free no incluye respaldos diarios automáticos administrados por Supabas
 
 ### 1. Exportación lógica de PostgreSQL
 
-Requisitos: Supabase CLI actual, Docker Desktop y PostgreSQL 17/cliente local. En CLI v3, el dump local es el comportamiento predeterminado; especifica explícitamente `--remote`. Evita `--db-url`, `--linked` y otros alias antiguos: están deprecados en v3 y retirados en v4.
+Requisitos: Supabase CLI actual y Docker Desktop para ejecutar `pg_dump` en un contenedor; instala PostgreSQL 17/`psql` para las exportaciones de metadatos y la restauración local. Para este proyecto administrado, sigue la guía oficial de backup y pasa la cadena de conexión remota explícitamente con `--remote="$env:SUPABASE_DB_URL"`. No uses `--db-url` en este flujo: la documentación lo reserva para conexiones a bases self-hosted.
 
 Desde el panel del proyecto, abre **Connect** y obtén la cadena de conexión. Ejecuta los comandos en tu propio equipo; no compartas la contraseña aquí, no la pongas en archivos versionados y no guardes la cadena en logs o capturas:
 

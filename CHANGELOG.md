@@ -1,3 +1,11 @@
+## Clasificación de avisos de seguridad Supabase — 8 de diciembre de 2026
+
+- El Security Advisor no devuelve hallazgos críticos y los chequeos de salud no devuelven incidencias.
+- Hay 5 RPC SECURITY DEFINER con EXECUTE para anon: `create_order_secure`, `get_gift_by_token`, `get_public_paid_order_count`, `search_order_by_id` y `validate_promo_code`. Son endpoints públicos que usa el flujo sin iniciar sesión; todas fijan `search_path`. No revocar permisos a ciegas: antes de cualquier cambio hay que verificar el uso de cada endpoint, sus pruebas de abuso y el alcance de los datos que devuelve.
+- Las 5 RPC administrativas `admin_approve_order`, `admin_delete_order`, `admin_list_orders`, `admin_revoke_order` y `admin_set_order_zip` no permiten EXECUTE a anon, fijan `search_path` y comprueban `is_app_admin()`. Se mantiene sin cambios.
+- Las funciones internas de workers no conceden EXECUTE a anon ni authenticated. `consume_public_rpc_rate_limit` utiliza SQL dinámico, pero no es ejecutable por esos roles.
+- Leaked Password Protection sigue desactivada; no se cambia a un plan de pago. Se registra como limitación del plan Free.
+- No se cambiaron grants, funciones, Auth ni configuración remota.
 ## Alcance de respaldo Auth y metadatos de Storage — 7 de diciembre de 2026
 
 - Lectura de solo lectura: 1 usuario Auth, 1 identidad y 0 sesiones; `storage.objects` contiene 40 objetos en tres buckets.
@@ -31,7 +39,7 @@
 ## Revisión de respaldo Free y Supabase Advisor — 7 de diciembre de 2026
 
 - Se verificó en la documentación actual de Supabase que el plan Free no incluye backups diarios automáticos ni PITR. El procedimiento pendiente es exportación lógica por CLI v3+ y copia separada de objetos Storage.
-- Se documentó `supabase db dump --remote=...` para roles, esquema y datos; `--db-url` no debe usarse porque está deprecado en CLI v3 y retirado en CLI v4.
+- Se documentó `supabase db dump --remote=<cadena_de_conexión>` para roles, esquema y datos, siguiendo la guía oficial de backup actualizada el 23 de noviembre de 2026. `--db-url` se reserva para la ruta de conexiones self-hosted.
 - Se añadió el respaldo separado de los buckets `user_uploads` y `gift_photos_private`, sin alterar los 10 objetos heredados; las copias se guardan fuera del repositorio para prevenir commits accidentales.
 - El linter reporta 15 avisos SECURITY DEFINER y uno de contraseñas filtradas. La consulta SQL read-only validó search_path y permisos de las cinco RPC administrativas y cinco endpoints públicos intencionales; no se modificaron grants.
 - No se generó ni restauró un backup real todavía; el proyecto se mantiene en 89% hasta completar esa evidencia en un equipo/entorno local seguro.
