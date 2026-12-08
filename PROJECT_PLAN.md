@@ -57,6 +57,15 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 - Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen los jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`.
 - Por ello, las funciones están desplegadas pero envío y limpieza programados aún no operan. El código exige secretos de servidor y activación explícita.
 
+
+### Clasificación de avisos de seguridad Supabase (lectura de solo lectura, 8 dic 2026)
+
+- Cero hallazgos críticos y cero incidencias de health check.
+- Cinco RPC públicas SECURITY DEFINER tienen EXECUTE para anon por requerimiento de los flujos públicos: pedido seguro, consulta por token de regalo, contador agregado, seguimiento por token y validación de promoción. Tienen `search_path` fijado; antes de modificar grants hay que probar sus contratos, controles de abuso y límites de datos.
+- Las cinco RPC administrativas no son ejecutables por anon, fijan `search_path` y comprueban `is_app_admin()`. Las funciones internas de workers no son ejecutables por anon/authenticated.
+- La protección contra contraseñas filtradas está desactivada y no se habilita mediante upgrade; Supabase Free se conserva.
+- Este es un inventario de avisos, no una certificación de seguridad. La revisión de comportamiento y E2E conectado permanece en preparación para producción.
+
 ## Trabajo restante para llevar la preparación para producción del 37% al 100%
 
 1. Obtener y probar un backup restaurable; restaurar copia sanitizada en PostgreSQL 17 y completar diff de esquema/ledger.
