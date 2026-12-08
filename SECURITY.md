@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 7 de diciembre de 2026 (hora de Ecuador):** el último `main` verificado es `37eb223f2e99621eb648fa12be4537f02044133a` (PR #53 y #54 integradas). Quality Checks #1108 terminó correctamente; la suite cuantificada #1106 validó 79 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están ACTIVE, pero solo `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 coinciden con sus fuentes de `main`: `get-gift-content` v1 conserva en el entorno remoto el fallback CORS anterior y no debe redesplegarse hasta completar backup y restauración. No se leyeron secretos ni se hicieron escrituras remotas. La rama `main` no tiene protección ni rulesets activos; consulta [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md) para cerrar ese control.
+**Estado — 7 de diciembre de 2026 (hora de Ecuador):** el último `main` verificado es `52880026f03afcda77ee7b06a936c7bd34947b24` (PR #53–#55 integradas). Quality Checks #1112 terminó correctamente con seis checks publicados en éxito; la suite cuantificada #1106 validó 79 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están ACTIVE en versión 2 y sus archivos remotos coinciden byte por byte con `main`, incluido el fallback Vercel de `get-gift-content`. No se leyeron valores de secretos; el comportamiento CORS efectivo aún requiere preflight porque `ALLOWED_ORIGINS` puede sustituir el fallback. No se leyeron secretos ni se hicieron escrituras remotas. La rama `main` no tiene protección ni rulesets activos; consulta [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md) para cerrar ese control.
 
 ## Modelo de seguridad actual
 
@@ -30,7 +30,7 @@ Migraciones 012–015 corrigen cron, Advisor, outbox de correo y retención priv
 - `orders` y `public."Pedidos"` tienen RLS; anon/authenticated no tienen SELECT directo. Tokens de seguimiento y regalo separados.
 - Vistas heredadas con `security_invoker=true`; RPC administrativas con search_path fijado e is_app_admin().
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; tiene 0 filas. Dos pedidos pendientes ya existentes no fueron retroencolados.
-- Las tres Edge Functions siguen ACTIVE. `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 coinciden con `main`; `get-gift-content` v1 tiene pendiente el nuevo fallback CORS del host Vercel provisional. No desplegarla hasta backup y restauración.
+- Las tres Edge Functions están ACTIVE en versión 2 y coinciden byte por byte con `main`. El fallback Vercel ya está desplegado; falta validar el override CORS efectivo sin leer `ALLOWED_ORIGINS`.
 - `gift_photos_private` es privado, 5 MB, MIME limitado y 0 objetos. `user_uploads` sigue público con 10 objetos históricos.
 - Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen jobs lovecode-order-email-outbox ni cleanup-orphaned-gift-photos.
 - El cron de rate limits está activo; continúan los dos jobs de expiración.
@@ -111,7 +111,7 @@ La migración 009 incluye `admin_set_order_zip` para completar pedidos Ultra pre
 
 La migración `supabase/migrations/010_private_gift_photos.sql` crea `gift_photos_private` como bucket no público, limita tamaño y MIME, y permite únicamente INSERT de nombres UUID con extensiones permitidas. No crea ninguna política de lectura anónima.
 
-El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. get-gift-content ya está activa y su contenido desplegado coincide con el repositorio; verificar secretos/orígenes en el preflight y redesplegar solo si hay un diff aprobado.
+El personalizador guarda una referencia interna al objeto, no una URL pública. `get-gift-content` se invoca con el token de regalo; consulta `get_gift_by_token` con la clave de servidor y genera URLs firmadas de una hora mediante Storage. La función devuelve solo el contenido del regalo activo. `get-gift-content` está ACTIVE versión 2 y su código remoto coincide con `main`, incluido el fallback Vercel. `ALLOWED_ORIGINS` puede sobrescribir ese fallback; comprobar su efecto con preflight sin consultar el valor y no redeplegar sin un diff aprobado.
 
 La función tiene `verify_jwt = false` porque la URL de regalo es una capacidad de acceso con token aleatorio. No se usa como autenticación de usuario ni como acceso administrativo; el token se valida de nuevo dentro de la RPC. La clave service-role solo existe en el entorno servidor.
 

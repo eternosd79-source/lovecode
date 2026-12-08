@@ -1,3 +1,20 @@
+## Verificación de paridad de las Edge Functions — 7 de diciembre de 2026
+
+- La lectura de Supabase confirmó que `get-gift-content`, `send-order-email` y `cleanup-orphaned-gift-photos` están ACTIVE en versión 2.
+- Se comparó el contenido remoto de cada función con su archivo `index.ts` de `main`: los tres archivos coinciden byte por byte.
+- `get-gift-content` remoto ya incluye `https://lovecode-mu.vercel.app` como fallback CORS. No se leyó `ALLOWED_ORIGINS`; el preflight real sigue pendiente para comprobar si ese valor sobrescribe el fallback.
+- La organización Supabase continúa en Free. Una consulta read-only confirmó 0 secretos en Vault, `pg_net` no instalado y 0 jobs de los workers de correo/fotos. No se crearon secretos, extensiones ni schedulers.
+
+## Protección de rama, reconciliación de seguridad y estado de main — 7 de diciembre de 2026
+
+- PR #55 integrada mediante squash; último commit de `main`: `52880026f03afcda77ee7b06a936c7bd34947b24`.
+- Quality Checks #1112 terminó correctamente con sus seis comprobaciones publicadas en éxito. La suite cuantificada #1106 sigue siendo la referencia explícita de 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17.
+- Se añadió `PRODUCTION_GITHUB_GUARDRAILS.md` y se sincronizaron `PROJECT_PLAN.md`, `DEPLOYMENT.md` y `SECURITY.md`.
+- La auditoría confirmó que `main` aún no tiene protección de rama ni rulesets activos. También confirmó que el metadato Website del repositorio todavía apunta a `https://lovecode-eta.vercel.app`; se documentó actualizarlo a `https://lovecode-mu.vercel.app/`.
+- La verificación read-only posterior confirmó que `get-gift-content` está ACTIVE v2 y su archivo remoto coincide byte por byte con `main`; también coinciden `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2. El preflight CORS sigue pendiente por posible override `ALLOWED_ORIGINS` (no se leyó su valor).
+- Se confirmó en la documentación el comportamiento de destino de Supabase CLI v3: `db dump` y Storage usan pila local por defecto; verificar `Target:` y pasar `--remote` explícito para el proyecto remoto.
+- No hubo escrituras en Supabase, lectura de secretos ni cambios al plan Free. La preparación para producción permanece en **58%**.
+
 ## Integración del host Vercel provisional en main — 7 de diciembre de 2026
 
 - PR #53 integrada en `main`: `c2fef52698ca1c7beb19c677cfe5745d5cb59054`.
