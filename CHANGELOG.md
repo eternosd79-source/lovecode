@@ -1,3 +1,13 @@
+## Protección de rama, reconciliación de seguridad y estado de main — 7 de diciembre de 2026
+
+- PR #55 integrada mediante squash; último commit de `main`: `52880026f03afcda77ee7b06a936c7bd34947b24`.
+- Quality Checks #1112 terminó correctamente con sus seis comprobaciones publicadas en éxito. La suite cuantificada #1106 sigue siendo la referencia explícita de 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17.
+- Se añadió `PRODUCTION_GITHUB_GUARDRAILS.md` y se sincronizaron `PROJECT_PLAN.md`, `DEPLOYMENT.md` y `SECURITY.md`.
+- La auditoría confirmó que `main` aún no tiene protección de rama ni rulesets activos. También confirmó que el metadato Website del repositorio todavía apunta a `https://lovecode-eta.vercel.app`; se documentó actualizarlo a `https://lovecode-mu.vercel.app/`.
+- Se corrigió la documentación de seguridad que describía incorrectamente `get-gift-content` como idéntica a la versión de `main`. La función sigue ACTIVE en remoto, pero su fallback CORS desplegado es anterior y el redeploy sigue bloqueado hasta backup y restauración comprobables.
+- Se confirmó en la documentación el comportamiento de destino de Supabase CLI v3: `db dump` y Storage usan pila local por defecto; verificar `Target:` y pasar `--remote` explícito para el proyecto remoto.
+- No hubo escrituras en Supabase, lectura de secretos ni cambios al plan Free. La preparación para producción permanece en **58%**.
+
 ## Integración del host Vercel provisional en main — 7 de diciembre de 2026
 
 - PR #53 integrada en `main`: `c2fef52698ca1c7beb19c677cfe5745d5cb59054`.
