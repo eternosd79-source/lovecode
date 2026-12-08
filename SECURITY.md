@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#40 integrados en main; commit `aa944b23fce56a675d9c3c2741048add0ea057da`. CI #1057 pasó con 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; Pages #117 también pasó. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
+**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#41 integrados en main; commit `819685b564d9097cf8abc8ddf3e6684d7625c397`. Quality Checks #1060 y Pages #118 terminaron correctamente; CI #1060 pasó con Node, E2E Chromium, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
 
 ## Modelo de seguridad actual
 
@@ -15,7 +15,7 @@
 
 Sitemap/robots y rutas internas se verifican en CI: seis URL canónicas, directivas de rastreo y siete workflows internos con `noindex`. La PWA usa scope y recursos relativos para funcionar en raíz o subruta.
 
-Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1057 no presenta aviso Node 20.
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1060 no presenta aviso Node 20.
 
 El ejecutor SQL de pruebas solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Comprueba los parámetros `host`/`hostaddr` y rechaza perfiles `service`; el guard corre antes del primer `psql`. No uses `DATABASE_URL` de Supabase con `scripts/test-sql-migration.sh`.
 
