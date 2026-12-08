@@ -61,7 +61,7 @@ function createMockFetch() {
       });
     }
     if (url.origin === env.PUBLIC_SITE_URL && url.pathname === "/robots.txt") {
-      return new Response("User-agent: *\\nAllow: /\\nSitemap: https://example.test/sitemap.xml\\n", { status: 200 });
+      return new Response("User-agent: *\nAllow: /\nSitemap: https://example.test/sitemap.xml\n", { status: 200 });
     }
     if (url.origin === env.PUBLIC_SITE_URL && url.pathname === "/sitemap.xml") {
       return new Response(xml, { status: 200 });
