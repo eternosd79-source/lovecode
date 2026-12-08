@@ -1,3 +1,10 @@
+## Preflight de producción — inventario completo de Storage — 7 de diciembre de 2026
+
+- La organización Supabase sigue en plan Free; el proyecto está ACTIVE_HEALTHY en PostgreSQL 17.6.1.084.
+- Recuento de solo lectura: `music_library` público con 30 objetos; `user_uploads` público con 10 objetos; `gift_photos_private` privado con 0 objetos. Total 40 objetos inventariados.
+- Se corrige el runbook: hay que exportar los tres buckets y guardar por separado la configuración de cada bucket, ya que el dump lógico de PostgreSQL no sustituye al backup de los bytes ni a la configuración de Storage.
+- No se descargó, movió ni borró ningún objeto. No se cambió la base, Vault, extensiones, Edge Functions ni cron; no se leyeron valores secretos.
+- El respaldo restaurable sigue pendiente y la preparación para producción permanece en 37%.
 ## Integración del cierre de proyecto en main — 7 de diciembre de 2026
 
 - PR #45 se integró mediante squash en `main`: `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6`.
