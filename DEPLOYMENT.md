@@ -26,7 +26,7 @@ El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
 ### Respaldo obligatorio en el plan Free
 
-El plan Free no incluye respaldos diarios automáticos ni PITR. Antes de cualquier operación remota, realiza la exportación lógica y la copia separada de Storage descritas en [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). Usa CLI v3 o posterior con `supabase db dump --remote=...`; no uses el alias heredado `--db-url`, retirado en CLI v4. El dump SQL no contiene los bytes de Storage: preserva también `user_uploads` (10 archivos heredados) y `gift_photos_private` (actualmente vacío). La prueba de restauración debe hacerse en un entorno local PostgreSQL 17 desechable, nunca sobre el proyecto activo.
+El plan Free no incluye respaldos diarios automáticos ni PITR. Antes de cualquier operación remota, realiza la exportación lógica y la copia separada de Storage descritas en [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). Usa CLI v3 o posterior con `supabase db dump --remote=...`; no uses el alias heredado `--db-url`, retirado en CLI v4. El dump SQL no contiene los bytes ni la configuración de los buckets de Storage: respalda `music_library` (30 objetos), `user_uploads` (10 archivos heredados) y `gift_photos_private` (vacío); exporta también la configuración de los tres buckets. La prueba de restauración debe hacerse en un entorno local PostgreSQL 17 desechable, nunca sobre el proyecto activo.
 
 ## 2. Base de datos Supabase
 
@@ -101,7 +101,7 @@ En el entorno local de pruebas, además, completa:
 
 ## 7. Limitaciones conocidas
 
-- El bucket `user_uploads` queda público únicamente para enlaces heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE y coinciden con main. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
+- `music_library` conserva 30 objetos públicos de la biblioteca de audio; `user_uploads` queda público para los 10 enlaces históricos heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE y coinciden con main. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI incluye E2E locales de interfaz y Service Worker, pero no equivale a E2E conectados a Supabase real ni a un pentest.
 - El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La experiencia `?promo=regalo` está cubierta por E2E local; falta verificarla en el dominio personalizado y con integración publicada.
@@ -122,7 +122,7 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 
 ## Almacenamiento privado, entrega y rate limiting (migraciones 010–012)
 
-1. La lectura del proyecto activo confirmó que gift_photos_private ya existe privado y vacío; user_uploads sigue público con 10 objetos históricos. El ledger remoto registra 010 y 011. No reejecutes esas migraciones.
+1. La lectura de solo lectura del proyecto activo confirmó tres buckets: music_library público con 30 objetos, user_uploads público con 10 objetos históricos y gift_photos_private privado y vacío. El ledger remoto registra 010 y 011. No reejecutes esas migraciones.
 2. En la instancia activa get-gift-content ya aparece como ACTIVE y su contenido coincide con el repositorio. No la vuelvas a desplegar por rutina; verifica versión, variables de entorno y CORS autorizado.
 3. Confirma presencia/configuración de SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GIFT_RATE_LIMIT_SECRET (si se usa) y ALLOWED_ORIGINS desde un contexto servidor autorizado. Esta revisión no leyó ni reveló los valores. Nunca copies secretos a Netlify ni al navegador.
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.

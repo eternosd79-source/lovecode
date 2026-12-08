@@ -13,12 +13,12 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free. La auditoría consultó solo l
 - Las vistas heredadas `affiliate_summary` y `orders_with_time_left` usan `security_invoker=true`.
 - RPC administrativas fijan `search_path` y validan `is_app_admin()`.
 - Cron actual: `cleanup-gift-delivery-rate-limits` a `17 * * * *`, `expire_old_orders` diaria y `expire-lovecode-orders` cada hora.
-- `gift_photos_private` es privado, 5 MB, MIME JPEG/PNG/WebP/GIF y 0 objetos. `user_uploads` sigue público con 10 objetos históricos intactos.
+- Inventario Storage de solo lectura (7 dic 2026): `music_library` público, 30 objetos, sin límite de tamaño ni MIME allowlist reportado; `user_uploads` público, 10 objetos históricos, 5 MB, JPEG/PNG/WebP/GIF; `gift_photos_private` privado, 0 objetos, 5 MB, JPEG/PNG/WebP/GIF. Total: 40 objetos. No se ha descargado, movido ni eliminado ningún objeto.
 - Edge Functions activas y byte-equivalentes a main: `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2.
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; 0 filas. Dos pedidos pendientes existentes no fueron retroencolados; nuevas inserciones elegibles activan el trigger.
 - Vault está instalado pero no hay secretos registrados. `pg_net` no está instalado.
 - No existen jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`; por eso los workers están desplegados pero no operativos aún.
-- No se movieron ni borraron los 10 objetos históricos de `user_uploads`.
+- No se movieron ni borraron objetos de Storage. Deben preservarse los 30 objetos de `music_library` y los 10 históricos de `user_uploads`; `gift_photos_private` permanece vacío.
 
 ## Respaldo externo obligatorio mientras Supabase permanece en Free
 
@@ -38,21 +38,25 @@ supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/schema.s
 supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
 ```
 
-La cadena de conexión debe estar disponible solo en la sesión local privada como variable `SUPABASE_DB_URL`; `PROJECT_REF` debe contener la referencia del proyecto. Cárgalas desde tu gestor de contraseñas o de forma segura en la sesión actual; no uses `echo`, no las pongas en comandos guardados, archivos versionados, logs ni en el chat. El CLI ejecuta `pg_dump` mediante Docker y excluye esquemas gestionados por Supabase (incluidos `auth`, `storage` y los creados por extensiones); por tanto, estos tres archivos no son por sí solos una copia completa de todos los recursos/configuración del proyecto. El backup SQL tampoco contiene los bytes de los archivos de Storage.
+La cadena de conexión debe estar disponible solo en la sesión local privada como variable `SUPABASE_DB_URL`; `PROJECT_REF` debe contener la referencia del proyecto. Cárgalas desde tu gestor de contraseñas o de forma segura en la sesión actual; no uses `echo`, no las pongas en comandos guardados, archivos versionados, logs ni en el chat. El CLI ejecuta `pg_dump` mediante Docker y excluye esquemas gestionados por Supabase (incluidos `auth`, `storage` y los creados por extensiones); por tanto, estos tres archivos no incluyen por sí solos las cuentas Auth ni todos los metadatos de Storage. El backup SQL tampoco contiene los bytes de los archivos de Storage.
 
 ### 2. Exportación separada de Storage
 
-Lista y copia ambos buckets al disco local. La copia es de lectura; no uses `storage mv` ni `storage rm`.
+Lista y copia los tres buckets al disco local. La copia es de lectura; no uses `storage mv` ni `storage rm`. La auditoría de solo lectura encontró 30 objetos en `music_library`, 10 en `user_uploads` y 0 en `gift_photos_private`.
 
 ```powershell
+supabase storage ls ss:///music_library --recursive --remote="$env:PROJECT_REF" --experimental
+supabase storage cp -r ss:///music_library ../lovecode-backups/storage/music_library --remote="$env:PROJECT_REF" --experimental
+
 supabase storage ls ss:///user_uploads --recursive --remote="$env:PROJECT_REF" --experimental
 supabase storage cp -r ss:///user_uploads ../lovecode-backups/storage/user_uploads --remote="$env:PROJECT_REF" --experimental
 
 supabase storage ls ss:///gift_photos_private --recursive --remote="$env:PROJECT_REF" --experimental
-supabase storage cp -r ss:///gift_photos_private ../lovecode-backups/storage/gift_photos_private --remote="$env:PROJECT_REF" --experimental
+# La auditoría encontró 0 objetos privados: conserva la configuración del bucket;
+# solo ejecuta storage cp -r si la lista muestra objetos.
 ```
 
-Estado de la última auditoría de solo lectura: `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los diez archivos históricos intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
+Estado de la auditoría de solo lectura (7 dic 2026): `music_library` es público y conserva **30 objetos**; `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los 40 objetos inventariados intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
 
 En PowerShell (Windows), genera el manifiesto de hashes fuera del repositorio:
 
@@ -69,7 +73,28 @@ find ../lovecode-backups -type f -print0 | sort -z | xargs -0 sha256sum > ../lov
 ```
 
 
-### 3. Validación de recuperación
+Exporta además los metadatos de los objetos, porque `storage.objects` guarda sus rutas, versiones y metadatos. Esta consulta es de solo lectura; el archivo puede contener nombres, identificadores de propietario y metadatos de usuario, por lo que debe quedar cifrado y fuera del repositorio:
+
+```powershell
+psql "$env:SUPABASE_DB_URL" -X -t -A -c "select coalesce(jsonb_agg(to_jsonb(o) order by o.bucket_id, o.name), '[]'::jsonb) from storage.objects o" > ../lovecode-backups/storage-objects-metadata.json
+```
+
+El backup de Storage queda compuesto por tres partes: bytes descargados por bucket, `storage-buckets.json` (configuración) y `storage-objects-metadata.json` (metadatos). La restauración de `storage.objects` nunca se hace con INSERT/UPDATE SQL: es un registro gestionado por Storage y debe recuperarse mediante el procedimiento soportado de la API.
+
+### 3. Exportación separada de Auth
+
+La lectura de solo lectura encontró **1 usuario Auth y 1 identidad** (sin sesiones activas). El dump CLI omite el esquema gestionado `auth`, así que esas filas no quedan cubiertas por `roles.sql`, `schema.sql` ni `data.sql`. Supabase documenta que los usuarios pueden exportarse consultando `auth.users` y `auth.identities` desde SQL Editor.
+
+Exporta ambas tablas como JSON desde tu equipo. Incluyen datos de identidad y campos sensibles de autenticación (hashes y tokens); cifra los archivos, no los abras ni los compartas y nunca los subas a GitHub:
+
+```powershell
+psql "$env:SUPABASE_DB_URL" -X -t -A -c "select coalesce(jsonb_agg(to_jsonb(u)), '[]'::jsonb) from auth.users u" > ../lovecode-backups/auth-users.json
+psql "$env:SUPABASE_DB_URL" -X -t -A -c "select coalesce(jsonb_agg(to_jsonb(i)), '[]'::jsonb) from auth.identities i" > ../lovecode-backups/auth-identities.json
+```
+
+Estas exportaciones son archivos de custodia, no una restauración probada. No hagas INSERT directo en `auth.users` ni `auth.identities` de un proyecto Supabase. Antes de depender de ellas para recuperación, valida el procedimiento soportado de recreación/migración de Auth y la recuperación de acceso; las sesiones y tokens deben renovarse según corresponda.
+
+### 4. Validación de recuperación
 
 1. Comprueba que `roles.sql`, `schema.sql` y `data.sql` existen, no están vacíos y tienen hashes registrados.
 2. Comprueba que los archivos de los buckets se pueden abrir localmente y que el listado descargado coincide con Storage.
@@ -77,6 +102,14 @@ find ../lovecode-backups -type f -print0 | sort -z | xargs -0 sha256sum > ../lov
 4. Revisa esquema, conteos de tablas, RLS, grants, funciones, triggers y políticas Storage; crea usuarios de prueba, nunca clientes reales.
 5. Prueba en local el flujo de pedido, el acceso administrativo, seguimiento, regalo y fotografías.
 6. Conserva el backup intacto y anota el resultado de la restauración. No consideres el backup verificado hasta completar esta prueba.
+
+Además de los bytes de los objetos, guarda el inventario de configuración de buckets, porque el dump de base de datos omite los esquemas gestionados de Storage y no reconstruye por sí solo los buckets. Esta consulta es de solo lectura y produce un JSON que se conserva fuera del repositorio:
+
+```powershell
+psql "$env:SUPABASE_DB_URL" -X -t -A -c "select coalesce(jsonb_agg(to_jsonb(b) order by b.id), '[]'::jsonb) from storage.buckets b" > ../lovecode-backups/storage-buckets.json
+```
+
+Revisa que el JSON enumere exactamente `music_library`, `user_uploads` y `gift_photos_private`, y conserva sus límites, MIME allowlists, versión y configuración lifecycle. No ejecutes INSERT/UPDATE sobre `storage.buckets` ni cambies permisos durante esta fase de respaldo.
 
 La copia de PostgreSQL no recrea Edge Functions, secretos, ajustes de Auth, API keys, dominios, ajustes de Realtime ni configuración de proyecto; documenta y valida esos componentes por separado. El proyecto activo usa Vault, pero la lectura actual encontró **0 secretos**. Nunca exportes ni publiques secretos en el repositorio.
 
