@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos ponderados). URL pública provisional: `https://lovecode-mu.vercel.app/` (se actualizará cuando se compre el dominio propio). `main` auditada en `c2fef526` (PR #53 integrada). Quality Checks #1106 pasó con 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; Vercel reportó deployment completed y Cloudflare Workers/Pages también pasaron. El preflight HTTP/HTTPS/CORS real sigue pendiente. Las tres Edge Functions siguen activas, pero el código remoto de `get-gift-content` aún conserva el fallback anterior y se debe desplegar tras backup/restauración. Supabase Free se conserva; no se ha modificado el proyecto remoto.
+> **Estado (7 de diciembre de 2026, hora de Ecuador):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos ponderados). URL pública provisional: `https://lovecode-mu.vercel.app/`; el dominio propio se comprará más adelante. `main` está en `52880026` (PR #55 integrada). Quality Checks #1112 terminó correctamente; la ejecución cuantificada #1106 registró 79/79 pruebas Node y 9/9 E2E Chromium, además de Deno 2 y PostgreSQL 17. El estado de Vercel para `main` reportó éxito, pero el preflight HTTP/HTTPS/CORS conectado sigue pendiente. Las tres Edge Functions están activas en versión 2 y sus fuentes desplegadas coinciden con `main`. Supabase permanece en el plan Free.
 
 ---
 
@@ -385,11 +385,11 @@ PR #44–#53 están integradas en `main`. La última entrega de publicación se 
 - Canonical, Open Graph, sitemap, `robots.txt` y QR general utilizan el host Vercel provisional.
 - El preflight conectado `npm run test:connected:readonly` aún debe ejecutarse contra el host publicado para confirmar respuesta HTTP, HTTPS, cabeceras, CORS y acceso anónimo. El navegador de esta auditoría no pudo abrir la URL, así que no se considera esa comprobación aprobada.
 - El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
-- Las tres Edge Functions están ACTIVE. `send-order-email` y `cleanup-orphaned-gift-photos` siguen coincidiendo con `main`; `get-gift-content` todavía conserva la versión remota anterior al nuevo fallback CORS, y no se redeplegará hasta completar backup y restauración verificable.
-- Vault está instalado pero sin secretos registrados; `pg_net` no está instalado. No hay schedulers para correo ni limpieza privada.
-- El outbox tiene 0 filas; el bucket privado está vacío y los 10 objetos históricos de `user_uploads` siguen intactos.
+- Las tres Edge Functions están ACTIVE en versión 2 y sus archivos desplegados coinciden exactamente con `main`; no queda pendiente un redespliegue por divergencia de código. Su operación programada sigue pendiente: `pg_net` no está instalado, Vault tiene 0 secretos y faltan los cron de correo y limpieza.
+- Vault está instalado y el conteo de secretos es 0; `pg_net` no está instalado. Siguen ausentes los jobs `lovecode-order-email-outbox` y `cleanup-orphaned-gift-photos`.
+- El outbox tiene 0 filas. Storage conserva 30 objetos en `music_library`, 10 objetos históricos en `user_uploads` y 0 en `gift_photos_private`; no se movió ni eliminó ningún objeto.
 
-Desarrollo del código **100%**; proyecto completo **100%**; preparación para producción **58%** (15/26 puntos). Restan backup/restauración, despliegue seguro de la función Edge, configuración operativa de workers, E2E conectados y aceptación final del host/QR/PWA. Supabase Free se mantiene.
+Desarrollo del código **100%**; proyecto completo **100%**; preparación para producción **58%** (15/26 puntos). Restan backup/restaurable y prueba de restauración, instalación/configuración controlada de `pg_net` y secretos/cron, dry-run real de limpieza, E2E conectados, preflight del host, protección de `main`, corrección del homepage del repositorio y plan de rollback. Supabase Free se mantiene; no se ejecutaron escrituras remotas.
 
 ## Automatización de dependencias
 

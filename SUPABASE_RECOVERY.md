@@ -1,8 +1,8 @@
 # Recuperación segura de Supabase — CorazónCódigo
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
-**Estado de Supabase:** auditoría de solo lectura actualizada el 7 de diciembre de 2026 (hora de Ecuador); las PR #44–#49 actualizaron producto y documentación, pero no ejecutaron escrituras remotas en Supabase. **Último commit verificado en main:** `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a` (PR #49 integrada).  
-**Objetivo:** preservar pedidos y enlaces históricos, mantener Supabase Free y completar los workers tras backup y preflight.
+**Estado de Supabase:** auditoría conectada de solo lectura actualizada el 7 de diciembre de 2026. El proyecto permanece activo en plan Free; no se ejecutaron escrituras remotas. **Último commit verificado en `main`:** `52880026f03afcda77ee7b06a936c7bd34947b24` (PR #55 integrada).  
+**Objetivo:** preservar pedidos, enlaces históricos y los 40 objetos Storage, mantener Supabase Free y completar los workers solo después de backup y restauración probada.
 
 ## Estado actual confirmado
 
@@ -14,7 +14,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free. La auditoría consultó solo l
 - RPC administrativas fijan `search_path` y validan `is_app_admin()`.
 - Cron actual: `cleanup-gift-delivery-rate-limits` a `17 * * * *`, `expire_old_orders` diaria y `expire-lovecode-orders` cada hora.
 - Inventario Storage de solo lectura (7 dic 2026): `music_library` público, 30 objetos, sin límite de tamaño ni MIME allowlist reportado; `user_uploads` público, 10 objetos históricos, 5 MB, JPEG/PNG/WebP/GIF; `gift_photos_private` privado, 0 objetos, 5 MB, JPEG/PNG/WebP/GIF. Total: 40 objetos. No se ha descargado, movido ni eliminado ningún objeto.
-- Edge Functions activas y byte-equivalentes a main: `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2.
+- Las tres Edge Functions están ACTIVE en versión 2 y los archivos desplegados coinciden byte por byte con `main`: `get-gift-content`, `send-order-email` y `cleanup-orphaned-gift-photos`.
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; 0 filas. Dos pedidos pendientes existentes no fueron retroencolados; nuevas inserciones elegibles activan el trigger.
 - Vault está instalado pero no hay secretos registrados. `pg_net` no está instalado.
 - No existen jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`; por eso los workers están desplegados pero no operativos aún.
