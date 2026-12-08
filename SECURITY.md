@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 6 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#36 integrados en main; código validado en 25b9b55cfb02d433138e98e55ff1527007a7eb53. CI #1045 valida 72 pruebas Node, 9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Migraciones 012 y 013 se reproducen dos veces en la suite local; no se han aplicado a Supabase real. El ledger remoto registra 002–011 y 20260413215000; 012/013 no figuran.
+**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#39 integrados en main; commit `90e664796fb3db4ab43e9845b91e8dbea71d34c4`. CI #1055 pasó con 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; Pages #116 también pasó. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
 
 ## Modelo de seguridad actual
 
@@ -15,34 +15,36 @@
 
 Sitemap/robots y rutas internas se verifican en CI: seis URL canónicas, directivas de rastreo y siete workflows internos con `noindex`. La PWA usa scope y recursos relativos para funcionar en raíz o subruta.
 
-Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1045 no presenta aviso Node 20.
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1055 no presenta aviso Node 20.
 
 El ejecutor SQL de pruebas solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Comprueba los parámetros `host`/`hostaddr` y rechaza perfiles `service`; el guard corre antes del primer `psql`. No uses `DATABASE_URL` de Supabase con `scripts/test-sql-migration.sh`.
 
 El test `check:workflow-pins` falla si un workflow usa tags mutables o referencias sin SHA de 40 caracteres. Dependabot propone actualizaciones semanales de Actions y npm mediante PR para revisión; no hay auto-merge.
 
-Migración 012 corrige de forma idempotente el registro del trabajo cleanup-gift-delivery-rate-limits en cron.job, con horario 17 * * * *, y comprueba que exista una sola tarea. Migración 013 elimina el índice redundante referrals.affiliate_id y sustituye la política SELECT superpuesta de templates por una lectura pública y políticas administrativas separadas. Ambas tienen regresiones ejecutadas dos veces en PostgreSQL 17 local; no equivale a desplegarlas en Supabase real.
+Migraciones 012–015 corrigen cron, Advisor, outbox de correo y retención privada. CI reproduce la secuencia en PostgreSQL 17 y comprueba reintentos, idempotencia y doble autorización de fotos. Las cuatro ya constan en el ledger remoto.
 
 ## Auditoría de la instancia activa (solo lectura)
 
-- Proyecto activo en PostgreSQL 17.6.1.084, plan Free. En esta revisión solo se ejecutaron consultas de lectura.
-- orders y public."Pedidos" tienen RLS activada; anon y authenticated no tienen SELECT directo. Los tokens de seguimiento privado y regalo compartible son distintos.
-- Las vistas heredadas affiliate_summary y orders_with_time_left usan security_invoker=true.
-- Las RPC administrativas usan search_path fijado y autorización interna mediante is_app_admin(). Las RPC públicas de creación de pedidos, validación de cupones, rastreo y lectura por token son deliberadas; no dan SELECT directo sobre tablas sensibles.
-- gift_photos_private existe como bucket privado, limitado a 5 MB y MIME permitido; actualmente tiene 0 objetos. user_uploads sigue público y contiene 10 objetos históricos. No se borraron ni movieron datos.
-- get-gift-content y send-order-email están activas y su código desplegado coincide byte por byte con el repositorio. No se leyeron ni cambiaron valores de secretos. El correo no está conectado a checkout; Vault existe pero pg_net no está instalado.
-- cron.job contiene dos tareas de expiración y cleanup-gift-delivery-rate-limits con frecuencia 17 * * * *. No se encontraron filas de ejecución del job de limpieza en cron.job_run_details; 012 aún no figura en el ledger.
-- Advisor no devolvió incidencias críticas. Los avisos de índice duplicado y SELECT superpuesto tienen corrección en la migración 013 y prueba local; se mantienen presentes en la instancia hasta aplicar la migración con el plan de producción. Permanecen avisos informativos sobre RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en Free.
+- Proyecto PostgreSQL 17.6.1.084, plan Free. Esta revisión consultó solo metadatos y datos agregados.
+- Ledger 002–015 y `20260413215000_init_schema`; no reejecutar migraciones.
+- `orders` y `public."Pedidos"` tienen RLS; anon/authenticated no tienen SELECT directo. Tokens de seguimiento y regalo separados.
+- Vistas heredadas con `security_invoker=true`; RPC administrativas con search_path fijado e is_app_admin().
+- `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; tiene 0 filas. Dos pedidos pendientes ya existentes no fueron retroencolados.
+- Las tres Edge Functions están activas y su contenido desplegado coincide exactamente con main: get-gift-content v1, send-order-email v2 y cleanup-orphaned-gift-photos v2.
+- `gift_photos_private` es privado, 5 MB, MIME limitado y 0 objetos. `user_uploads` sigue público con 10 objetos históricos.
+- Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen jobs lovecode-order-email-outbox ni cleanup-orphaned-gift-photos.
+- El cron de rate limits está activo; continúan los dos jobs de expiración.
+- Las funciones de correo/limpieza exigen autenticación server-to-server. El borrado privado exige además PHOTO_CLEANUP_ENABLED=true y gift_photo_cleanup_enabled=true; no hay scheduler sin la bandera Vault.
+- No se leyeron valores de secretos ni se activaron workers. No hay hallazgos críticos conocidos; continúan avisos informativos por RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en Free.
 
-Esta auditoría no sustituye restauración de backup, revisión de datos ni E2E conectados. No ejecutar migraciones remotas antes del preflight y la planificación de rollback.
-
+Esta auditoría no sustituye backup restaurable, E2E conectados ni aceptación funcional. No activar pg_net, secretos, schedulers ni borrado antes del preflight y rollback.
 
 ## Migraciones y despliegue
 
 ### Proyecto Supabase existente
 
 1. Realiza un backup y restaura una copia sanitizada en PostgreSQL 17 local. No crees ramas ni proyectos Supabase adicionales: el proyecto permanece en el plan Free.
-2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El ledger registra 002–011 y 20260413215000; 012 y 013 no figuran. No vuelvas a ejecutar 004–011; reconcilia primero la línea base y el job/políticas ya existentes.
+2. Sigue [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). El ledger registra 002–015 y 20260413215000. No reejecutes migraciones 002–015 ni uses db push a ciegas; cualquier cambio futuro requiere backup, diff y rollback.
 3. Sobre el clon local PostgreSQL 17, realiza el preflight completo antes de ejecutar `supabase/migrations/008_security_hardening.sql`.
 4. Crea/autoriza un usuario administrador y asigna el rol mediante `auth.users.raw_app_meta_data` desde SQL Editor como propietario del proyecto:
 
@@ -59,15 +61,15 @@ WHERE email = 'admin@example.com';
 
 ### Instalación nueva
 
-Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–013. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
+Puedes ejecutar el archivo completo `supabase_schema.sql`, que incluye el esquema base y termina aplicando las migraciones 008–015. Alternativamente, aplica la cadena de migraciones en orden. No mezcles ambas rutas sin revisar el estado de la base de datos.
 
 ## Riesgos y funciones pendientes
 
-- **Fotografías:** las nuevas subidas utilizan el bucket privado `gift_photos_private`, con límite de 5 MB y MIME permitido. La Edge Function `get-gift-content` valida el token de regalo y emite URLs firmadas de una hora. `user_uploads` sigue público solo para enlaces históricos; no se utiliza para nuevas subidas. Falta definir retención y limpieza de objetos huérfanos.
+- **Fotografías:** las nuevas subidas utilizan el bucket privado `gift_photos_private`, con límite de 5 MB y MIME permitido. La Edge Function `get-gift-content` valida el token de regalo y emite URLs firmadas de una hora. `user_uploads` sigue público solo para enlaces históricos; no se utiliza para nuevas subidas. La migración 015 y cleanup-orphaned-gift-photos están desplegadas. La limpieza usa 90 días y dos banderas; falta configurar pg_net/Vault, ejecutar dry-run real y revisar el resultado antes del scheduler.
 - **Historial de pedidos:** la migración genera nuevos tokens privados y de regalo para registros existentes. Los clientes antiguos necesitarán recibir sus nuevos códigos por un canal verificado.
 - **Pedidos:** la consulta administrativa devuelve una proyección limitada y no expone mensajes, fotografías, música ni enlaces de regalos.
 - **Afiliados:** las operaciones de afiliados están pausadas en el cliente hasta que existan RPCs con autorización y validación server-side.
-- **Correo:** la función `send-order-email` exige `EDGE_SHARED_SECRET`, pero el checkout no la invoca. El envío se debe reactivar mediante un evento server-to-server.
+- **Correo:** migration 014 crea outbox transaccional y send-order-email v2 procesa lotes con reintentos/idempotencia. Falta instalar pg_net, configurar Vault/Edge secrets y programar el worker; el navegador nunca invoca la función.
 - **Pagos:** PayPhone y las transferencias no disponen todavía de confirmación automática mediante webhook firmado. El flujo actual requiere conciliación y aprobación manual.
 - **Autenticación:** el asesor actual de Supabase indica que la protección contra contraseñas filtradas está desactivada. Esta protección no está incluida en el plan Free. No se ampliará el plan solo por este aviso; mantén contraseñas largas y MFA para las cuentas administrativas.
 - **Abuso:** la migración 011 incorpora un contador fijo de 30 solicitudes por minuto para la entrega de regalos. La clave de rate limit es un HMAC de la dirección de origen; no se guarda la IP en texto claro y los roles de navegador no pueden leer la tabla ni ejecutar el RPC. La limpieza se programa cada hora cuando `pg_cron` está disponible.
