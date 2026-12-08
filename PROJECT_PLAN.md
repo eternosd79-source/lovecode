@@ -2,8 +2,8 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** main  
-**Última validación:** Quality Checks #1057 y Pages #117 correctos sobre el commit de referencia.  
-**Commit de referencia:** aa944b23fce56a675d9c3c2741048add0ea057da  
+**Última validación:** Quality Checks #1060 y Pages #118 correctos sobre el commit de referencia.  
+**Commit de referencia:** 819685b564d9097cf8abc8ddf3e6684d7625c397  
 **Objetivo:** terminar el producto y sus pruebas conectadas antes de la fase separada de preparación para producción. Mantener Supabase Free.
 
 ## Porcentajes de avance
@@ -32,7 +32,7 @@ Desglose de los 15 puntos añadidos sobre la base del 74%: 3 por auditoría estr
 
 ## Evidencia de CI y publicación
 
-Quality checks #1055 sobre `aa944b23fce56a675d9c3c2741048add0ea057da` y GitHub Pages #116 terminaron correctamente:
+Quality checks #1060 sobre `819685b564d9097cf8abc8ddf3e6684d7625c397` y GitHub Pages #116 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.
