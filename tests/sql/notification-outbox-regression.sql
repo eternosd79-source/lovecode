@@ -115,7 +115,7 @@ BEGIN
     RAISE EXCEPTION 'outbox sent state was not persisted correctly';
   END IF;
 END;
-$outbox_enqueue$;
+$claim_one$;
 
 -- A second order remains pending to exercise the server-side dispatcher.
 WITH inserted AS (
