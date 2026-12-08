@@ -66,7 +66,31 @@ El navegador no tiene permisos directos sobre la tabla `orders`; el administrado
 
 Afiliados siguen pausados. El correo ya tiene outbox y worker desplegado pero aún no envía: pg_net no está instalado, Vault está vacío y no existe scheduler. Los pagos siguen manuales hasta integrar un webhook firmado.
 
-## 5. Pruebas antes de producción
+## 5. Preflight conectado de solo lectura
+
+El repositorio incluye `npm run test:connected:readonly` para comprobar el dominio público y controles básicos del proyecto conectado **sin crear pedidos ni modificar datos**. Usa únicamente el sitio publicado, CORS de `get-gift-content`, consultas anónimas de comprobación sobre `orders`/`Pedidos` y un intento de listado (denegado) del bucket privado. El listado de Storage usa POST por contrato de la API, pero es una operación de lectura.
+
+Requisitos:
+- Node.js 20 o posterior.
+- `PUBLIC_SITE_URL`: el origen HTTPS definitivo que verá el navegador, sin ruta, query ni fragmento.
+- `SUPABASE_URL`: URL pública del proyecto.
+- `SUPABASE_PUBLISHABLE_KEY` (preferida) o la clave heredada `SUPABASE_ANON_KEY`.
+
+Usa solamente una clave publishable/anon. El script rechaza claves `sb_secret_` y JWT con rol `service_role`; nunca lee ni necesita secretos de servidor.
+
+En PowerShell (sustituye los valores por los del proyecto; no guardes el archivo con valores reales):
+```powershell
+$env:PUBLIC_SITE_URL = "https://<dominio-publico-final>"
+$env:SUPABASE_URL = "https://<project-ref>.supabase.co"
+$env:SUPABASE_PUBLISHABLE_KEY = "<publishable-key>"
+npm run test:connected:readonly
+```
+
+El proceso no crea pedidos, no llama los workers de correo/fotos, no hace INSERT/UPDATE/DELETE, no sube ni borra archivos y no modifica configuración. Imprime solo nombres de comprobaciones, estados HTTP y resultados; no imprime la clave ni cuerpos de respuesta de tablas privadas. Si CORS falla, alinea el dominio definitivo con `ALLOWED_ORIGINS` en Edge Function Secrets desde el contexto seguro del panel. No añadas una URL que no controles.
+
+Los tests unitarios usan respuestas simuladas y forman parte de `npm test`; no sustituyen la ejecución conectada real. Guarda el resultado sin copiar credenciales ni datos de pedidos.
+
+## 6. Pruebas antes de producción
 
 En local o CI:
 
