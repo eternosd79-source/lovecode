@@ -1,7 +1,7 @@
 # Recuperación segura de Supabase — CorazónCódigo
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
-**Estado:** auditoría de solo lectura posterior a PR #38–#42; commit de main a526ee8e0e4d42a0ef0c6cb26e022962850e1815.  
+**Estado de Supabase:** fotografía de auditoría de solo lectura del 7 de diciembre de 2026, posterior a PR #38–#42; no se han ejecutado cambios remotos como parte de PR #45. **Código actual en main:** `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6` (PR #45 integrada).  
 **Objetivo:** preservar pedidos y enlaces históricos, mantener Supabase Free y completar los workers tras backup y preflight.
 
 ## Estado actual confirmado
@@ -122,7 +122,7 @@ Durante un restore en un proyecto nuevo, verifica con especial cuidado los defau
 
 ## Evidencia de CI/publicación
 
-Quality Checks #1065 sobre `a526ee8e0e4d42a0ef0c6cb26e022962850e1815` y Pages #119 pasaron:
+Quality Checks #1078 sobre el commit de código actual `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6` y Pages #122 pasaron:
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para tres Edge Functions y helpers.
 - PostgreSQL 17, replay 004–015 y regresiones de outbox/reintentos, cron, retención y doble autorización.
@@ -154,4 +154,4 @@ CI utiliza PostgreSQL efímero y mocks locales de Vault/pg_net que no realizan s
 
 ## Estado del proyecto
 
-Código 100%; proyecto 89%; preparación para producción 37%. Restan backup/restore, pg_net/Vault, schedulers, prueba real del correo y dry-run de fotos, E2E conectados y aceptación final. El plan Free se mantiene.
+Código 100%; proyecto 100% en alcance de software, contenido y pruebas locales; preparación para producción 37%. Restan backup/restore, pg_net/Vault, schedulers, prueba real del correo y dry-run de fotos, E2E conectados y aceptación final. No se realizaron escrituras remotas; el plan Free se mantiene.
