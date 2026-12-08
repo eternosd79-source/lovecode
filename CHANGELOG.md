@@ -1,5 +1,15 @@
 # Historial de cambios — CorazónCódigo
 
+## Estado actual — 7 de diciembre de 2026
+
+- main está en `90e664796fb3db4ab43e9845b91e8dbea71d34c4`; PR #32–#39 fusionadas.
+- CI #1055 y Pages #116 pasaron: 74/74 Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17 con migraciones 004–015.
+- El ledger remoto registra 002–015 y la migración base `20260413215000_init_schema`.
+- `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 están activas y coinciden con main.
+- Vault no tiene secretos registrados y pg_net no está instalado. No existen schedulers para correo o limpieza privada; los workers están desplegados pero aún no operativos.
+- El proyecto está al **89%**; código 100%; preparación para producción 37%. Quedan backup/restore, secrets/workers, E2E conectados y aceptación final.
+- Supabase Free se mantiene. `gift_photos_private` tiene 0 objetos y los 10 objetos de `user_uploads` no se modificaron.
+
 ## Cierre de código — 6 de diciembre de 2026
 
 ### Integración y revisión
@@ -42,7 +52,7 @@
 
 CorazónCódigo incluye catálogo, personalización, checkout, gestión administrativa, seguimiento privado, regalos compartibles, fotos privadas para nuevos pedidos y una promoción general mediante QR. El plan Supabase debe permanecer Free.
 
-La fase final sigue siendo reconciliar el ledger y aplicar solo 012/013 si el análisis del estado vivo lo requiere, con backup y rollback; verificar secretos y webhook de correo, ejecutar E2E conectados y validar dominio. Las dos Edge Functions ya están activas; no se deben redesplegar sin diff aprobado. No declarar el proyecto listo para producción antes de completar esas comprobaciones.
+Las migraciones 012–015 ya constan en el ledger remoto y las tres Edge Functions están activas. El cierre final requiere backup/restore, pg_net/Vault secrets, schedulers, E2E conectados y aceptación del dominio; no redesplegar sin diff aprobado. No declarar producción lista antes de completar esas comprobaciones.
 
 
 ### Seguridad del ejecutor SQL y mantenimiento de Actions
