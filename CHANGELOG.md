@@ -1,3 +1,13 @@
+## Integración del host Vercel provisional en main — 7 de diciembre de 2026
+
+- PR #53 integrada en `main`: `c2fef52698ca1c7beb19c677cfe5745d5cb59054`.
+- Quality Checks #1106 pasó: **79/79 pruebas Node**, **9/9 E2E Chromium**, Deno 2 y PostgreSQL 17.
+- El build de GitHub Pages y Cloudflare Workers terminó correctamente; Vercel reportó `Deployment has completed` sobre el commit de `main`.
+- La URL provisional confirmada es `https://lovecode-mu.vercel.app/`; canonical, Open Graph, sitemap, `robots.txt`, QR general y `vercel.json` están en `main`.
+- El preflight conectado todavía no se ha ejecutado contra ese host: no se pudo inspeccionar la respuesta HTTP desde este entorno, así que DNS/HTTPS, cabeceras y CORS real aún necesitan aceptación.
+- La fuente de `get-gift-content` en `main` cambió el fallback CORS, pero la función remota sigue en la versión anterior. No se ha desplegado ni se ha modificado `ALLOWED_ORIGINS`; el redeploy queda pendiente del backup y la restauración verificable.
+- Supabase conserva el plan Free, no se le hicieron escrituras, y el proyecto completo sigue en 100%. La preparación para producción se mantiene en **58%**.
+
 ## Host provisional Vercel confirmado y alineación de publicación — 7 de diciembre de 2026
 
 - El propietario confirmó `https://lovecode-mu.vercel.app/` como dirección pública provisional hasta comprar un dominio propio.
