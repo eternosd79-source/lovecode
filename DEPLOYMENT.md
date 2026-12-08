@@ -66,7 +66,7 @@ El navegador no tiene permisos directos sobre la tabla `orders`; el administrado
 
 Afiliados siguen pausados. El correo ya tiene outbox y worker desplegado pero aún no envía: pg_net no está instalado, Vault está vacío y no existe scheduler. Los pagos siguen manuales hasta integrar un webhook firmado.
 
-## 5. Preflight conectado de solo lectura
+## Preflight conectado de solo lectura
 
 El repositorio incluye `npm run test:connected:readonly` para comprobar el dominio público y controles básicos del proyecto conectado **sin crear pedidos ni modificar datos**. Usa únicamente el sitio publicado, CORS de `get-gift-content`, consultas anónimas de comprobación sobre `orders`/`Pedidos` y un intento de listado (denegado) del bucket privado. El listado de Storage usa POST por contrato de la API, pero es una operación de lectura.
 
@@ -90,7 +90,7 @@ El proceso no crea pedidos, no llama los workers de correo/fotos, no hace INSERT
 
 Los tests unitarios usan respuestas simuladas y forman parte de `npm test`; no sustituyen la ejecución conectada real. Guarda el resultado sin copiar credenciales ni datos de pedidos.
 
-## 6. Pruebas antes de producción
+## 5. Pruebas antes de producción
 
 En local o CI:
 
