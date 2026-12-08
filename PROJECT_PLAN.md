@@ -2,8 +2,8 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Último `main` verificado:** `37eb223f2e99621eb648fa12be4537f02044133a` (PR #53 y #54 integradas); el host provisional de Vercel, SEO y cabeceras ya están integrados.  
-**Validación de `main`:** Quality Checks #1108 terminó en éxito; sus seis comprobaciones publicadas para el commit finalizaron correctamente, incluida la tarea `test`. Cloudflare Workers y el estado de despliegue de Vercel también reportaron éxito. La suite cuantificada más reciente sigue siendo Quality Checks #1106: 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. El estado verde del despliegue no sustituye el preflight HTTP/HTTPS/CORS real.  
+**Último `main` verificado:** `52880026f03afcda77ee7b06a936c7bd34947b24` (PR #53–#55 integradas); el host provisional de Vercel, SEO, cabeceras y documentación de guardrails están integrados.  
+**Validación de `main`:** Quality Checks #1112 terminó en éxito; sus seis comprobaciones publicadas (`test`, `build`, `deploy`, `report-build-status`, `Supabase Preview` y `Workers Builds`) finalizaron correctamente. La suite cuantificada más reciente sigue siendo Quality Checks #1106: 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. El estado verde del despliegue no sustituye el preflight HTTP/HTTPS/CORS real.  
 **Objetivo:** mantener separado el cierre de entregables de software, catálogo, UX, contenido, pruebas locales y documentación de la preparación operativa para producción. Supabase permanece en Free.
 
 ## Porcentajes de avance
@@ -46,10 +46,10 @@ CI usa web local y PostgreSQL efímero. No equivale a crear pedidos reales, envi
 
 ## Protección del repositorio GitHub
 
-Auditoría de solo lectura del commit `37eb223f2e99621eb648fa12be4537f02044133a`:
+Auditoría de solo lectura del commit `52880026f03afcda77ee7b06a936c7bd34947b24` (la configuración de reglas de rama no cambió tras PR #55):
 - La API de GitHub devolvió `protected=false` para `main`, `protection.enabled=false` y comprobaciones requeridas desactivadas. También informó que el `homepage` del repositorio aún apunta a `https://lovecode-eta.vercel.app`, no al host provisional vigente.
 - La consulta de rulesets del repositorio devolvió una lista vacía.
-- En Quality Checks #1108 el check `test` terminó correctamente; el despliegue de Vercel y Workers también reportó éxito.
+- En Quality Checks #1112 los seis checks publicados, incluido `test`, terminaron correctamente; el despliegue de Vercel y Workers también reportó éxito.
 - Esto no cambia el porcentaje: pertenece al control de aceptación de la etapa 7, que continúa en 0/3 hasta completar validaciones operativas.
 
 **Acción pendiente del propietario:** crear y activar el ruleset descrito en [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md). La conexión usada en esta auditoría solo permite leer esta configuración, no activarla. GitHub indica que los rulesets están disponibles en repositorios públicos con GitHub Free y que requieren permisos de administración o edición de reglas.
