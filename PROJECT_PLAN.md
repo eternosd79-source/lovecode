@@ -1,98 +1,101 @@
 # CorazónCódigo — Plan de cierre técnico
 
-**Revisión:** 6 de diciembre de 2026 (hora de Ecuador)  
-**Rama principal de referencia:** main  
-**Commit de referencia:** 25b9b55cfb02d433138e98e55ff1527007a7eb53  
-**Objetivo:** cerrar el proyecto en código, pruebas y documentación antes de la fase separada de preparación para producción. Mantener Supabase Free.
+**Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
+**Rama principal:** main  
+**Commit de referencia:** 90e664796fb3db4ab43e9845b91e8dbea71d34c4  
+**Objetivo:** terminar el producto y sus pruebas conectadas antes de la fase separada de preparación para producción. Mantener Supabase Free.
 
 ## Porcentajes de avance
 
-| Área | Avance estimado | Qué significa |
+| Área | Avance estimado | Evidencia y límite |
 |---|---:|---|
-| Desarrollo del código | **100%** | CI #1045 pasó en main y valida 70 archivos JS, 72 pruebas Node, 9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Las migraciones 012 y 013, sus regresiones y el instalador completo están integrados. |
-| Proyecto completo | **83%** | Aumentó desde 74% por la auditoría estructural, la corrección idempotente de cron, la verificación de Edge Functions y la preparación/test de la migración 013 que elimina dos avisos no críticos del Advisor. Quedan retención de fotos, correo server-to-server, alcance de afiliados, E2E conectados y aceptación funcional real. |
-| Preparación para producción | **37%** | Sin cambio: faltan backup/restauración/rollback, reconciliación final del ledger, secretos verificados, dominio personalizado y pruebas conectadas controladas. |
+| Desarrollo del código | **100%** | CI #1055 y Pages #116 están verdes: 74 pruebas Node, 9 E2E Chromium, Deno 2, PostgreSQL 17, migraciones 004–015, SEO/PWA y verificaciones de recursos. |
+| Proyecto completo | **89%** | Se añadieron la cola de notificaciones, el trabajador de correo, la retención privada, migraciones 014/015, el despliegue de sus Edge Functions y la doble autorización de limpieza. |
+| Preparación para producción | **37%** | Faltan backup restaurable, rollback probado, configuración operativa de workers, pruebas conectadas, dominio y aceptación final. |
 
-Los porcentajes son estimaciones ponderadas de gestión, no métricas automáticas de GitHub. El 100% del código no significa que el servicio esté desplegado, aceptado por usuarios ni listo para producción. Se mantiene la ponderación del 26% que sustentaba el 74% anterior: se suman 3 puntos por auditoría estructural, 3 por corrección cron y pruebas, 2 por paridad de Edge Functions y 1 por la remediación en código de los dos avisos del Advisor. Los cambios 012/013 no se han aplicado a Supabase remoto.
+Los porcentajes son estimaciones ponderadas de gestión, no métricas automáticas. El 100% del código significa que el alcance de desarrollo de esta versión está implementado y que su CI está verde; no significa que todas las funciones estén operativas con credenciales o que el producto esté listo para producción.
+
+Desglose de los 15 puntos añadidos sobre la base del 74%: 3 por auditoría estructural, 3 por mantenimiento/cron, 2 por paridad inicial de Edge Functions, 1 por remediación Advisor, 3 por retención privada, 1 por outbox transaccional, 1 por despliegue verificado de workers y 1 por migraciones/worker en el entorno activo.
 
 ## Etapas y criterios de cierre
 
-| Etapa | Estado actual | Criterio pendiente |
+| Etapa | Estado actual | Qué falta |
 |---|---|---|
-| 1. Auditoría y reconciliación (5 puntos) | Parcial, 4/5: comparados ledger, columnas, RLS, grants, políticas, funciones, índices, vistas, triggers, buckets, cron y Edge Functions; 013 prepara y prueba la corrección de índices/políticas. | Backup recuperable, restauración sanitizada PostgreSQL 17 y comparación completa contra migraciones. |
-| 2. Mantenimiento automático (3 puntos) | Completada en código/CI, 3/3: migraciones 012 y 013 idempotentes, cada una repetida dos veces, con regresiones de cron, permisos, retención de contadores, índice legado y políticas. | Aplicación remota solo dentro del plan final aprobado. |
-| 3. Retención de fotos (4 puntos) | Pendiente: bucket privado existente y vacío; 10 objetos históricos en el bucket público legado. | Política de retención, limpieza de huérfanos, compatibilidad y prueba segura del ciclo completo. |
-| 4. Edge Functions (4 puntos) | Parcial, 2/4: ambas activas y con código desplegado idéntico al repositorio. | Verificar presencia/configuración de secretos sin revelar valores y conectar correo a un evento de servidor confiable. |
-| 5. Recorridos conectados (4 puntos) | Pendiente: CI local bloquea llamadas externas deliberadamente. | E2E controlados para pedidos, cupones, administración, tokens, fotos, ZIP y expiración. |
-| 6. Correo, pagos y afiliados (3 puntos) | Pendiente de cierre de alcance: pagos manuales y afiliados pausados. | Definir evento de notificación; decidir si afiliados se reactiva con RPC seguras o se retira. Webhook solo si se decide automatizar pagos. |
-| 7. Validación funcional final (3 puntos) | Pendiente en integración real: calidad local y 9 E2E verdes. | Verificar QR/PWA, dominio, dispositivos y aceptación conectada; CI local no sustituye estas pruebas. |
+| 1. Auditoría y reconciliación (5 puntos) | **4/5**. Comparados ledger, columnas, RLS, grants, policies, funciones, índices, vistas, triggers, Storage, cron y workers. | Backup recuperable, restauración sanitizada PostgreSQL 17 y comparación final antes de escrituras. |
+| 2. Mantenimiento automático (3 puntos) | **3/3**. Migraciones 012/013, idempotencia y regresiones; el cron de rate limits está activo y tiene historial de ejecución. | Sin pendiente de código. |
+| 3. Retención de fotos (4 puntos) | **3/4**. Migración 015 y worker activo; referencias comprobadas, política de 90 días, simulación predeterminada y dos barreras. | Dry-run conectado con configuración segura y revisión del resultado. El bucket privado está vacío. |
+| 4. Edge Functions (4 puntos) | **3/4**. Las tres funciones están activas y coinciden byte por byte con main. | Instalar/configurar pg_net, verificar secretos Edge en contexto seguro y configurar Vault. |
+| 5. Recorridos conectados (4 puntos) | **0/4**. CI local tiene 9 E2E Chromium y replay PostgreSQL 17. | E2E controlados sobre la instancia conectada: pedido, cupón, aprobación, seguimiento, regalo, foto, ZIP, expiración y correo. |
+| 6. Correo, pagos y afiliados (3 puntos) | **2/3**. Outbox transaccional, RPC de claim/retry, trabajador de correo y función Edge desplegados. Pagos manuales; afiliados pausados. | Configurar pg_net/Vault y probar entrega real; conservar pagos manuales hasta webhook firmado y definir el alcance de afiliados. |
+| 7. Validación funcional final (3 puntos) | **0/3**. CI, Pages y recursos locales validados. | Aceptación conectada, dominio personalizado, QR, PWA, accesibilidad y dispositivos objetivo. |
 
-## Evidencia de CI local
+## Evidencia de CI y publicación
 
-Quality checks #1045 sobre 25b9b55cfb02d433138e98e55ff1527007a7eb53 y GitHub Pages #113 terminaron correctamente:
+Quality checks #1055 sobre `90e664796fb3db4ab43e9845b91e8dbea71d34c4` y GitHub Pages #116 terminaron correctamente:
+- 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
+- 74/74 pruebas Node y 9/9 E2E Chromium.
+- Deno 2 para las tres Edge Functions y helpers.
+- PostgreSQL 17 reproduce migraciones 004–015 y sus regresiones.
+- Pruebas de outbox/reintentos, permisos, cron, retención, referencias privadas y doble activación.
+- SEO/PWA, referencias Actions fijadas por SHA y runner SQL limitado a PostgreSQL local.
 
-- 70 archivos JavaScript y 12 scripts inline en 46 páginas HTML sin errores de sintaxis.
-- 143 recursos locales comprobados, incluidas 31 miniaturas.
-- 72 pruebas Node: 72 correctas y 0 fallidas.
-- 9/9 E2E Chromium: catálogo, QR válido/inválido, filtros, vista previa, checkout, navegación móvil accesible, matriz 320–1440 px y dos escenarios del Service Worker.
-- SEO/PWA: manifiesto relativo, sitemap de seis URL canónicas, directivas de rastreo y siete rutas internas noindex.
-- Tres referencias externas de GitHub Actions fijadas por SHA completo y comprobación automatizada integrada en npm test.
-- Deno 2 comprueba ambas Edge Functions.
-- PostgreSQL 17 reproduce migraciones 004–013. Las migraciones 012 y 013 se ejecutan dos veces. Las regresiones comprueban un solo job cron, horario, comando, permisos, limpieza de contadores antiguos, eliminación del índice duplicado y una sola política SELECT de templates.
-- El runner SQL solo admite localhost, 127.0.0.1 o ::1; rechaza destinos remotos, overrides host/hostaddr y perfiles libpq service.
-
-La CI usa una interfaz local y PostgreSQL efímero. Bloquea solicitudes HTTPS externas: no crea pedidos, no sube fotos y no prueba la instancia Supabase real.
+CI usa web local y PostgreSQL efímero. No equivale a crear pedidos reales, enviar correo real ni borrar objetos de Storage.
 
 ## Estado Supabase confirmado por lectura
 
-Proyecto activo, PostgreSQL 17.6.1.084, plan Free. En esta revisión no se ejecutó ninguna escritura SQL, migración, cambio de Storage, despliegue Edge ni cambio de secretos.
-
-- El ledger visible registra migraciones 002–011 y 20260413215000_init_schema; las migraciones correctivas 012 y 013 aún no aparecen en el historial.
-- public.orders y public."Pedidos" tienen RLS activada; los roles de navegador no tienen SELECT directo. Los tokens de seguimiento y regalo son distintos.
-- Las vistas heredadas affiliate_summary y orders_with_time_left tienen security_invoker=true.
-- Las RPC administrativas usan is_app_admin() y search_path fijado. Las RPC públicas de creación, validación, rastreo y lectura por token requieren sus validaciones internas.
-- El bucket gift_photos_private existe como privado, máximo 5 MB y MIME limitado; actualmente no tiene objetos. El bucket user_uploads sigue público y contiene 10 objetos históricos; no se borró ni cambió.
-- get-gift-content y send-order-email están activas y su código desplegado coincide byte por byte con el repositorio. La primera valida el token y firma URLs por una hora. La segunda exige EDGE_SHARED_SECRET; checkout aún no activa su evento. No se leyeron valores de secretos.
-- cron.job muestra dos tareas de expiración y cleanup-gift-delivery-rate-limits a las 17 de cada hora. No se encontraron filas de ejecución para el job de limpieza en cron.job_run_details. El job ya existe, pero la migración 012 no figura en el ledger. No se presume quién lo creó ni se modifica.
-- Advisor no mostró hallazgos críticos. Las advertencias por índice duplicado en referrals.affiliate_id y SELECT superpuesto en templates tienen remediación en 013 y regresiones locales; siguen pendientes de aplicación remota. Se mantienen avisos informativos sobre RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en el plan Free.
+Proyecto activo PostgreSQL 17.6.1.084, plan Free.
+- El ledger registra 002–015 y `20260413215000_init_schema`. No reejecutar migraciones registradas.
+- `orders` y `public."Pedidos"` tienen RLS; anon y authenticated no tienen SELECT directo. `tracking_token` y `gift_token` son distintos.
+- `affiliate_summary` y `orders_with_time_left` usan `security_invoker=true`.
+- Cron existente: `cleanup-gift-delivery-rate-limits` (17 * * * *), `expire_old_orders` (diario), `expire-lovecode-orders` (cada hora).
+- `gift_photos_private` es privado, 5 MB, MIME limitado y 0 objetos. `user_uploads` sigue público con 10 objetos históricos, intactos.
+- `send-order-email` v2, `cleanup-orphaned-gift-photos` v2 y `get-gift-content` v1 están activas; las tres fuentes desplegadas coinciden byte por byte con main.
+- `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; tiene 0 filas. Los 2 pedidos pendientes existentes no fueron retroencolados; nuevas inserciones elegibles sí activan el trigger.
+- Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen los jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`.
+- Por ello, las funciones están desplegadas pero envío y limpieza programados aún no operan. El código exige secretos de servidor y activación explícita.
 
 ## Trabajo restante para el 100%
 
-1. Diseñar y probar retención y limpieza de fotos huérfanas sin tocar los 10 objetos públicos históricos.
-2. Completar el evento server-to-server de notificación: Vault existe, pero pg_net no está instalado; habilitarlo y configurar endpoint/EDGE_SHARED_SECRET/Resend solo con respaldo y en la fase final.
-3. Resolver formalmente el alcance de afiliados; mantenerlo deshabilitado mientras no existan RPC seguras y reglas de comisión aprobadas.
-4. Ejecutar E2E conectados de pedidos, promociones, aprobación, seguimiento, regalo, foto privada, ZIP y expiración con datos de prueba.
-5. Restaurar un backup sanitizado en PostgreSQL 17, reconciliar el ledger y preparar rollback.
-6. Completar validación del dominio personalizado, QR, PWA, dispositivos, rendimiento, accesibilidad y aceptación funcional.
-7. En la fase de producción, aplicar únicamente el conjunto remoto aprobado, verificar secretos/despliegues y hacer pruebas controladas.
+1. Obtener y probar un backup restaurable; restaurar copia sanitizada en PostgreSQL 17 y completar diff de esquema/ledger.
+2. Configurar pg_net y secretos Vault/Edge en contexto seguro; no ponerlos en frontend, logs o GitHub.
+3. Ejecutar dry-run real de fotos, revisar conteos y referencias y solo después habilitar ambas banderas y programar el job semanal.
+4. Programar el worker de correo cada cinco minutos y probar un pedido de prueba, reintentos y clave idempotente de Resend.
+5. Ejecutar E2E conectados de pedidos, promociones, aprobación, seguimiento, regalo, fotos, ZIP y expiración.
+6. Mantener pagos manuales sin webhook firmado; afiliados siguen pausados hasta decidir alcance y RPC autorizadas.
+7. Completar aceptación de QR/PWA, accesibilidad, rendimiento, dominio personalizado, Android/iOS/escritorio y rollback.
 
 ## Reglas de operación
 
-- Mantener Supabase Free; no crear proyectos ni ramas Supabase adicionales.
-- No ejecutar DDL/DML, migraciones, cambios de Storage, despliegues Edge ni cambios de secretos remotos hasta la fase final aprobada.
-- Nunca publicar claves service_role, sb_secret, Resend o secretos Edge en el navegador.
-- No borrar ni privatizar user_uploads sin plan probado de compatibilidad.
+- Mantener Supabase Free; no crear proyectos ni ramas adicionales.
+- No reejecutar migraciones 002–015.
+- No habilitar pg_net, crear secretos, programar workers ni borrar Storage antes de backup, preflight y aprobación.
+- No exponer service_role, sb_secret, Resend ni EDGE_SHARED_SECRET.
+- No borrar ni privatizar `user_uploads` sin plan de compatibilidad.
 - No usar datos reales de clientes en pruebas.
-- No declarar producción lista por tener CI verde.
+- No declarar producción lista por CI verde.
 
 ## Pruebas locales
 
-Requisitos: Node.js 20+, Deno 2 y PostgreSQL 17 local y desechable.
+Node.js 20+, Deno 2 y PostgreSQL 17 desechable:
 
-    npm test
-    npm run test:e2e
-    deno check supabase/functions/get-gift-content/index.ts
-    deno check supabase/functions/send-order-email/index.ts
-    bash scripts/test-sql-migration.sh
+```bash
+npm test
+npm run test:e2e
+deno check supabase/functions/get-gift-content/index.ts
+deno check supabase/functions/send-order-email/index.ts
+deno check supabase/functions/cleanup-orphaned-gift-photos/index.ts
+deno test tests/edge/maintenance.test.ts
+bash scripts/test-sql-migration.sh
+```
 
-El runner SQL valida el destino antes de ejecutar psql; no apuntarlo al proyecto Supabase real.
+El runner SQL admite únicamente localhost, 127.0.0.1 o ::1; no apuntarlo a Supabase.
 
-## Política de publicación
+## Política de cierre
 
-1. Exigir CI verde y revisar el diff.
-2. Crear y verificar un backup recuperable antes de cualquier cambio remoto.
-3. Restaurar copia sanitizada y completar el preflight.
-4. Aplicar solo migraciones aprobadas; nunca db push a ciegas.
-5. Verificar grants, RLS, políticas, funciones, vistas, Storage, cron y tokens.
-6. Verificar secretos/Edge, pedidos/pagos, E2E, QR, dominio y rollback.
-7. Mantener el plan Free y vigilar errores, pedidos, almacenamiento y seguridad.
+1. Exigir CI verde y revisar diff.
+2. Obtener backup y probar restauración antes de operaciones remotas.
+3. Ensayar en copia sanitizada PostgreSQL 17.
+4. Configurar secretos de servidor y workers sin exponer valores.
+5. Ejecutar E2E conectados con datos de prueba.
+6. Verificar entrega de correo, fotos, tokens, cron, QR, dominio y rollback.
+7. Mantener el plan Free y monitorear errores, pedidos, almacenamiento y seguridad.

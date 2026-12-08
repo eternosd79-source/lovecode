@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29 y #32–#36 integrados en `main` (`25b9b55cfb02d433138e98e55ff1527007a7eb53`). Quality checks #1045 y GitHub Pages #113 pasaron: 72 pruebas Node, 9/9 E2E Chromium, 143 recursos, SEO/PWA, pines Actions, Deno 2 y PostgreSQL 17. Las migraciones 012/013 y el instalador están integrados; no se aplicaron a Supabase remoto, que mantiene el plan Free.
+> Estado: PR #4–#18, #20–#24, #29 y #32–#39 integrados en main (`90e664796fb3db4ab43e9845b91e8dbea71d34c4`). CI #1055 y Pages #116 pasaron: 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2, PostgreSQL 17 y migraciones 004–015. Las tres Edge Functions están desplegadas y coinciden con main. Supabase Free se conserva.
 
 ---
 
@@ -218,7 +218,7 @@ deno check supabase/functions/get-gift-content/index.ts
 deno check supabase/functions/send-order-email/index.ts
 
 # 6. Con PostgreSQL 17 local y DATABASE_URL configurado,
-# reproducir migraciones 004–013 y regresiones SQL:
+# reproducir migraciones 004–015 y regresiones SQL:
 bash scripts/test-sql-migration.sh
 ```
 
@@ -373,30 +373,40 @@ El QR promocional abre el catálogo con una invitación a probar una experiencia
 
 Este QR no identifica a quien lo distribuye ni guarda atribución personal. El QR de seguimiento de un regalo se genera por separado después de crear el pedido.
 
-### Estado de publicación — 6 de diciembre de 2026
+### Estado de publicación — 7 de diciembre de 2026
 
-Los PR #4–#18, #20–#24, #29 y #32–#36 están integrados en main. Las migraciones 012 y 013 forman parte de la secuencia versionada y del instalador completo.
+Los PR #4–#18, #20–#24, #29 y #32–#39 están integrados en main. Las migraciones 012–015 y el instalador completo están sincronizados.
 
-Quality checks #1045 sobre 25b9b55cfb02d433138e98e55ff1527007a7eb53 y Pages #113:
-- 70 archivos JavaScript y 12 bloques inline en 46 HTML.
-- 143 recursos locales y 31 miniaturas.
-- 72/72 pruebas Node y 9/9 E2E Chromium.
-- SEO/PWA, tres referencias Actions fijadas por SHA y Deno 2.
-- Replay de migraciones 004–013 y regresiones SQL en PostgreSQL 17.
-- Las migraciones 012 y 013 se ejecutan dos veces; se comprueba programación cron única, limpieza de contadores, eliminación del índice duplicado y políticas SELECT sin solapamiento.
-- El runner SQL solo permite PostgreSQL local (localhost, 127.0.0.1 o ::1).
+CI #1055 sobre `90e664796fb3db4ab43e9845b91e8dbea71d34c4` y Pages #116 terminaron correctamente:
+- 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
+- 74/74 pruebas Node y 9/9 E2E Chromium.
+- Deno 2 para las tres Edge Functions y helpers de mantenimiento.
+- PostgreSQL 17 con replay 004–015 y regresiones de outbox, reintentos, cron, retención y doble activación.
+- SEO/PWA, referencias Actions fijadas por SHA y runner SQL limitado a PostgreSQL local.
 
-La auditoría de solo lectura confirmó el ledger 002–011 y 20260413215000; 012 y 013 todavía no están registradas. El bucket gift_photos_private existe privado y vacío; user_uploads sigue público con 10 objetos históricos, que no se modificaron.
+Auditoría Supabase posterior a la publicación:
+- El ledger remoto registra 002–015 y `20260413215000_init_schema`.
+- `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 están activas; las tres fuentes coinciden byte por byte con main.
+- `order_notification_outbox` existe y tiene 0 filas. Los 2 pedidos pendientes existentes no fueron retroencolados.
+- Vault está instalado, pero no tiene secretos registrados; `pg_net` no está instalado. No hay schedulers para correo ni limpieza privada.
+- `gift_photos_private` es privado y está vacío; `user_uploads` conserva 10 objetos históricos intactos.
+- El cron de rate limits sigue activo; los jobs nuevos de correo y fotos aún no están creados.
 
-get-gift-content y send-order-email están activas y su contenido desplegado coincide con el repositorio. El correo aún no se conecta a un evento server-to-server. Vault está instalado; pg_net no está instalado en esta instancia. Las claves/valores de secretos no se leyeron ni cambiaron.
+El proyecto se estima en **89%**: desarrollo del código 100%, proyecto 89%, preparación para producción 37%. Restan backup/restauración, pg_net/Vault, activación de workers, E2E conectados, decisiones de pago/afiliados y aceptación final del dominio/QR/PWA.
 
-En cron.job aparecen dos tareas de expiración y cleanup-gift-delivery-rate-limits (17 * * * *). No se encontraron filas de ejecución para el job de limpieza en cron.job_run_details.
+Supabase Free se mantiene. No se revelaron secretos ni se tocaron los objetos históricos.
 
-El proyecto se estima en **83%**: +3 puntos por auditoría estructural, +3 por corrección cron y pruebas, +2 por paridad de Edge Functions y +1 por preparar/testear la corrección de dos avisos del Advisor. La preparación para producción sigue en 37%. Restan retención de fotos, evento de correo, decisión de afiliados, E2E conectados, backup/rollback, reconciliación del ledger y dominio personalizado.
+**Estado:** código 100%; proyecto 89%; las funciones están desplegadas, pero los workers aún no están operativos por falta de pg_net/Vault secrets y schedulers. Producción no está lista.
 
-No se ejecutaron DDL/DML, migraciones, cambios de Storage, despliegues Edge ni cambios de secretos. Supabase Free se mantiene.
+## Estado operativo más reciente — 7 de diciembre de 2026
 
-**Estado:** código y regresiones locales cerrados; proyecto en cierre funcional, pendiente de validación conectada. Producción no está lista.
+- main: `90e664796fb3db4ab43e9845b91e8dbea71d34c4`; PR #32–#39 fusionadas.
+- CI #1055 y Pages #116 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17.
+- El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
+- Las tres Edge Functions están desplegadas y coinciden byte por byte con main.
+- Vault está instalado, pero sin secretos registrados; pg_net no está instalado. No hay cron jobs de correo ni limpieza privada.
+- El outbox existe y tiene 0 filas. El bucket privado está vacío y los 10 objetos de user_uploads siguen intactos.
+- Avance estimado: código 100%, proyecto 89%, preparación para producción 37%. Workers desplegados, aún no operativos; faltan backup/restore, pg_net/Vault, schedulers, E2E conectados y aceptación final.
 
 ## Automatización de dependencias
 
