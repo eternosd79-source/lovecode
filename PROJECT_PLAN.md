@@ -10,7 +10,7 @@
 
 | Área | Avance estimado | Evidencia y límite |
 |---|---:|---|
-| Desarrollo del código | **100%** | CI #1057 y Pages #117 están verdes: 74 pruebas Node, 9 E2E Chromium, Deno 2, PostgreSQL 17, migraciones 004–015, SEO/PWA y verificaciones de recursos. |
+| Desarrollo del código | **100%** | CI #1060 y Pages #118 están verdes: 74 pruebas Node, 9 E2E Chromium, Deno 2, PostgreSQL 17, migraciones 004–015, SEO/PWA y verificaciones de recursos. |
 | Proyecto completo | **89%** | Se añadieron la cola de notificaciones, el trabajador de correo, la retención privada, migraciones 014/015, el despliegue de sus Edge Functions y la doble autorización de limpieza. |
 | Preparación para producción | **37%** | Faltan backup restaurable, rollback probado, configuración operativa de workers, pruebas conectadas, dominio y aceptación final. |
 
@@ -32,7 +32,7 @@ Desglose de los 15 puntos añadidos sobre la base del 74%: 3 por auditoría estr
 
 ## Evidencia de CI y publicación
 
-Quality checks #1060 sobre `819685b564d9097cf8abc8ddf3e6684d7625c397` y GitHub Pages #116 terminaron correctamente:
+Quality checks #1060 sobre `819685b564d9097cf8abc8ddf3e6684d7625c397` y GitHub Pages #118 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.
