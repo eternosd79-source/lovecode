@@ -22,7 +22,7 @@ Desglose de los 15 puntos añadidos sobre la base del 74%: 3 por auditoría estr
 
 | Etapa | Estado actual | Qué falta |
 |---|---|---|
-| 1. Auditoría y reconciliación (5 puntos) | **4/5**. Comparados ledger, columnas, RLS, grants, policies, funciones, índices, vistas, triggers, Storage, cron y workers. | Backup recuperable, restauración sanitizada PostgreSQL 17 y comparación final antes de escrituras. |
+| 1. Auditoría y reconciliación (5 puntos) | **4/5**. Comparados ledger, columnas, RLS, grants, policies, funciones, índices, vistas, triggers, Storage, cron y workers. El plan Free no incluye snapshots diarios automáticos: falta generar dump lógico con Supabase CLI v3+, exportar ambos buckets Storage y probar restauración PostgreSQL 17 local. | Backup recuperable, restauración sanitizada PostgreSQL 17 y comparación final antes de escrituras. |
 | 2. Mantenimiento automático (3 puntos) | **3/3**. Migraciones 012/013, idempotencia y regresiones; el cron de rate limits está activo y tiene historial de ejecución. | Sin pendiente de código. |
 | 3. Retención de fotos (4 puntos) | **3/4**. Migración 015 y worker activo; referencias comprobadas, política de 90 días, simulación predeterminada y dos barreras. | Dry-run conectado con configuración segura y revisión del resultado. El bucket privado está vacío. |
 | 4. Edge Functions (4 puntos) | **3/4**. Las tres funciones están activas y coinciden byte por byte con main. | Instalar/configurar pg_net, verificar secretos Edge en contexto seguro y configurar Vault. |
