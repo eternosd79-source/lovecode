@@ -30,26 +30,26 @@ Requisitos: Supabase CLI actual, Docker Desktop y PostgreSQL 17/cliente local. E
 
 Desde el panel del proyecto, abre **Connect** y obtén la cadena de conexión. Ejecuta los comandos en tu propio equipo; no compartas la contraseña aquí, no la pongas en archivos versionados y no guardes la cadena en logs o capturas:
 
-```bash
-mkdir -p ../lovecode-backups
+```powershell
+New-Item -ItemType Directory -Force ../lovecode-backups/storage | Out-Null
 
-supabase db dump --remote="$SUPABASE_DB_URL" -f ../lovecode-backups/roles.sql --role-only
-supabase db dump --remote="$SUPABASE_DB_URL" -f ../lovecode-backups/schema.sql
-supabase db dump --remote="$SUPABASE_DB_URL" -f ../lovecode-backups/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/roles.sql --role-only
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/schema.sql
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
 ```
 
-La cadena de conexión debe estar disponible solo en la sesión local privada como `SUPABASE_DB_URL`. El CLI ejecuta `pg_dump` mediante Docker y excluye esquemas gestionados por Supabase (incluidos `auth`, `storage` y los creados por extensiones); por tanto, estos tres archivos no son por sí solos una copia completa de todos los recursos/configuración del proyecto. El backup SQL tampoco contiene los bytes de los archivos de Storage.
+La cadena de conexión debe estar disponible solo en la sesión local privada como variable `SUPABASE_DB_URL`; `PROJECT_REF` debe contener la referencia del proyecto. Cárgalas desde tu gestor de contraseñas o de forma segura en la sesión actual; no uses `echo`, no las pongas en comandos guardados, archivos versionados, logs ni en el chat. El CLI ejecuta `pg_dump` mediante Docker y excluye esquemas gestionados por Supabase (incluidos `auth`, `storage` y los creados por extensiones); por tanto, estos tres archivos no son por sí solos una copia completa de todos los recursos/configuración del proyecto. El backup SQL tampoco contiene los bytes de los archivos de Storage.
 
 ### 2. Exportación separada de Storage
 
 Lista y copia ambos buckets al disco local. La copia es de lectura; no uses `storage mv` ni `storage rm`.
 
-```bash
-supabase storage ls ss:///user_uploads --recursive --remote="$PROJECT_REF" --experimental
-supabase storage cp -r ss:///user_uploads ../lovecode-backups/storage/user_uploads --remote="$PROJECT_REF" --experimental
+```powershell
+supabase storage ls ss:///user_uploads --recursive --remote="$env:PROJECT_REF" --experimental
+supabase storage cp -r ss:///user_uploads ../lovecode-backups/storage/user_uploads --remote="$env:PROJECT_REF" --experimental
 
-supabase storage ls ss:///gift_photos_private --recursive --remote="$PROJECT_REF" --experimental
-supabase storage cp -r ss:///gift_photos_private ../lovecode-backups/storage/gift_photos_private --remote="$PROJECT_REF" --experimental
+supabase storage ls ss:///gift_photos_private --recursive --remote="$env:PROJECT_REF" --experimental
+supabase storage cp -r ss:///gift_photos_private ../lovecode-backups/storage/gift_photos_private --remote="$env:PROJECT_REF" --experimental
 ```
 
 Estado de la última auditoría de solo lectura: `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los diez archivos históricos intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
