@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos ponderados). URL pública provisional: `https://lovecode-mu.vercel.app/` (se actualizará cuando se compre el dominio propio). `main` auditada en `52880026` (PR #53–#55 integradas). Quality Checks #1112 y sus seis comprobaciones publicadas terminaron en éxito; Quality Checks #1106 cuantificó 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Vercel y Cloudflare reportaron éxito. El preflight HTTP/HTTPS/CORS real sigue pendiente. La rama `main` aún no tiene protección activa y el enlace Website de GitHub conserva el host antiguo; ambos pendientes están documentados en `PRODUCTION_GITHUB_GUARDRAILS.md`. Las tres Edge Functions siguen activas, pero el código remoto de `get-gift-content` aún conserva el fallback anterior y se debe desplegar tras backup/restauración. Supabase Free se conserva; no se ha modificado el proyecto remoto.
+> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos ponderados). URL pública provisional: `https://lovecode-mu.vercel.app/` (se actualizará cuando se compre el dominio propio). `main` auditada en `52880026` (PR #53–#55 integradas). Quality Checks #1112 y sus seis comprobaciones publicadas terminaron en éxito; Quality Checks #1106 cuantificó 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Vercel y Cloudflare reportaron éxito. El preflight HTTP/HTTPS/CORS real sigue pendiente. La rama `main` aún no tiene protección activa y el enlace Website de GitHub conserva el host antiguo; ambos pendientes están documentados en `PRODUCTION_GITHUB_GUARDRAILS.md`. Las tres Edge Functions están ACTIVE en versión 2 y sus fuentes remotas coinciden byte por byte con `main`; la respuesta CORS real aún debe validarse sin consultar el valor de `ALLOWED_ORIGINS`. Supabase Free se conserva; esta revisión usó únicamente lecturas.
 
 ---
 
@@ -386,7 +386,7 @@ PR #44–#55 están integradas en `main`. El commit más reciente verificado es 
 - Canonical, Open Graph, sitemap, `robots.txt` y QR general utilizan el host Vercel provisional.
 - El preflight conectado `npm run test:connected:readonly` aún debe ejecutarse contra el host publicado para confirmar respuesta HTTP, HTTPS, cabeceras, CORS y acceso anónimo. El navegador de esta auditoría no pudo abrir la URL, así que no se considera esa comprobación aprobada.
 - El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
-- Las tres Edge Functions están ACTIVE. `send-order-email` y `cleanup-orphaned-gift-photos` siguen coincidiendo con `main`; `get-gift-content` todavía conserva la versión remota anterior al nuevo fallback CORS, y no se redeplegará hasta completar backup y restauración verificable.
+- Las tres Edge Functions están ACTIVE en versión 2 y sus fuentes desplegadas coinciden byte por byte con `main`. `get-gift-content` ya incorpora el fallback CORS Vercel; falta validar la respuesta real sin leer `ALLOWED_ORIGINS`.
 - Vault está instalado pero sin secretos registrados; `pg_net` no está instalado. No hay schedulers para correo ni limpieza privada.
 - El outbox tiene 0 filas; el bucket privado está vacío y los 10 objetos históricos de `user_uploads` siguen intactos.
 
