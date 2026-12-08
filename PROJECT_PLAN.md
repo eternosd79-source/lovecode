@@ -2,8 +2,8 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Base auditada en main:** `c2fef52698ca1c7beb19c677cfe5745d5cb59054` (PR #51–#53 integradas); el host Vercel provisional, los ajustes SEO y la configuración de cabeceras para Vercel están integrados.  
-**Validación de main:** Quality Checks #1106 pasó (79 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17). El build de GitHub Pages, Cloudflare Workers y el deployment de Vercel también reportaron éxito en el commit `c2fef526`.  
+**Último `main` verificado:** `37eb223f2e99621eb648fa12be4537f02044133a` (PR #53 y #54 integradas); el host provisional de Vercel, SEO y cabeceras ya están integrados.  
+**Validación de `main`:** Quality Checks #1108 terminó en éxito; sus seis comprobaciones publicadas para el commit finalizaron correctamente, incluida la tarea `test`. Cloudflare Workers y el estado de despliegue de Vercel también reportaron éxito. La suite cuantificada más reciente sigue siendo Quality Checks #1106: 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. El estado verde del despliegue no sustituye el preflight HTTP/HTTPS/CORS real.  
 **Objetivo:** mantener separado el cierre de entregables de software, catálogo, UX, contenido, pruebas locales y documentación de la preparación operativa para producción. Supabase permanece en Free.
 
 ## Porcentajes de avance
@@ -30,7 +30,7 @@
 | 4. Edge Functions (4 puntos) | **3/4**. Las tres funciones siguen ACTIVE en Supabase; el fallback CORS de `get-gift-content` se cambió en main al host Vercel provisional, pero la función remota aún conserva la versión anterior. No se ha desplegado el cambio remoto ni se han alterado secretos. | Tras backup y restauración probada, desplegar el cambio de `get-gift-content`, comprobar `ALLOWED_ORIGINS` sin exponer su valor y completar pg_net/Vault y schedulers. |
 | 5. Recorridos conectados (4 puntos) | **0/4**. CI local tiene 9 E2E Chromium y replay PostgreSQL 17. Se añadió `npm run test:connected:readonly` para verificar dominio, canonical, cabeceras, CORS, acceso anónimo y privacidad del bucket; sus tests usan mocks y todavía no se ejecutó contra el host provisional `https://lovecode-mu.vercel.app/` con Supabase real, por lo que no suma puntos conectados. | Ejecutar el preflight de solo lectura y después E2E controlados sobre la instancia conectada: pedido, cupón, aprobación, seguimiento, regalo, foto, ZIP, expiración y correo. |
 | 6. Correo, pagos y afiliados (3 puntos) | **2/3**. Outbox transaccional, RPC de claim/retry, trabajador de correo y función Edge desplegados. Pagos manuales; afiliados pausados. | Configurar pg_net/Vault y probar entrega real; conservar pagos manuales hasta webhook firmado y definir el alcance de afiliados. |
-| 7. Validación funcional final (3 puntos) | **0/3**. CI, Pages y recursos locales validados. | Aceptación conectada, QR, PWA, accesibilidad y dispositivos objetivo. El host provisional `https://lovecode-mu.vercel.app/` ya fue indicado; falta comprobar su disponibilidad, DNS/HTTPS, cabeceras y CORS en el entorno real. El dominio propio se actualizará después de comprarlo. |
+| 7. Validación funcional final (3 puntos) | **0/3**. CI y los despliegues de `main` reportan éxito, pero siguen pendientes la aceptación conectada y la verificación real del host. La auditoría adicional detectó que `main` no está protegida y que el repositorio no tiene rulesets activos. | Ejecutar el preflight contra `https://lovecode-mu.vercel.app/`, comprobar DNS/HTTPS/cabeceras/CORS; activar reglas de protección para `main` (PR obligatoria, check `test`, bloqueo de force-push y borrado); completar QR/PWA, accesibilidad, rendimiento, dispositivos y rollback. El dominio propio se actualizará después de comprarlo. |
 
 ## Evidencia de CI y publicación
 
@@ -43,6 +43,16 @@ Quality Checks #1106 sobre `main` (`c2fef52698ca1c7beb19c677cfe5745d5cb59054`) t
 - SEO/PWA, referencias Actions fijadas por SHA y runner SQL limitado a PostgreSQL local.
 
 CI usa web local y PostgreSQL efímero. No equivale a crear pedidos reales, enviar correo real ni borrar objetos de Storage.
+
+## Protección del repositorio GitHub
+
+Auditoría de solo lectura del commit `37eb223f2e99621eb648fa12be4537f02044133a`:
+- La API de GitHub devolvió `protected=false` para `main`, `protection.enabled=false` y comprobaciones requeridas desactivadas.
+- La consulta de rulesets del repositorio devolvió una lista vacía.
+- En Quality Checks #1108 el check `test` terminó correctamente; el despliegue de Vercel y Workers también reportó éxito.
+- Esto no cambia el porcentaje: pertenece al control de aceptación de la etapa 7, que continúa en 0/3 hasta completar validaciones operativas.
+
+**Acción pendiente del propietario:** crear y activar el ruleset descrito en [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md). La conexión usada en esta auditoría solo permite leer esta configuración, no activarla. GitHub indica que los rulesets están disponibles en repositorios públicos con GitHub Free y que requieren permisos de administración o edición de reglas.
 
 ## Estado Supabase confirmado por lectura
 
@@ -79,6 +89,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 ## Reglas de operación
 
 - Mantener Supabase Free; no crear proyectos ni ramas adicionales.
+- No hacer push directo a `main`; mantener activa la protección de rama y exigir el check `test` en PR.
 - No reejecutar migraciones 002–015.
 - No habilitar pg_net, crear secretos, programar workers ni borrar Storage antes de backup, preflight y aprobación.
 - No exponer service_role, sb_secret, Resend ni EDGE_SHARED_SECRET.
@@ -110,4 +121,4 @@ El runner SQL admite únicamente localhost, 127.0.0.1 o ::1; no apuntarlo a Supa
 4. Configurar secretos de servidor y workers sin exponer valores.
 5. Ejecutar E2E conectados con datos de prueba.
 6. Verificar entrega de correo, fotos, tokens, cron, QR, dominio y rollback.
-7. Mantener el plan Free y monitorear errores, pedidos, almacenamiento y seguridad.
+7. Activar el ruleset de protección de `main`, exigir PR y el check `test`, bloquear force-push y borrado; mantener el plan Free y monitorear errores, pedidos, almacenamiento y seguridad.
