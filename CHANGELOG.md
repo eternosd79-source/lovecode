@@ -1,3 +1,9 @@
+## Alcance de respaldo Auth y metadatos de Storage — 7 de diciembre de 2026
+
+- Lectura de solo lectura: 1 usuario Auth, 1 identidad y 0 sesiones; `storage.objects` contiene 40 objetos en tres buckets.
+- El runbook ahora separa exportaciones fuera del repositorio: PostgreSQL/roles/migraciones, usuarios e identidades Auth, bytes de Storage, configuración de buckets y metadatos de objetos.
+- El dump CLI omite esquemas gestionados `auth` y `storage`; las exportaciones manuales son custodias, no restauraciones probadas. No insertar directamente filas en esquemas gestionados.
+- No se han descargado ni exportado datos sensibles. No hubo escrituras ni cambios remotos; el plan Free se conserva.
 ## Preflight de producción — inventario completo de Storage — 7 de diciembre de 2026
 
 - La organización Supabase sigue en plan Free; el proyecto está ACTIVE_HEALTHY en PostgreSQL 17.6.1.084.
