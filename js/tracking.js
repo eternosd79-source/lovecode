@@ -282,27 +282,27 @@ function renderOrderStatus(order) {
 
         let ultraBlock = '';
         if (isUltra && benefit === 'hosting') {
-            ultraBlock = \`
+            ultraBlock = `
                 <div style="margin-bottom:14px;padding:12px;background:rgba(6,182,212,0.08);border:1px solid rgba(6,182,212,0.3);border-radius:10px;text-align:center;">
                     <i class="fa-solid fa-infinity" style="color:var(--accent-cyan);font-size:1.5rem;"></i>
                     <p style="margin:6px 0 0;color:var(--accent-cyan);font-weight:700;">Hosting Extendido Activo</p>
-                    <p style="margin:2px 0;font-size:0.8rem;color:var(--color-dim);">Tu regalo estar\\u00e1 en l\\u00ednea durante 9 meses 💜</p>
+                    <p style="margin:2px 0;font-size:0.8rem;color:var(--color-dim);">Tu regalo estar\u00e1 en l\u00ednea durante 9 meses 💜</p>
                 </div>
-                \${safeFullLink ? \`
+                ${safeFullLink ? `
                     <div class="final-link-box" style="margin-bottom:14px;border-color:var(--accent-cyan);">
-                        <input type="text" readonly value="\${escapeHtml(safeFullLink)}" id="finalLink" style="font-size:0.8rem;">
+                        <input type="text" readonly value="${escapeHtml(safeFullLink)}" id="finalLink" style="font-size:0.8rem;">
                         <button type="button" id="btnCopyGiftLink" title="Copiar enlace"><i class="fa-solid fa-copy"></i></button>
                     </div>
                     <div class="card-actions" style="display:flex;gap:10px;margin-bottom:12px;">
-                        <a class="btn-primary" href="\${escapeHtml(safeFullLink)}" target="_blank" rel="noopener noreferrer" style="flex:1;justify-content:center;">
+                        <a class="btn-primary" href="${escapeHtml(safeFullLink)}" target="_blank" rel="noopener noreferrer" style="flex:1;justify-content:center;">
                             <i class="fa-solid fa-eye"></i> Abrir Regalo
                         </a>
-                        <button type="button" class="btn-secondary" data-qr-url="\${escapeHtml(safeFullLink)}" style="width:50px;padding:0;justify-content:center;flex-shrink:0;" title="Ver Código QR">
+                        <button type="button" class="btn-secondary" data-qr-url="${escapeHtml(safeFullLink)}" style="width:50px;padding:0;justify-content:center;flex-shrink:0;" title="Ver Código QR">
                             <i class="fa-solid fa-qrcode"></i>
                         </button>
                     </div>
-                \` : '<p class="status-msg">No pudimos generar el enlace del regalo. Contacta a soporte antes de entregarlo.</p>'}
-            \`;
+                ` : '<p class="status-msg">No pudimos generar el enlace del regalo. Contacta a soporte antes de entregarlo.</p>'}
+            `;
         } else if (isUltra) {
             const zipUrl = sanitizeUrl(order.zip_url);
             ultraBlock = zipUrl
