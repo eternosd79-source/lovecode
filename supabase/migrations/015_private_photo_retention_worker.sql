@@ -76,6 +76,7 @@ DECLARE
   v_url text;
   v_api_key text;
   v_edge_secret text;
+  v_enabled text;
   v_job_id bigint;
   v_old_job_id bigint;
 BEGIN
@@ -90,8 +91,9 @@ BEGIN
   SELECT
     max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_url'),
     max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_api_key'),
-    max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_edge_secret')
-    INTO v_url, v_api_key, v_edge_secret
+    max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_edge_secret'),
+    max(decrypted_secret) FILTER (WHERE name = 'gift_photo_cleanup_enabled')
+    INTO v_url, v_api_key, v_edge_secret, v_enabled
     FROM vault.decrypted_secrets
    WHERE name IN (
      'gift_photo_cleanup_url',
