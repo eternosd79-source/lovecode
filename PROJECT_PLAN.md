@@ -2,23 +2,25 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** main  
-**Última validación:** Quality Checks #1065 y Pages #119 correctos sobre el commit de referencia.  
-**Commit de referencia:** a526ee8e0e4d42a0ef0c6cb26e022962850e1815  
-**Objetivo:** terminar el producto y sus pruebas conectadas antes de la fase separada de preparación para producción. Mantener Supabase Free.
+**Base revisada:** `5f8aa6f1e73ba76b9675f56fd526752a59a00ef0` (PR #44 integrado).  
+**Validación de esa base:** build, test, deploy, Cloudflare Workers y Supabase Preview finalizaron correctamente.  
+**Objetivo:** cerrar primero los entregables de software, catálogo, experiencia de usuario, contenido, pruebas locales y documentación. La preparación operativa para producción se mantiene como fase independiente. Mantener Supabase Free.
 
 ## Porcentajes de avance
 
-| Área | Avance estimado | Evidencia y límite |
+| Área | Avance | Alcance que mide |
 |---|---:|---|
-| Desarrollo del código | **100%** | CI #1065 y Pages #119 están verdes: 74 pruebas Node, 9 E2E Chromium, Deno 2, PostgreSQL 17, migraciones 004–015, SEO/PWA y verificaciones de recursos. |
-| Proyecto completo | **89%** | Se añadieron la cola de notificaciones, el trabajador de correo, la retención privada, migraciones 014/015, el despliegue de sus Edge Functions y la doble autorización de limpieza. |
-| Preparación para producción | **37%** | Faltan backup restaurable, rollback probado, configuración operativa de workers, pruebas conectadas, dominio y aceptación final. |
+| Desarrollo del código | **100%** | Funcionalidades y lógica implementadas; CI de main valida JavaScript, seguridad, E2E locales, Edge Functions y migraciones en PostgreSQL 17. |
+| Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos neutrales de la portada y de seis experiencias de propuesta, controles de seguridad en código, documentación y pruebas automatizadas. Todos estos entregables están incluidos en el repositorio; CI valida la lógica y las regresiones, y la revisión de contenido de esta PR cubre las 46 páginas HTML. |
+| Preparación para producción | **37%** | Fase separada: backup restaurable, restauración probada, configuración de secretos y workers, E2E conectados, dominio, rollback y aceptación final. |
 
-Los porcentajes son estimaciones ponderadas de gestión, no métricas automáticas. El 100% del código significa que el alcance de desarrollo de esta versión está implementado y que su CI está verde; no significa que todas las funciones estén operativas con credenciales o que el producto esté listo para producción.
+**Regla para no mezclar porcentajes:** el 89% anterior era una estimación manual que incluía tareas operativas que dependen de credenciales, DNS y servicios externos. Esas tareas no son trabajo de implementación del producto y se trasladan a la fase de preparación para producción, que sigue en 37%. El 100% del proyecto significa que los entregables de software de esta versión están implementados y que las pruebas locales automatizadas pasan; no significa que los servicios conectados estén operando ni que el sitio esté listo para recibir clientes reales.
 
-Desglose de los 15 puntos añadidos sobre la base del 74%: 3 por auditoría estructural, 3 por mantenimiento/cron, 2 por paridad inicial de Edge Functions, 1 por remediación Advisor, 3 por retención privada, 1 por outbox transaccional, 1 por despliegue verificado de workers y 1 por migraciones/worker en el entorno activo.
+**Decisiones de alcance de esta versión:** los pagos permanecen sujetos a validación manual hasta disponer de un webhook firmado; el programa de afiliados permanece pausado. Son límites explícitos, no funcionalidades que deban activarse sin controles adicionales.
 
-## Etapas y criterios de cierre
+**Pendientes que pasan a producción:** dump y restauración de backup, configuración de `pg_net`/Vault/secretos, dry-run conectado de fotos, programación de los workers de correo y limpieza, E2E contra Supabase real, dominio personalizado, pruebas en dispositivos finales y rollback. No se ejecuta ninguno de esos cambios en esta fase.
+
+## Desglose de pendientes para la fase de preparación para producción
 
 | Etapa | Estado actual | Qué falta |
 |---|---|---|
@@ -32,7 +34,7 @@ Desglose de los 15 puntos añadidos sobre la base del 74%: 3 por auditoría estr
 
 ## Evidencia de CI y publicación
 
-Quality checks #1065 sobre `a526ee8e0e4d42a0ef0c6cb26e022962850e1815` y GitHub Pages #118 terminaron correctamente:
+Quality checks #1069 sobre la base de main posterior al PR #44 y GitHub Pages #121 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.
@@ -55,7 +57,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 - Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen los jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`.
 - Por ello, las funciones están desplegadas pero envío y limpieza programados aún no operan. El código exige secretos de servidor y activación explícita.
 
-## Trabajo restante para el 100%
+## Trabajo restante para llevar la preparación para producción del 37% al 100%
 
 1. Obtener y probar un backup restaurable; restaurar copia sanitizada en PostgreSQL 17 y completar diff de esquema/ledger.
 2. Configurar pg_net y secretos Vault/Edge en contexto seguro; no ponerlos en frontend, logs o GitHub.
@@ -91,7 +93,7 @@ bash scripts/test-sql-migration.sh
 
 El runner SQL admite únicamente localhost, 127.0.0.1 o ::1; no apuntarlo a Supabase.
 
-## Política de cierre
+## Política de ejecución de la fase de producción
 
 1. Exigir CI verde y revisar diff.
 2. Obtener backup y probar restauración antes de operaciones remotas.

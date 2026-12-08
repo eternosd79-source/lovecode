@@ -1,3 +1,11 @@
+## Cierre de alcance del proyecto y lenguaje inclusivo — 7 de diciembre de 2026
+
+- Se separa formalmente el cierre de los entregables de software de la preparación operativa para producción; el 89% anterior mezclaba ambos alcances y no representaba el avance del producto de forma útil.
+- El proyecto se considera completo al 100% en alcance de implementación y pruebas locales. La preparación para producción permanece en 37% y conserva sus pendientes de backup/restore, secretos, workers, E2E conectados, dominio y rollback.
+- La portada y seis experiencias de propuesta usan lenguaje neutral para poder regalar a hombres y mujeres; también se elimina la promesa inexacta de reproducción automática de audio al abrir un enlace. Se revisaron las 46 páginas HTML: no se encontraron referencias a restaurantes o cafeterías en la versión actual.
+- Se mantiene Supabase en el plan Free y no se ejecutan escrituras, cambios de configuración ni operaciones de Storage en esta etapa.
+- Los pagos continúan con aprobación manual y el módulo de afiliados permanece pausado como decisión explícita de alcance.
+
 # Historial de cambios — CorazónCódigo
 
 ## Revisión de respaldo Free y Supabase Advisor — 7 de diciembre de 2026
