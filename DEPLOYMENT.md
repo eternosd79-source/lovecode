@@ -24,6 +24,10 @@ El sitio está construido con HTML, CSS y JavaScript vanilla. Para una publicaci
 
 El `package.json` añadido se utiliza para pruebas, no compila el sitio.
 
+### Respaldo obligatorio en el plan Free
+
+El plan Free no incluye respaldos diarios automáticos ni PITR. Antes de cualquier operación remota, realiza la exportación lógica y la copia separada de Storage descritas en [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). Usa CLI v3 o posterior con `supabase db dump --remote=...`; no uses el alias heredado `--db-url`, retirado en CLI v4. El dump SQL no contiene los bytes de Storage: preserva también `user_uploads` (10 archivos heredados) y `gift_photos_private` (actualmente vacío). La prueba de restauración debe hacerse en un entorno local PostgreSQL 17 desechable, nunca sobre el proyecto activo.
+
 ## 2. Base de datos Supabase
 
 ### Si ya existe una instancia con pedidos
