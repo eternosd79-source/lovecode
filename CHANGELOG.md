@@ -1,5 +1,13 @@
 # Historial de cambios — CorazónCódigo
 
+## Revisión de respaldo Free y Supabase Advisor — 7 de diciembre de 2026
+
+- Se verificó en la documentación actual de Supabase que el plan Free no incluye backups diarios automáticos ni PITR. El procedimiento pendiente es exportación lógica por CLI v3+ y copia separada de objetos Storage.
+- Se documentó `supabase db dump --remote=...` para roles, esquema y datos; `--db-url` no debe usarse porque está deprecado en CLI v3 y retirado en CLI v4.
+- Se añadió el respaldo separado de los buckets `user_uploads` y `gift_photos_private`, sin alterar los 10 objetos heredados.
+- El linter reporta 15 avisos SECURITY DEFINER y uno de contraseñas filtradas. La consulta SQL read-only validó search_path y permisos de las cinco RPC administrativas y cinco endpoints públicos intencionales; no se modificaron grants.
+- No se generó ni restauró un backup real todavía; el proyecto se mantiene en 89% hasta completar esa evidencia en un equipo/entorno local seguro.
+
 ## Estado actual — 7 de diciembre de 2026
 
 - main está en `aa944b23fce56a675d9c3c2741048add0ea057da`; PR #32–#40 fusionadas.
