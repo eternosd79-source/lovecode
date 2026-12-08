@@ -832,3 +832,28 @@ test("every catalog experience has a local preview thumbnail", () => {
   }
   assert.match(publicAssetChecker, /checkCatalogThumbnails/);
 });
+
+
+test("Vercel deployment preserves global security and private-page headers", () => {
+  const config = JSON.parse(read("vercel.json"));
+  const globalRule = config.headers.find(rule => rule.source === "/(.*)");
+  assert.ok(globalRule, "global response security headers must be configured for Vercel");
+  const headers = new Map(globalRule.headers.map(header => [header.key.toLowerCase(), header.value]));
+  assert.match(headers.get("strict-transport-security") || "", /max-age=31536000/);
+  assert.equal(headers.get("x-content-type-options"), "nosniff");
+  assert.equal(headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.equal(headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.equal(headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+
+  for (const page of [
+    "admin.html", "personalizar.html", "pasarela.html", "pasarela-debug.html",
+    "test-pasarela.html", "test-bancos-simple.html", "index_prev.html",
+  ]) {
+    const rule = config.headers.find(item => item.source === "/" + page);
+    assert.ok(rule, page + " must have a Vercel noindex rule");
+    assert.ok(rule.headers.some(item => item.key.toLowerCase() === "x-robots-tag" && item.value === "noindex, nofollow"));
+  }
+
+  const admin = config.headers.find(item => item.source === "/admin.html");
+  assert.ok(admin.headers.some(item => item.key.toLowerCase() === "cache-control" && item.value === "no-store"));
+});
