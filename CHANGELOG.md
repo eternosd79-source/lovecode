@@ -75,3 +75,16 @@ La fase final sigue siendo reconciliar el ledger y aplicar solo 012/013 si el an
 - La suite ejecuta 012 y 013 dos veces en PostgreSQL 17; CI #1045 valida 72/72 pruebas Node, 9/9 E2E y replay/regresiones SQL.
 - PR #34 actualizó la auditoría viva; PR #35 añadió la migración 013; PR #36 reforzó el fixture legacy. Todas están fusionadas.
 - La instancia Supabase no se modificó; el ledger aún no registra 012/013 y el plan Free se mantiene.
+
+
+## Auditoría operativa posterior a PR #38/#39 — 7 de diciembre de 2026
+
+- PR #38 implementa migración 014, outbox transaccional de correo, trabajador server-to-server, migración 015 y retención de fotos privadas de 90 días.
+- PR #39 refuerza el borrado: Vault debe tener `gift_photo_cleanup_enabled=true` y el entorno Edge debe tener `PHOTO_CLEANUP_ENABLED=true`; el worker tiene límite de cuerpo de 1 KB.
+- Ambas PR están integradas en main. CI #1055 pasó con 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17. Pages #116 pasó.
+- El ledger remoto ya registra migraciones 002–015 más `20260413215000_init_schema`.
+- Las tres Edge Functions están activas y coinciden byte por byte con main: `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2.
+- `order_notification_outbox` existe con 0 filas; dos pedidos pendientes existentes no fueron retroencolados. Las nuevas inserciones elegibles activan el trigger.
+- Vault está instalado y sin secretos registrados; pg_net no está instalado. No existen los cron jobs de correo ni limpieza de fotos. Los workers están desplegados, pero todavía no operativos.
+- `gift_photos_private` sigue vacío; `user_uploads` conserva sus 10 objetos públicos históricos.
+- Proyecto estimado: **89%**; código 100%; preparación para producción 37%; Supabase Free se mantiene.
