@@ -279,6 +279,7 @@ test("private photo retention is dry-run by default and targets only old unrefer
   const runner = read("scripts/test-sql-migration.sh");
   assert.match(photoRetentionMigration, /gift_photo_cleanup_url/);
   assert.match(photoRetentionMigration, /gift_photo_cleanup_api_key/);
+  assert.match(photoRetentionMigration, /gift_photo_cleanup_enabled/);
   assert.match(photoCleanupFunction, /const RETENTION_DAYS = 90/);
   assert.match(photoCleanupFunction, /dry_run/);
   assert.match(photoCleanupFunction, /PHOTO_CLEANUP_ENABLED/);
