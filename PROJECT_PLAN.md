@@ -2,8 +2,8 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Base auditada en main:** `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a` (PR #49 integrada); la entrega final de código/contenido está integrada en PR #45 y las PR #46–#49 sincronizaron la documentación.  
-**Validación de main:** Quality Checks #1091 y GitHub Pages #126 finalizaron correctamente; Cloudflare Workers Build y Supabase Preview también reportaron éxito.  
+**Base auditada en main:** `2987c5320511b8a73005638ca97b12f34d978da9` (PR #51 y #52 integradas); la entrega de código/contenido permanece completa y la nueva validación de preflight y host provisional está integrada.  
+**Validación de main:** Quality Checks #1104 finalizó correctamente, incluida la suite de seguridad, E2E Chromium, Deno 2 y PostgreSQL 17. Build y despliegue de Cloudflare Workers y Supabase Preview también reportaron éxito en el commit de cierre #52.  
 **Objetivo:** mantener separado el cierre de entregables de software, catálogo, UX, contenido, pruebas locales y documentación de la preparación operativa para producción. Supabase permanece en Free.
 
 ## Porcentajes de avance
@@ -28,13 +28,13 @@
 | 2. Mantenimiento automático (3 puntos) | **3/3**. Migraciones 012/013, idempotencia y regresiones; el cron de rate limits está activo y tiene historial de ejecución. | Sin pendiente de código. |
 | 3. Retención de fotos (4 puntos) | **3/4**. Migración 015 y worker activo; referencias comprobadas, política de 90 días, simulación predeterminada y dos barreras. | Dry-run conectado con configuración segura y revisión del resultado. El bucket privado está vacío. |
 | 4. Edge Functions (4 puntos) | **3/4**. Las tres funciones están activas y coinciden byte por byte con main. | Instalar/configurar pg_net, verificar secretos Edge en contexto seguro y configurar Vault. |
-| 5. Recorridos conectados (4 puntos) | **0/4**. CI local tiene 9 E2E Chromium y replay PostgreSQL 17. Se añadió `npm run test:connected:readonly` para verificar dominio, canonical, cabeceras, CORS, acceso anónimo y privacidad del bucket; sus tests usan mocks y todavía no se ejecutó contra el dominio real, por lo que no suma puntos conectados. | Ejecutar el preflight de solo lectura y después E2E controlados sobre la instancia conectada: pedido, cupón, aprobación, seguimiento, regalo, foto, ZIP, expiración y correo. |
+| 5. Recorridos conectados (4 puntos) | **0/4**. CI local tiene 9 E2E Chromium y replay PostgreSQL 17. Se añadió `npm run test:connected:readonly` para verificar dominio, canonical, cabeceras, CORS, acceso anónimo y privacidad del bucket; sus tests usan mocks y todavía no se ejecutó contra el host provisional `https://lovecode-mu.vercel.app/` con Supabase real, por lo que no suma puntos conectados. | Ejecutar el preflight de solo lectura y después E2E controlados sobre la instancia conectada: pedido, cupón, aprobación, seguimiento, regalo, foto, ZIP, expiración y correo. |
 | 6. Correo, pagos y afiliados (3 puntos) | **2/3**. Outbox transaccional, RPC de claim/retry, trabajador de correo y función Edge desplegados. Pagos manuales; afiliados pausados. | Configurar pg_net/Vault y probar entrega real; conservar pagos manuales hasta webhook firmado y definir el alcance de afiliados. |
-| 7. Validación funcional final (3 puntos) | **0/3**. CI, Pages y recursos locales validados. | Aceptación conectada, reconciliación de dominio, QR, PWA, accesibilidad y dispositivos objetivo. El código apunta a corazoncodigo.me, la URL compartida fue lovecod.netlify.app y los metadatos del repositorio indican lovecode-eta.vercel.app; falta definir el origen oficial y probar DNS/HTTPS. |
+| 7. Validación funcional final (3 puntos) | **0/3**. CI, Pages y recursos locales validados. | Aceptación conectada, QR, PWA, accesibilidad y dispositivos objetivo. El host provisional `https://lovecode-mu.vercel.app/` ya fue indicado; falta comprobar su disponibilidad, DNS/HTTPS, cabeceras y CORS en el entorno real. El dominio propio se actualizará después de comprarlo. |
 
 ## Evidencia de CI y publicación
 
-Quality Checks #1091 sobre `main` (`8a9d3a8ee5b1c39da1c0445829016e7cd208f82a`) y GitHub Pages #126 terminaron correctamente:
+Quality Checks #1104 sobre `main` (`2987c5320511b8a73005638ca97b12f34d978da9`) terminó correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.
@@ -74,7 +74,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 4. Programar el worker de correo cada cinco minutos y probar un pedido de prueba, reintentos y clave idempotente de Resend.
 5. Ejecutar `npm run test:connected:readonly` contra el dominio definitivo y Supabase; luego realizar E2E conectados de pedidos, promociones, aprobación, seguimiento, regalo, fotos, ZIP y expiración.
 6. Mantener pagos manuales sin webhook firmado; afiliados siguen pausados hasta decidir alcance y RPC autorizadas.
-7. Definir un único origen público oficial (reconciliar canonical corazoncodigo.me, sitio Netlify compartido lovecod.netlify.app y homepage GitHub lovecode-eta.vercel.app), comprobar DNS/HTTPS, y completar QR/PWA, accesibilidad, rendimiento, Android/iOS/escritorio y rollback.
+7. Ejecutar `npm run test:connected:readonly` contra `https://lovecode-mu.vercel.app/`, comprobar DNS/HTTPS y cabeceras en Vercel, y completar QR/PWA, accesibilidad, rendimiento, Android/iOS/escritorio y rollback. Cuando se compre el dominio propio, actualizar canonical, sitemap, robots, CORS y redirecciones.
 
 ## Reglas de operación
 
