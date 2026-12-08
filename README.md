@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29 y #32–#41 integrados en main (`819685b564d9097cf8abc8ddf3e6684d7625c397`). Quality Checks #1060 y Pages #118 terminaron correctamente: 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2, PostgreSQL 17 y migraciones 004–015. Las tres Edge Functions están desplegadas y coinciden con main. Supabase Free se conserva.
+> Estado: PR #4–#18, #20–#24, #29 y #32–#42 integrados en main (`a526ee8e0e4d42a0ef0c6cb26e022962850e1815`). Quality Checks #1065 y Pages #119 terminaron correctamente: 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2, PostgreSQL 17 y migraciones 004–015. Las tres Edge Functions están desplegadas y coinciden con main. Supabase Free se conserva.
 
 ---
 
@@ -378,7 +378,7 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 Los PR #4–#18, #20–#24, #29 y #32–#39 están integrados en main. Las migraciones 012–015 y el instalador completo están sincronizados.
 
-Quality Checks #1060 sobre `819685b564d9097cf8abc8ddf3e6684d7625c397` y Pages #118 terminaron correctamente:
+Quality Checks #1065 sobre `a526ee8e0e4d42a0ef0c6cb26e022962850e1815` y Pages #119 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers de mantenimiento.
@@ -401,8 +401,8 @@ Supabase Free se mantiene. No se revelaron secretos ni se tocaron los objetos hi
 
 ## Estado operativo más reciente — 7 de diciembre de 2026
 
-- main: `819685b564d9097cf8abc8ddf3e6684d7625c397`; PR #32–#41 fusionadas.
-- Quality Checks #1060 y Pages #118 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17.
+- main: `a526ee8e0e4d42a0ef0c6cb26e022962850e1815`; PR #32–#42 fusionadas.
+- Quality Checks #1065 y Pages #119 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17.
 - El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
 - Las tres Edge Functions están desplegadas y coinciden byte por byte con main.
 - Vault está instalado, pero sin secretos registrados; pg_net no está instalado. No hay cron jobs de correo ni limpieza privada.

@@ -2,15 +2,15 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** main  
-**Última validación:** Quality Checks #1060 y Pages #118 correctos sobre el commit de referencia.  
-**Commit de referencia:** 819685b564d9097cf8abc8ddf3e6684d7625c397  
+**Última validación:** Quality Checks #1065 y Pages #119 correctos sobre el commit de referencia.  
+**Commit de referencia:** a526ee8e0e4d42a0ef0c6cb26e022962850e1815  
 **Objetivo:** terminar el producto y sus pruebas conectadas antes de la fase separada de preparación para producción. Mantener Supabase Free.
 
 ## Porcentajes de avance
 
 | Área | Avance estimado | Evidencia y límite |
 |---|---:|---|
-| Desarrollo del código | **100%** | CI #1060 y Pages #118 están verdes: 74 pruebas Node, 9 E2E Chromium, Deno 2, PostgreSQL 17, migraciones 004–015, SEO/PWA y verificaciones de recursos. |
+| Desarrollo del código | **100%** | CI #1065 y Pages #119 están verdes: 74 pruebas Node, 9 E2E Chromium, Deno 2, PostgreSQL 17, migraciones 004–015, SEO/PWA y verificaciones de recursos. |
 | Proyecto completo | **89%** | Se añadieron la cola de notificaciones, el trabajador de correo, la retención privada, migraciones 014/015, el despliegue de sus Edge Functions y la doble autorización de limpieza. |
 | Preparación para producción | **37%** | Faltan backup restaurable, rollback probado, configuración operativa de workers, pruebas conectadas, dominio y aceptación final. |
 
@@ -32,7 +32,7 @@ Desglose de los 15 puntos añadidos sobre la base del 74%: 3 por auditoría estr
 
 ## Evidencia de CI y publicación
 
-Quality checks #1060 sobre `819685b564d9097cf8abc8ddf3e6684d7625c397` y GitHub Pages #118 terminaron correctamente:
+Quality checks #1065 sobre `a526ee8e0e4d42a0ef0c6cb26e022962850e1815` y GitHub Pages #118 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.

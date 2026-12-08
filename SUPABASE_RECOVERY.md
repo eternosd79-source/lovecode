@@ -1,7 +1,7 @@
 # Recuperación segura de Supabase — CorazónCódigo
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
-**Estado:** auditoría de solo lectura posterior a PR #38–#41; commit de main 819685b564d9097cf8abc8ddf3e6684d7625c397.  
+**Estado:** auditoría de solo lectura posterior a PR #38–#42; commit de main a526ee8e0e4d42a0ef0c6cb26e022962850e1815.  
 **Objetivo:** preservar pedidos y enlaces históricos, mantener Supabase Free y completar los workers tras backup y preflight.
 
 ## Estado actual confirmado
@@ -122,7 +122,7 @@ Durante un restore en un proyecto nuevo, verifica con especial cuidado los defau
 
 ## Evidencia de CI/publicación
 
-Quality Checks #1060 sobre `819685b564d9097cf8abc8ddf3e6684d7625c397` y Pages #118 pasaron:
+Quality Checks #1065 sobre `a526ee8e0e4d42a0ef0c6cb26e022962850e1815` y Pages #119 pasaron:
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para tres Edge Functions y helpers.
 - PostgreSQL 17, replay 004–015 y regresiones de outbox/reintentos, cron, retención y doble autorización.

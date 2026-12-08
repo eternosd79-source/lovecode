@@ -10,8 +10,8 @@
 
 ## Estado actual — 7 de diciembre de 2026
 
-- main está en `819685b564d9097cf8abc8ddf3e6684d7625c397`; PR #32–#41 fusionadas.
-- Quality Checks #1060 y Pages #118 pasaron: 74/74 Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17 con migraciones 004–015.
+- main está en `a526ee8e0e4d42a0ef0c6cb26e022962850e1815`; PR #32–#42 fusionadas.
+- Quality Checks #1065 y Pages #119 pasaron: 74/74 Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17 con migraciones 004–015.
 - El ledger remoto registra 002–015 y la migración base `20260413215000_init_schema`.
 - `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 están activas y coinciden con main.
 - Vault no tiene secretos registrados y pg_net no está instalado. No existen schedulers para correo o limpieza privada; los workers están desplegados pero aún no operativos.
