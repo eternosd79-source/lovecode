@@ -2,8 +2,8 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Base auditada en main:** `2987c5320511b8a73005638ca97b12f34d978da9` (PR #51 y #52 integradas); la entrega de código/contenido permanece completa y la nueva validación de preflight y host provisional está integrada.  
-**Validación de main:** Quality Checks #1104 finalizó correctamente, incluida la suite de seguridad, E2E Chromium, Deno 2 y PostgreSQL 17. Build y despliegue de Cloudflare Workers y Supabase Preview también reportaron éxito en el commit de cierre #52.  
+**Base auditada en main:** `c2fef52698ca1c7beb19c677cfe5745d5cb59054` (PR #51–#53 integradas); el host Vercel provisional, los ajustes SEO y la configuración de cabeceras para Vercel están integrados.  
+**Validación de main:** Quality Checks #1106 pasó (79 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17). El build de GitHub Pages, Cloudflare Workers y el deployment de Vercel también reportaron éxito en el commit `c2fef526`.  
 **Objetivo:** mantener separado el cierre de entregables de software, catálogo, UX, contenido, pruebas locales y documentación de la preparación operativa para producción. Supabase permanece en Free.
 
 ## Porcentajes de avance
@@ -34,9 +34,9 @@
 
 ## Evidencia de CI y publicación
 
-Quality Checks #1104 sobre `main` (`2987c5320511b8a73005638ca97b12f34d978da9`) terminó correctamente:
+Quality Checks #1106 sobre `main` (`c2fef52698ca1c7beb19c677cfe5745d5cb59054`) terminó correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
-- 74/74 pruebas Node y 9/9 E2E Chromium.
+- 79/79 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.
 - PostgreSQL 17 reproduce migraciones 004–015 y sus regresiones.
 - Pruebas de outbox/reintentos, permisos, cron, retención, referencias privadas y doble activación.
@@ -52,7 +52,7 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free.
 - `affiliate_summary` y `orders_with_time_left` usan `security_invoker=true`.
 - Cron existente: `cleanup-gift-delivery-rate-limits` (17 * * * *), `expire_old_orders` (diario), `expire-lovecode-orders` (cada hora).
 - Inventario Storage de solo lectura (7 dic 2026): `music_library` público (30 objetos, sin límite/MIME allowlist reportado); `user_uploads` público (10 objetos históricos, 5 MB, JPEG/PNG/WebP/GIF); `gift_photos_private` privado (0 objetos, 5 MB, JPEG/PNG/WebP/GIF). Total: 40 objetos. Preservar todos y guardar también la configuración de los tres buckets.
-- `send-order-email` v2, `cleanup-orphaned-gift-photos` v2 y `get-gift-content` v1 están activas; las tres fuentes desplegadas coinciden byte por byte con main.
+- `send-order-email` v2, `cleanup-orphaned-gift-photos` v2 y `get-gift-content` v1 están ACTIVE. Las dos primeras fuentes coinciden con main; `get-gift-content` todavía conserva el fallback CORS anterior en el entorno remoto y requiere despliegue después del backup/restauración.
 - `order_notification_outbox` existe con RLS y sin SELECT directo para navegador; tiene 0 filas. Los 2 pedidos pendientes existentes no fueron retroencolados; nuevas inserciones elegibles sí activan el trigger.
 - Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen los jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`.
 - Por ello, las funciones están desplegadas pero envío y limpieza programados aún no operan. El código exige secretos de servidor y activación explícita.
