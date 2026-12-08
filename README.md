@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> **Estado (7 de diciembre de 2026, hora de Ecuador):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos ponderados). URL pública provisional: `https://lovecode-mu.vercel.app/`; el dominio propio se comprará más adelante. `main` está en `52880026` (PR #55 integrada). Quality Checks #1112 terminó correctamente; la ejecución cuantificada #1106 registró 79/79 pruebas Node y 9/9 E2E Chromium, además de Deno 2 y PostgreSQL 17. El estado de Vercel para `main` reportó éxito, pero el preflight HTTP/HTTPS/CORS conectado sigue pendiente. Las tres Edge Functions están activas en versión 2 y sus fuentes desplegadas coinciden con `main`. Supabase permanece en el plan Free.
+> **Estado (7 de diciembre de 2026, hora de Ecuador):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software; preparación para primera venta manual **58%** (14/24 puntos). Venta con pago comprobado por el propietario, aprobación manual y entrega por WhatsApp. URL provisional: `https://lovecode-mu.vercel.app/`; dominio propio más adelante. `main` verificado en `94854713176eeadbd7bd2e6c1d9eee01fc811221`; Quality Checks #1119 pasó. Vercel reporta deployment `READY` y alias verificado. Supabase continúa Free y `ACTIVE_HEALTHY`. Bloqueos: asignar de forma segura el rol admin al propietario, backup/restauración, preflight y prueba conectada.
 
 ---
 
@@ -16,6 +16,7 @@
 4. [Setup Local](#setup-local)
 5. [Deploy](#deploy)
 6. [Seguridad](#seguridad)
+7. [Venta manual](#venta-manual)
 7. [Contribuir](#contribuir)
 8. [FAQ](#faq)
 
@@ -66,6 +67,12 @@
 - 🎬 Previsualización en tiempo real
 
 ---
+
+## Venta manual
+
+La primera versión funciona con revisión humana del pago: el comprador crea su pedido, paga por transferencia o por el método publicado y envía el comprobante por WhatsApp. **El propietario verifica que los fondos estén acreditados en su cuenta y aprueba manualmente desde `/admin.html`.** La activación y el vencimiento los aplica Supabase en el servidor; después se entrega el enlace/QR o el ZIP correspondiente por WhatsApp.
+
+No hay aprobación automática ni webhook de pago. Consulta [MANUAL_SALES_LAUNCH.md](MANUAL_SALES_LAUNCH.md) para el procedimiento y los bloqueos previos a la primera venta. Supabase se mantiene en Free.
 
 ## 🏗️ Arquitectura
 
