@@ -106,7 +106,7 @@ La copia de PostgreSQL no recrea Edge Functions, secretos, ajustes de Auth, API 
 
 - Outbox tiene RLS; anon/authenticated no tienen SELECT directo. RPC de claim/mark no son ejecutables por anon/authenticated; service_role puede invocarlas.
 - Migración 013 elimina el índice redundante `referrals.affiliate_id` y el solapamiento SELECT de `templates`.
-- Advisor mantiene 15 avisos de funciones SECURITY DEFINER y uno de protección de contraseñas filtradas desactivada (no incluida en Free). La consulta SQL read-only verificó que las cinco RPC administrativas fijan `search_path`, bloquean `anon` y comprueban `is_app_admin()`; cinco RPC públicas permiten `anon` de forma intencional para pedido, regalo, contador agregado, seguimiento y validación de promociones. No se modificaron grants.
+- Advisor mantiene 15 avisos de funciones SECURITY DEFINER y uno de protección de contraseñas filtradas desactivada (no incluida en Free). La consulta SQL read-only verificó que las cinco RPC administrativas fijan `search_path`, bloquean `anon` y lanzan `No autorizado` si `is_app_admin()` es falso; ese helper valida el claim `app_metadata.role=admin`, nunca `user_metadata`. Cinco RPC públicas permiten `anon` de forma intencional para pedido, regalo, contador agregado, seguimiento y validación de promociones. No se modificaron grants.
 - No se leyeron valores de Edge Secrets, Resend ni Vault.
 
 ## Evidencia de CI/publicación
