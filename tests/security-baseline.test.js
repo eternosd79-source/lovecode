@@ -54,7 +54,7 @@ const core = read("js/cc-core.js");
 
 
 test("gift delivery CORS is allowlisted and the email worker rejects browser requests", () => {
-  assert.ok(giftContentFunction.includes('"https://corazoncodigo.me"'));
+  assert.ok(giftContentFunction.includes('"https://lovecode-mu.vercel.app"'));
   assert.ok(giftContentFunction.includes('Deno.env.get("ALLOWED_ORIGINS")'));
   assert.doesNotMatch(giftContentFunction, /https:\/\/lovecod\.netlify\.app/);
   assert.match(emailFunction, /req\.headers\.has\("origin"\)/);
