@@ -1,8 +1,8 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 7 de diciembre de 2026 (hora de Ecuador):** PR #44–#49 están integradas en `main`; el commit auditado es `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a`. Quality Checks #1091 y Pages #126 terminaron correctamente; Cloudflare Workers Build y Supabase Preview también reportaron éxito. La suite validada incluye 74 pruebas Node, 9 E2E Chromium, Deno 2 y PostgreSQL 17. Desarrollo del código 100%; proyecto completo 100% en alcance de software y pruebas locales; preparación para producción **58% (15/26 puntos ponderados)**, corregida desde el valor previo que no coincidía con la suma del desglose. Quedan backup/restore real, configuración de pg_net/Vault y workers, E2E conectados, rollback y aceptación del dominio. Supabase Free se mantiene.
+**Estado actual — 7 de diciembre de 2026 (hora de Ecuador):** PR #44–#52 están integradas en `main`; el commit auditado es `2987c5320511b8a73005638ca97b12f34d978da9`. Quality Checks #1104 terminó correctamente, con seguridad, E2E Chromium, Deno 2 y PostgreSQL 17; el build, despliegue de Workers y Supabase Preview también reportaron éxito. La URL pública provisional seleccionada es `https://lovecode-mu.vercel.app/`; la conexión HTTP/DNS y el preflight real aún deben verificarse. Desarrollo del código 100%; proyecto completo 100% en alcance de software y pruebas locales; preparación para producción **58% (15/26 puntos ponderados)**. Quedan backup/restore real, configuración de pg_net/Vault y workers, E2E conectados, rollback y aceptación final. El dominio propio se comprará más adelante. Supabase Free se mantiene.
 
-Quality Checks #1091 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. La configuración versionada usa `corazoncodigo.me` como canonical, dominio del sitemap y origen CORS predeterminado. La documentación de despliegue aún marca la verificación DNS del dominio personalizado como pendiente; el panel DNS/hosting no se ha podido comprobar desde esta auditoría. Antes de la aceptación final, confirma el dominio que se publicará y alinea canonical, sitemap, `robots.txt`, HTTPS y `ALLOWED_ORIGINS` con ese host. Si se mantiene una URL de Netlify distinta, debe permitirse explícitamente en el CORS de Edge Functions mediante un secreto configurado de forma segura; no leer ni compartir su valor.
+Quality Checks #1104 valida el código y las regresiones locales. El canonical, `og:url`, sitemap, `robots.txt` y origen CORS predeterminado ahora usan `https://lovecode-mu.vercel.app`. Se añadió `vercel.json` porque Vercel no consume el archivo `_headers` de Netlify: la configuración Vercel reproduce las cabeceras globales y las reglas `noindex` de páginas privadas; CI las comprueba. La conexión efectiva de la URL, HTTPS, DNS y cabeceras debe confirmarse con `npm run test:connected:readonly`. Netlify continúa generando vistas previas de PR; no se considera el host público. Cuando se compre el dominio propio, se deben actualizar canonical, sitemap, `robots.txt`, `og:url`, el origen CORS y las redirecciones en un solo cambio coordinado. No cambiar secretos remotos sin backup.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
@@ -10,19 +10,19 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
-Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. Quality Checks #1091 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
+Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. Quality Checks #1104 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
 
 ## 1. Plataforma y publicación estática
 
-El sitio está construido con HTML, CSS y JavaScript vanilla. Para una publicación estática en Netlify:
+El sitio está construido con HTML, CSS y JavaScript vanilla. La URL pública provisional elegida es `https://lovecode-mu.vercel.app/` y el repositorio incluye `vercel.json` en la raíz para configurar las cabeceras que Vercel debe entregar. La configuración de proyecto (rama de producción, raíz y resultado del último deployment) debe confirmarse en el panel de Vercel; no fue accesible desde esta auditoría.
 
-- Base directory: raíz del repositorio.
-- Build command: vacío (no existe un paso de bundling).
-- Publish directory: `.`.
-- Asegúrate de que Netlify publica el archivo `_headers`.
-- Mantén HTTPS activo y redirige HTTP a HTTPS.
+- Mantener como raíz de publicación la raíz del repositorio, donde se encuentran `index.html`, los recursos, el sitemap y `vercel.json`.
+- `vercel.json` aplica HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options` y `Permissions-Policy`, además de `noindex` para los documentos internos.
+- El archivo `_headers` se conserva para las vistas previas Netlify; Vercel usa `vercel.json`.
+- Mantener HTTPS activo y comprobar la redirección HTTP a HTTPS en el host.
+- Netlify genera Deploy Previews de PR, pero no es la URL pública seleccionada.
 
-El `package.json` añadido se utiliza para pruebas, no compila el sitio.
+El `package.json` se utiliza para pruebas; no compila el sitio.
 
 ### Respaldo obligatorio en el plan Free
 
@@ -50,7 +50,7 @@ Las migraciones 008–015 incorporan tokens privados/compartibles, RLS, permisos
 
 El navegador solo debe recibir datos públicos: URL de Supabase, clave publishable, enlace de pago público y número público de WhatsApp.
 
-Nunca expongas estas variables en Netlify como código descargable ni en archivos JavaScript:
+Nunca expongas estas variables en Vercel/Netlify como código descargable ni en archivos JavaScript:
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `sb_secret_...`
 - `RESEND_API_KEY`
@@ -58,7 +58,7 @@ Nunca expongas estas variables en Netlify como código descargable ni en archivo
 
 Los secretos de la función `send-order-email` se configuran en Supabase Edge Function Secrets. La función requiere `EDGE_SHARED_SECRET` y no debe invocarse directamente desde el navegador. Migration 014 y send-order-email v2 implementan outbox y trabajador server-to-server. Falta instalar pg_net, configurar Vault/Edge secrets, programar el job cada cinco minutos y probar un pedido. El navegador no invoca esa función.
 
-La configuración `window.__ENV` solo se utiliza si existe un paso de inyección en el despliegue. Las variables de Netlify no se convierten automáticamente en variables JavaScript del navegador en un sitio estático. Las funciones Edge usan `https://corazoncodigo.me` como origen CORS predeterminado. Si se publica en otro dominio, configura `ALLOWED_ORIGINS` con una lista separada por comas en Edge Function Secrets; no añadas dominios no controlados.
+La configuración `window.__ENV` solo se utiliza si existe un paso de inyección en el despliegue. Las variables de Vercel/Netlify no se convierten automáticamente en variables JavaScript del navegador en un sitio estático. El código de `get-gift-content` en `main` ahora usa `https://lovecode-mu.vercel.app` como fallback CORS; si existe un secreto `ALLOWED_ORIGINS`, este sustituye el fallback y debe incluir ese origen. La función Edge ya desplegada en Supabase todavía conserva el código anterior: no se ha desplegado este cambio ni se leyó o modificó el secreto remoto. Cuando se compre el dominio propio, añade el nuevo origen mediante el procedimiento seguro tras backup; no publiques secretos ni incluyas hosts que no controles.
 
 ## 4. Pagos y operación administrativa
 
@@ -66,14 +66,15 @@ El navegador no tiene permisos directos sobre la tabla `orders`; el administrado
 
 Afiliados siguen pausados. El correo ya tiene outbox y worker desplegado pero aún no envía: pg_net no está instalado, Vault está vacío y no existe scheduler. Los pagos siguen manuales hasta integrar un webhook firmado.
 
-### Reconciliación de dominio pendiente — no cambiar automáticamente
+### Dominio público provisional confirmado
 
-La auditoría encontró tres referencias distintas que deben reconciliarse antes de la prueba final:
-- Canonical, sitemap, `robots.txt` y origen CORS predeterminado del código: `https://corazoncodigo.me`.
-- URL de despliegue compartida anteriormente para el sitio: `https://lovecod.netlify.app`; la integración GitHub/Netlify del proyecto `lovecod` genera Deploy Previews bajo `*.netlify.app`.
-- El metadata público del repositorio GitHub declara como homepage `https://lovecode-eta.vercel.app`, que puede ser un dato heredado y no demuestra por sí solo un despliegue activo.
+El propietario del proyecto confirmó que `https://lovecode-mu.vercel.app/` será la dirección pública mientras compra su dominio propio. Esta dirección ya está aplicada en canonical, Open Graph, sitemap, `robots.txt` y en el código fuente del fallback CORS de `get-gift-content`. El cambio del fallback aún debe desplegarse en Supabase después del backup/restauración.
 
-El Deploy Preview de la PR #52 confirma la integración Netlify y el procesamiento de `_headers`, pero no identifica cuál de las tres direcciones es el host de producción definitivo. No cambiar canonical, sitemap, DNS, redirect rules ni `ALLOWED_ORIGINS` hasta que se determine el origen oficial. La URL de Deploy Preview no debe añadirse como origen de producción. Una vez definido el host, ejecuta `npm run test:connected:readonly` con ese `PUBLIC_SITE_URL` y ajusta los orígenes CORS solo a hosts controlados.
+La referencia anterior `corazoncodigo.me` ha sido retirada de la configuración SEO/CORS activa. La URL `lovecod.netlify.app` corresponde a la integración de vistas previas Netlify, no al host público elegido. El metadata del repositorio GitHub todavía puede mostrar `lovecode-eta.vercel.app`; no es la URL fuente para canonical ni sitemap y queda pendiente actualizar esa ficha desde la configuración del repositorio.
+
+El archivo `vercel.json` reproduce en Vercel las cabeceras que antes se definían únicamente en `_headers` para Netlify, incluyendo siete rutas internas con `noindex`. CI contiene una prueba para evitar que ambas reglas se pierdan.
+
+La URL provisional aún debe superar el preflight conectado (respuesta HTTP, HTTPS, cabeceras y CORS). Cuando se compre el dominio propio, coordina en una sola entrega el dominio de Vercel, DNS y HTTPS, canonical y Open Graph de las seis páginas públicas, sitemap, `robots.txt`, `ALLOWED_ORIGINS`, QR general y redirecciones desde la URL provisional.
 
 ## Preflight conectado de solo lectura
 
@@ -89,7 +90,7 @@ Usa solamente una clave publishable/anon. El script rechaza claves `sb_secret_` 
 
 En PowerShell (sustituye los valores por los del proyecto; no guardes el archivo con valores reales):
 ```powershell
-$env:PUBLIC_SITE_URL = "https://<dominio-publico-final>"
+$env:PUBLIC_SITE_URL = "https://lovecode-mu.vercel.app"
 $env:SUPABASE_URL = "https://<project-ref>.supabase.co"
 $env:SUPABASE_PUBLISHABLE_KEY = "<publishable-key>"
 npm run test:connected:readonly
@@ -128,13 +129,13 @@ En el entorno local de pruebas, además, completa:
 2. Haz backup de Supabase.
 3. Aplica la migración en el clon local PostgreSQL 17 y guarda evidencias de las pruebas.
 4. Fusiona el pull request a `main` solo tras revisión.
-5. Despliega Netlify y prueba una compra de extremo a extremo.
+5. Confirma en Vercel que el deployment de `main` está Ready y prueba el preflight; después realiza el recorrido de compra de extremo a extremo con datos de prueba.
 6. Monitorea errores, pedidos, almacenamiento y políticas.
 7. Ten preparado rollback de frontend y procedimiento de recuperación de base de datos.
 
 ## 7. Limitaciones conocidas
 
-- `music_library` conserva 30 objetos públicos de la biblioteca de audio; `user_uploads` queda público para los 10 enlaces históricos heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE y coinciden con main. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
+- `music_library` conserva 30 objetos públicos de la biblioteca de audio; `user_uploads` queda público para los 10 enlaces históricos heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE. El código remoto de get-gift-content todavía no incorpora el nuevo fallback CORS de main; su despliegue queda bloqueado hasta completar backup/restauración. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI incluye E2E locales de interfaz y Service Worker, pero no equivale a E2E conectados a Supabase real ni a un pentest.
 - El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La experiencia `?promo=regalo` está cubierta por E2E local; falta verificarla en el dominio personalizado y con integración publicada.
@@ -156,8 +157,8 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 ## Almacenamiento privado, entrega y rate limiting (migraciones 010–012)
 
 1. La lectura de solo lectura del proyecto activo confirmó tres buckets: music_library público con 30 objetos, user_uploads público con 10 objetos históricos y gift_photos_private privado y vacío. El ledger remoto registra 010 y 011. No reejecutes esas migraciones.
-2. En la instancia activa get-gift-content ya aparece como ACTIVE y su contenido coincide con el repositorio. No la vuelvas a desplegar por rutina; verifica versión, variables de entorno y CORS autorizado.
-3. Confirma presencia/configuración de SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GIFT_RATE_LIMIT_SECRET (si se usa) y ALLOWED_ORIGINS desde un contexto servidor autorizado. Esta revisión no leyó ni reveló los valores. Nunca copies secretos a Netlify ni al navegador.
+2. En la instancia activa get-gift-content aparece como ACTIVE, pero el contenido remoto todavía no coincide con `main` por el cambio del origen provisional. No la redespliegues hasta completar el backup/restauración; después verifica versión, variables de entorno y CORS autorizado.
+3. Confirma presencia/configuración de SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GIFT_RATE_LIMIT_SECRET (si se usa) y ALLOWED_ORIGINS desde un contexto servidor autorizado. Esta revisión no leyó ni reveló los valores. Nunca copies secretos a Vercel/Netlify ni al navegador.
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
 5. Prueba una foto nueva en el entorno de integración local: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
 6. Los 10 archivos históricos observados en user_uploads permanecen públicos para no romper regalos ya compartidos. El bucket privado sigue vacío. cleanup-orphaned-gift-photos solo opera en gift_photos_private con retención de 90 días, modo dry-run por defecto y doble activación. No habilitar borrado hasta revisar un dry-run real.

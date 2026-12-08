@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /*?*
 
-Sitemap: https://corazoncodigo.me/sitemap.xml
+Sitemap: https://lovecode-mu.vercel.app/sitemap.xml
