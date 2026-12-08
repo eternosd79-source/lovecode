@@ -106,7 +106,7 @@ Estas exportaciones son archivos de custodia, no una restauración probada. No h
 Además de los bytes de los objetos, guarda el inventario de configuración de buckets, porque el dump de base de datos omite los esquemas gestionados de Storage y no reconstruye por sí solo los buckets. Esta consulta es de solo lectura y produce un JSON que se conserva fuera del repositorio:
 
 ```powershell
-psql "$env:SUPABASE_DB_URL" -X -t -A -c "select coalesce(jsonb_agg(jsonb_build_object('id', id, 'public', public, 'file_size_limit', file_size_limit, 'allowed_mime_types', allowed_mime_types) order by id), '[]'::jsonb) from storage.buckets" > ../lovecode-backups/storage-buckets.json
+psql "$env:SUPABASE_DB_URL" -X -t -A -c "select coalesce(jsonb_agg(to_jsonb(b) order by b.id), '[]'::jsonb) from storage.buckets b" > ../lovecode-backups/storage-buckets.json
 ```
 
 Revisa que el JSON enumere exactamente `music_library`, `user_uploads` y `gift_photos_private`, y conserva sus límites, MIME allowlists, versión y configuración lifecycle. No ejecutes INSERT/UPDATE sobre `storage.buckets` ni cambies permisos durante esta fase de respaldo.
