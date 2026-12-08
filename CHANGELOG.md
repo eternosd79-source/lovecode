@@ -1,3 +1,10 @@
+## Validación final del cierre y documentación — 7 de diciembre de 2026
+
+- PR #48 integrada en `main`: `e65a5713d9834c44e35d646f08284b67a0c1bc12`.
+- Quality Checks #1089, Pages #125, Cloudflare Workers Build `1cb1df24-57d1-42da-9c92-fece1038317d` y Supabase Preview terminaron correctamente sobre ese commit.
+- La suite de main pasó JavaScript/seguridad, E2E Chromium, Deno 2, PostgreSQL 17 y las regresiones de migraciones.
+- Proyecto completo 100% en el alcance definido; preparación para producción se mantiene en 37%, porque falta crear/exportar el backup real y probar restauración local.
+- Se mantiene Supabase Free; no se han cambiado grants, secretos, workers ni datos remotos.
 ## Clasificación de avisos de seguridad Supabase — 8 de diciembre de 2026
 
 - El Security Advisor no devuelve hallazgos críticos y los chequeos de salud no devuelven incidencias.

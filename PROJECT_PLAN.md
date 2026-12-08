@@ -2,8 +2,8 @@
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
 **Rama principal:** `main`  
-**Commit integrado:** `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6` (PR #45).  
-**Validación de ese commit:** Quality Checks #1078, GitHub Pages #122, Cloudflare Workers Build `31082fba-4150-4f17-accf-4d6c720a590c` y Supabase Preview finalizaron correctamente.  
+**Último commit:** `e65a5713d9834c44e35d646f08284b67a0c1bc12` (PR #48 documental); la última entrega de código/contenido es `0afdbf4bc9a7b924f3805283d17fdfe9cc1828b6` (PR #45).  
+**Validación del último commit:** Quality Checks #1089, GitHub Pages #125, Cloudflare Workers Build `1cb1df24-57d1-42da-9c92-fece1038317d` y Supabase Preview finalizaron correctamente.  
 **Objetivo:** mantener separado el cierre de entregables de software, catálogo, UX, contenido, pruebas locales y documentación de la preparación operativa para producción. Supabase permanece en Free.
 
 ## Porcentajes de avance
@@ -11,7 +11,7 @@
 | Área | Avance | Alcance que mide |
 |---|---:|---|
 | Desarrollo del código | **100%** | Funcionalidades y lógica implementadas; CI de main valida JavaScript, seguridad, E2E locales, Edge Functions y migraciones en PostgreSQL 17. |
-| Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos neutrales de la portada y de seis experiencias de propuesta, controles de seguridad en código, documentación y pruebas automatizadas. Todos estos entregables están incluidos en `main`; la PR #45 fue integrada tras CI completo y revisión de las 46 páginas HTML. |
+| Proyecto completo | **100%** | Entregables de esta versión: catálogo de 31 experiencias, personalización y checkout, seguimiento y promoción QR general, interfaz responsive/PWA, textos neutrales de la portada y de seis experiencias de propuesta, controles de seguridad en código, documentación y pruebas automatizadas. Todos estos entregables están incluidos en `main`; la PR #45 fue integrada tras CI completo y revisión de las 46 páginas HTML. Las PR #46–#48 completaron la sincronización documental del estado, el inventario de backup y la clasificación de avisos. |
 | Preparación para producción | **37%** | Fase separada: backup restaurable, restauración probada, configuración de secretos y workers, E2E conectados, dominio, rollback y aceptación final. |
 
 **Regla para no mezclar porcentajes:** el 89% anterior era una estimación manual que incluía tareas operativas que dependen de credenciales, DNS y servicios externos. Esas tareas no son trabajo de implementación del producto y se trasladan a la fase de preparación para producción, que sigue en 37%. El 100% del proyecto significa que los entregables de software de esta versión están implementados y que las pruebas locales automatizadas pasan; no significa que los servicios conectados estén operando ni que el sitio esté listo para recibir clientes reales.
@@ -34,7 +34,7 @@
 
 ## Evidencia de CI y publicación
 
-Quality checks #1069 sobre la base de main posterior al PR #44 y GitHub Pages #121 terminaron correctamente:
+Quality Checks #1089 sobre `main` (`e65a5713d9834c44e35d646f08284b67a0c1bc12`) y GitHub Pages #125 terminaron correctamente:
 - 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para las tres Edge Functions y helpers.
