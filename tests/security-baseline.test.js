@@ -53,12 +53,13 @@ const affiliates = read("js/affiliates.js");
 const core = read("js/cc-core.js");
 
 
-test("Edge Functions default to the canonical production origin and support explicit overrides", () => {
-  for (const source of [giftContentFunction, emailFunction]) {
-    assert.ok(source.includes('"https://corazoncodigo.me"'));
-    assert.ok(source.includes('Deno.env.get("ALLOWED_ORIGINS")'));
-    assert.doesNotMatch(source, /https:\/\/lovecod\.netlify\.app/);
-  }
+test("gift delivery CORS is allowlisted and the email worker rejects browser requests", () => {
+  assert.ok(giftContentFunction.includes('"https://corazoncodigo.me"'));
+  assert.ok(giftContentFunction.includes('Deno.env.get("ALLOWED_ORIGINS")'));
+  assert.doesNotMatch(giftContentFunction, /https:\/\/lovecod\.netlify\.app/);
+  assert.match(emailFunction, /req\.headers\.has\("origin"\)/);
+  assert.match(emailFunction, /x-edge-secret/);
+  assert.doesNotMatch(emailFunction, /Access-Control-Allow-Origin/);
 });
 
 test("expired gifts are blocked before the scheduled expiry job runs", () => {
@@ -586,13 +587,17 @@ test("service worker does not store Supabase API responses", () => {
   assert.match(serviceWorker, /url\.origin === self\.location\.origin/);
 });
 
-test("privileged email function requires a server-only secret", () => {
+test("privileged email worker requires a server-only secret and stable provider idempotency", () => {
   assert.ok(emailFunction.includes("EDGE_SHARED_SECRET"));
-  assert.ok(emailFunction.includes("if (!edgeSecret)"));
-  assert.match(emailFunction, /constantTimeEqual\(incomingSecret, edgeSecret\)/);
-  assert.match(emailFunction, /function escapeHtml/);
-  assert.ok(emailFunction.includes("Server notification is not configured"));
-  assert.match(emailFunction, /jsonResponse\(\{ error: "Server notification is not configured" \}, 503, origin\)/);
+  assert.match(emailFunction, /if \(!expectedSecret\)/);
+  assert.match(emailFunction, /constantTimeEqual\(suppliedSecret, expectedSecret\)/);
+  assert.ok(emailFunction.includes("escapeHtml"));
+  assert.ok(emailFunction.includes("makeOrderNotificationIdempotencyKey"));
+  assert.match(emailFunction, /Idempotency-Key/);
+  assert.match(emailFunction, /claim_order_notifications/);
+  assert.match(emailFunction, /mark_order_notification_sent/);
+  assert.match(emailFunction, /mark_order_notification_failed/);
+  assert.match(emailFunction, /Server-to-server requests only/);
 });
 
 test("browser no longer writes telemetry directly to protected tables", () => {
@@ -618,16 +623,25 @@ test("bootstrap SQL embeds current migrations without copy drift", () => {
   const i11 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 011");
   const h11 = bootstrapSchema.lastIndexOf("-- ============================================================", i11);
   const i12 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 012");
-  const i13 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 013");
   const h12 = bootstrapSchema.lastIndexOf("-- ============================================================", i12);
+  const i13 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 013");
   const h13 = bootstrapSchema.lastIndexOf("-- ============================================================", i13);
-  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 && h12 > h11 && i12 > i11 && h13 > h12 && i13 > i12);
+  const i14 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 014");
+  const h14 = bootstrapSchema.lastIndexOf("-- ============================================================", i14);
+  const i15 = bootstrapSchema.lastIndexOf("CORAZONCODIGO / LOVECODE — MIGRATION 015");
+  const h15 = bootstrapSchema.lastIndexOf("-- ============================================================", i15);
+
+  assert.ok(h8 >= 0 && h9 > h8 && h10 > h9 && h11 > h10 &&
+    h12 > h11 && h13 > h12 && h14 > h13 && h15 > h14 &&
+    i15 > i14, "bootstrap includes migrations 008–015 in order");
   assert.equal(bootstrapSchema.slice(h8, h9).trim(), migration.trim());
   assert.equal(bootstrapSchema.slice(h9, h10).trim(), orderAccessMigration.trim());
   assert.equal(bootstrapSchema.slice(h10, h11).trim(), privatePhotoMigration.trim());
   assert.equal(bootstrapSchema.slice(h11, h12).trim(), giftRuntimeMigration.trim());
   assert.equal(bootstrapSchema.slice(h12, h13).trim(), cronFixMigration.trim());
-  assert.equal(bootstrapSchema.slice(h13).trim(), advisorCleanupMigration.trim());
+  assert.equal(bootstrapSchema.slice(h13, h14).trim(), advisorCleanupMigration.trim());
+  assert.equal(bootstrapSchema.slice(h14, h15).trim(), notificationOutboxMigration.trim());
+  assert.equal(bootstrapSchema.slice(h15).trim(), photoRetentionMigration.trim());
 });
 
 test("homepage displays only an aggregate paid-order count", () => {
