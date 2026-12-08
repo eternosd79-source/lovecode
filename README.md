@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos de las etapas ponderadas en `PROJECT_PLAN.md`). URL pública provisional indicada: `https://lovecode-mu.vercel.app/` (se migrará al dominio propio cuando se compre). Base auditada de `main`: `2987c53` (PR #51 y #52 integradas). Quality Checks #1104 pasó; el despliegue Vercel del dominio debe confirmarse con el preflight conectado; la suite incluye 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Las tres Edge Functions siguen activas; el ajuste de CORS de `get-gift-content` para el host Vercel está integrado en el código, pero requiere despliegue remoto después del backup/restauración. Los workers de correo y limpieza también requieren configuración operativa. Supabase Free se conserva. El 100% del proyecto no significa que el sistema esté listo para recibir clientes reales.
+> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **58%** (15/26 puntos ponderados). URL pública provisional: `https://lovecode-mu.vercel.app/` (se actualizará cuando se compre el dominio propio). `main` auditada en `c2fef526` (PR #53 integrada). Quality Checks #1106 pasó con 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; Vercel reportó deployment completed y Cloudflare Workers/Pages también pasaron. El preflight HTTP/HTTPS/CORS real sigue pendiente. Las tres Edge Functions siguen activas, pero el código remoto de `get-gift-content` aún conserva el fallback anterior y se debe desplegar tras backup/restauración. Supabase Free se conserva; no se ha modificado el proyecto remoto.
 
 ---
 
@@ -376,38 +376,20 @@ Este QR no identifica a quien lo distribuye ni guarda atribución personal. El Q
 
 ### Estado de publicación — 7 de diciembre de 2026
 
-Los PR #4–#18, #20–#24, #29 y #32–#39 están integrados en main. Las migraciones 012–015 y el instalador completo están sincronizados.
+PR #44–#53 están integradas en `main`. La última entrega de publicación se validó en `c2fef52698ca1c7beb19c677cfe5745d5cb59054`.
 
-Quality Checks #1065 sobre `a526ee8e0e4d42a0ef0c6cb26e022962850e1815` y Pages #119 terminaron correctamente:
-- 70 archivos JavaScript, 12 bloques inline en 46 HTML, 143 recursos locales y 31 miniaturas.
-- 74/74 pruebas Node y 9/9 E2E Chromium.
-- Deno 2 para las tres Edge Functions y helpers de mantenimiento.
-- PostgreSQL 17 con replay 004–015 y regresiones de outbox, reintentos, cron, retención y doble activación.
-- SEO/PWA, referencias Actions fijadas por SHA y runner SQL limitado a PostgreSQL local.
-
-Auditoría Supabase posterior a la publicación:
-- El ledger remoto registra 002–015 y `20260413215000_init_schema`.
-- `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 están activas; las tres fuentes coinciden byte por byte con main.
-- `order_notification_outbox` existe y tiene 0 filas. Los 2 pedidos pendientes existentes no fueron retroencolados.
-- Vault está instalado, pero no tiene secretos registrados; `pg_net` no está instalado. No hay schedulers para correo ni limpieza privada.
-- `gift_photos_private` es privado y está vacío; `user_uploads` conserva 10 objetos históricos intactos.
-- El cron de rate limits sigue activo; los jobs nuevos de correo y fotos aún no están creados.
-
-El desarrollo del código y el proyecto completo están en **100%** dentro de su alcance. La preparación para producción está en **58%** (15/26 puntos de la tabla ponderada de `PROJECT_PLAN.md`). Restan backup/restauración comprobados, pg_net/Vault, activación de workers, E2E conectados y aceptación final del dominio/QR/PWA.
-
-Supabase Free se mantiene. No se revelaron secretos ni se tocaron los objetos históricos.
-
-**Estado:** código 100%; proyecto 100%; preparación para producción 58%. Las funciones están desplegadas, pero los workers aún no están operativos por falta de pg_net/Vault secrets y schedulers. Producción no está lista.
-
-## Estado operativo más reciente — 7 de diciembre de 2026
-
-- Base auditada de main: `8a9d3a8ee5b1c39da1c0445829016e7cd208f82a`; PR #44–#49 fusionadas.
-- Quality Checks #1091 y Pages #126 pasaron: 74/74 Node, 9/9 E2E, Deno 2 y PostgreSQL 17; Cloudflare Workers Build y Supabase Preview también finalizaron correctamente.
+- Quality Checks #1106: 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; todas pasaron.
+- El build de GitHub Pages, Cloudflare Workers y el deployment de Vercel reportaron éxito.
+- La URL pública provisional confirmada es `https://lovecode-mu.vercel.app/`; el dominio propio se comprará más adelante.
+- `vercel.json` establece cabeceras de seguridad y reglas `noindex`/no-store para páginas internas; las pruebas automatizadas verifican las reglas.
+- Canonical, Open Graph, sitemap, `robots.txt` y QR general utilizan el host Vercel provisional.
+- El preflight conectado `npm run test:connected:readonly` aún debe ejecutarse contra el host publicado para confirmar respuesta HTTP, HTTPS, cabeceras, CORS y acceso anónimo. El navegador de esta auditoría no pudo abrir la URL, así que no se considera esa comprobación aprobada.
 - El ledger Supabase registra migraciones 002–015 y `20260413215000_init_schema`.
-- Las tres Edge Functions están desplegadas y coinciden byte por byte con main.
-- Vault está instalado, pero sin secretos registrados; pg_net no está instalado. No hay cron jobs de correo ni limpieza privada.
-- El outbox existe y tiene 0 filas. El bucket privado está vacío y los 10 objetos de user_uploads siguen intactos.
-- Avance auditado: código 100%, proyecto 100%, preparación para producción 58% (15/26 puntos ponderados). Workers desplegados, aún no operativos; faltan backup/restore, pg_net/Vault, schedulers, E2E conectados y aceptación final.
+- Las tres Edge Functions están ACTIVE. `send-order-email` y `cleanup-orphaned-gift-photos` siguen coincidiendo con `main`; `get-gift-content` todavía conserva la versión remota anterior al nuevo fallback CORS, y no se redeplegará hasta completar backup y restauración verificable.
+- Vault está instalado pero sin secretos registrados; `pg_net` no está instalado. No hay schedulers para correo ni limpieza privada.
+- El outbox tiene 0 filas; el bucket privado está vacío y los 10 objetos históricos de `user_uploads` siguen intactos.
+
+Desarrollo del código **100%**; proyecto completo **100%**; preparación para producción **58%** (15/26 puntos). Restan backup/restauración, despliegue seguro de la función Edge, configuración operativa de workers, E2E conectados y aceptación final del host/QR/PWA. Supabase Free se mantiene.
 
 ## Automatización de dependencias
 
