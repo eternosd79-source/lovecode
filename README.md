@@ -115,9 +115,11 @@ lovecode/
 │   │   ├── 001_init_schema.sql
 │   │   ├── 002_expires_at.sql
 │   │   ├── ...
-│   │   └── 007_rls_improvements.sql
+│   │   └── 015_private_photo_retention_worker.sql
 │   └── functions/
-│       └── send-order-email/
+│       ├── get-gift-content/
+│       ├── send-order-email/
+│       └── cleanup-orphaned-gift-photos/
 │
 ├── [31 carpetas de experiencias]/
 │   ├── index.html
