@@ -1,9 +1,17 @@
 # Historial de cambios — CorazónCódigo
 
+## Revisión de respaldo Free y Supabase Advisor — 7 de diciembre de 2026
+
+- Se verificó en la documentación actual de Supabase que el plan Free no incluye backups diarios automáticos ni PITR. El procedimiento pendiente es exportación lógica por CLI v3+ y copia separada de objetos Storage.
+- Se documentó `supabase db dump --remote=...` para roles, esquema y datos; `--db-url` no debe usarse porque está deprecado en CLI v3 y retirado en CLI v4.
+- Se añadió el respaldo separado de los buckets `user_uploads` y `gift_photos_private`, sin alterar los 10 objetos heredados; las copias se guardan fuera del repositorio para prevenir commits accidentales.
+- El linter reporta 15 avisos SECURITY DEFINER y uno de contraseñas filtradas. La consulta SQL read-only validó search_path y permisos de las cinco RPC administrativas y cinco endpoints públicos intencionales; no se modificaron grants.
+- No se generó ni restauró un backup real todavía; el proyecto se mantiene en 89% hasta completar esa evidencia en un equipo/entorno local seguro.
+
 ## Estado actual — 7 de diciembre de 2026
 
-- main está en `aa944b23fce56a675d9c3c2741048add0ea057da`; PR #32–#40 fusionadas.
-- CI #1057 y Pages #117 pasaron: 74/74 Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17 con migraciones 004–015.
+- main está en `819685b564d9097cf8abc8ddf3e6684d7625c397`; PR #32–#41 fusionadas.
+- Quality Checks #1060 y Pages #118 pasaron: 74/74 Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17 con migraciones 004–015.
 - El ledger remoto registra 002–015 y la migración base `20260413215000_init_schema`.
 - `get-gift-content` v1, `send-order-email` v2 y `cleanup-orphaned-gift-photos` v2 están activas y coinciden con main.
 - Vault no tiene secretos registrados y pg_net no está instalado. No existen schedulers para correo o limpieza privada; los workers están desplegados pero aún no operativos.

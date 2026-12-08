@@ -1,6 +1,6 @@
 # Seguridad — CorazónCódigo
 
-**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#40 integrados en main; commit `aa944b23fce56a675d9c3c2741048add0ea057da`. CI #1057 pasó con 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17; Pages #117 también pasó. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
+**Estado — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#41 integrados en main; commit `819685b564d9097cf8abc8ddf3e6684d7625c397`. Quality Checks #1060 y Pages #118 terminaron correctamente; CI #1060 pasó con Node, E2E Chromium, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están activas y sus fuentes coinciden byte por byte con main.
 
 ## Modelo de seguridad actual
 
@@ -15,7 +15,7 @@
 
 Sitemap/robots y rutas internas se verifican en CI: seis URL canónicas, directivas de rastreo y siete workflows internos con `noindex`. La PWA usa scope y recursos relativos para funcionar en raíz o subruta.
 
-Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1057 no presenta aviso Node 20.
+Las Actions `checkout` v7.0.1 y `setup-node` v7.1.0 están fijadas por SHA completo con runtime Node 24; el proyecto mantiene Node 22. CI #1060 no presenta aviso Node 20.
 
 El ejecutor SQL de pruebas solo acepta PostgreSQL en `localhost`, `127.0.0.1` o `::1`. Comprueba los parámetros `host`/`hostaddr` y rechaza perfiles `service`; el guard corre antes del primer `psql`. No uses `DATABASE_URL` de Supabase con `scripts/test-sql-migration.sh`.
 
@@ -35,7 +35,7 @@ Migraciones 012–015 corrigen cron, Advisor, outbox de correo y retención priv
 - Vault está instalado pero no tiene secretos registrados. `pg_net` no está instalado. No existen jobs lovecode-order-email-outbox ni cleanup-orphaned-gift-photos.
 - El cron de rate limits está activo; continúan los dos jobs de expiración.
 - Las funciones de correo/limpieza exigen autenticación server-to-server. El borrado privado exige además PHOTO_CLEANUP_ENABLED=true y gift_photo_cleanup_enabled=true; no hay scheduler sin la bandera Vault.
-- No se leyeron valores de secretos ni se activaron workers. No hay hallazgos críticos conocidos; continúan avisos informativos por RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en Free.
+- No se leyeron valores de secretos ni se activaron workers. La consulta actual de Supabase Advisor devuelve 15 avisos de funciones SECURITY DEFINER y un aviso por protección de contraseñas filtradas desactivada (no incluida en Free). Una comprobación SQL de solo lectura validó que las cinco RPC administrativas (`admin_approve_order`, `admin_delete_order`, `admin_list_orders`, `admin_revoke_order`, `admin_set_order_zip`) fijan `search_path`, no permiten `anon` y verifican `is_app_admin()` en el cuerpo; `authenticated` puede invocarlas, pero no omite esa comprobación. Cinco RPC públicas (`create_order_secure`, `get_gift_by_token`, `get_public_paid_order_count`, `search_order_by_id`, `validate_promo_code`) son ejecutables por `anon` por diseño funcional y también fijan `search_path`. No se modificaron grants. La advertencia de SECURITY DEFINER debe seguir vigilada, pero no implica por sí sola que un usuario autenticado pueda administrar pedidos.
 
 Esta auditoría no sustituye backup restaurable, E2E conectados ni aceptación funcional. No activar pg_net, secretos, schedulers ni borrado antes del preflight y rollback.
 

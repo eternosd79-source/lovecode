@@ -1,7 +1,7 @@
 # Recuperación segura de Supabase — CorazónCódigo
 
 **Revisión:** 7 de diciembre de 2026 (hora de Ecuador)  
-**Estado:** auditoría de solo lectura posterior a PR #38–#40; commit de main aa944b23fce56a675d9c3c2741048add0ea057da.  
+**Estado:** auditoría de solo lectura posterior a PR #38–#41; commit de main 819685b564d9097cf8abc8ddf3e6684d7625c397.  
 **Objetivo:** preservar pedidos y enlaces históricos, mantener Supabase Free y completar los workers tras backup y preflight.
 
 ## Estado actual confirmado
@@ -19,6 +19,77 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free. La auditoría consultó solo l
 - Vault está instalado pero no hay secretos registrados. `pg_net` no está instalado.
 - No existen jobs `lovecode-order-email-outbox` ni `cleanup-orphaned-gift-photos`; por eso los workers están desplegados pero no operativos aún.
 - No se movieron ni borraron los 10 objetos históricos de `user_uploads`.
+
+## Respaldo externo obligatorio mientras Supabase permanece en Free
+
+El plan Free no incluye respaldos diarios automáticos administrados por Supabase ni PITR. Supabase recomienda exportar periódicamente los datos con su CLI y guardar copias fuera del proyecto. Por eso, el backup restaurable sigue pendiente; no basta con tener las migraciones en GitHub.
+
+### 1. Exportación lógica de PostgreSQL
+
+Requisitos: Supabase CLI actual, Docker Desktop y PostgreSQL 17/cliente local. En CLI v3, el dump local es el comportamiento predeterminado; especifica explícitamente `--remote`. Evita `--db-url`, `--linked` y otros alias antiguos: están deprecados en v3 y retirados en v4.
+
+Desde el panel del proyecto, abre **Connect** y obtén la cadena de conexión. Ejecuta los comandos en tu propio equipo; no compartas la contraseña aquí, no la pongas en archivos versionados y no guardes la cadena en logs o capturas:
+
+```powershell
+New-Item -ItemType Directory -Force ../lovecode-backups/storage | Out-Null
+
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/roles.sql --role-only
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/schema.sql
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+```
+
+La cadena de conexión debe estar disponible solo en la sesión local privada como variable `SUPABASE_DB_URL`; `PROJECT_REF` debe contener la referencia del proyecto. Cárgalas desde tu gestor de contraseñas o de forma segura en la sesión actual; no uses `echo`, no las pongas en comandos guardados, archivos versionados, logs ni en el chat. El CLI ejecuta `pg_dump` mediante Docker y excluye esquemas gestionados por Supabase (incluidos `auth`, `storage` y los creados por extensiones); por tanto, estos tres archivos no son por sí solos una copia completa de todos los recursos/configuración del proyecto. El backup SQL tampoco contiene los bytes de los archivos de Storage.
+
+### 2. Exportación separada de Storage
+
+Lista y copia ambos buckets al disco local. La copia es de lectura; no uses `storage mv` ni `storage rm`.
+
+```powershell
+supabase storage ls ss:///user_uploads --recursive --remote="$env:PROJECT_REF" --experimental
+supabase storage cp -r ss:///user_uploads ../lovecode-backups/storage/user_uploads --remote="$env:PROJECT_REF" --experimental
+
+supabase storage ls ss:///gift_photos_private --recursive --remote="$env:PROJECT_REF" --experimental
+supabase storage cp -r ss:///gift_photos_private ../lovecode-backups/storage/gift_photos_private --remote="$env:PROJECT_REF" --experimental
+```
+
+Estado de la última auditoría de solo lectura: `user_uploads` es público y conserva **10 objetos históricos**; `gift_photos_private` es privado y tiene **0 objetos**. Mantén los diez archivos históricos intactos. Después de exportar, compara el listado/cantidad con el directorio local y genera hashes SHA-256. Guarda la copia cifrada fuera de Supabase y fuera del repositorio.
+
+En PowerShell (Windows), genera el manifiesto de hashes fuera del repositorio:
+
+```powershell
+Get-ChildItem ../lovecode-backups -File -Recurse |
+  Get-FileHash -Algorithm SHA256 |
+  Export-Csv ../lovecode-backups.sha256.csv -NoTypeInformation
+```
+
+En macOS/Linux:
+
+```bash
+find ../lovecode-backups -type f -print0 | sort -z | xargs -0 sha256sum > ../lovecode-backups.sha256
+```
+
+
+### 3. Validación de recuperación
+
+1. Comprueba que `roles.sql`, `schema.sql` y `data.sql` existen, no están vacíos y tienen hashes registrados.
+2. Comprueba que los archivos de los buckets se pueden abrir localmente y que el listado descargado coincide con Storage.
+3. Restaura primero en un entorno local desechable compatible con Supabase/PostgreSQL 17. No uses el proyecto activo ni una rama/proyecto Supabase de pago para este ensayo.
+4. Revisa esquema, conteos de tablas, RLS, grants, funciones, triggers y políticas Storage; crea usuarios de prueba, nunca clientes reales.
+5. Prueba en local el flujo de pedido, el acceso administrativo, seguimiento, regalo y fotografías.
+6. Conserva el backup intacto y anota el resultado de la restauración. No consideres el backup verificado hasta completar esta prueba.
+
+La copia de PostgreSQL no recrea Edge Functions, secretos, ajustes de Auth, API keys, dominios, ajustes de Realtime ni configuración de proyecto; documenta y valida esos componentes por separado. El proyecto activo usa Vault, pero la lectura actual encontró **0 secretos**. Nunca exportes ni publiques secretos en el repositorio.
+
+La guía oficial también advierte que el dump no incluye la clave raíz de cifrado de Vault/pgsodium y que la restauración a otro proyecto puede necesitarla para descifrar secretos/columnas. La lectura actual encontró 0 secretos en Vault; no se leyó ni se exportó la clave. Antes de un futuro cambio de proyecto o restauración fuera del entorno local, verifica el estado de Vault y sigue el procedimiento oficial de recuperación de clave desde el panel/API, guardándola solo en un gestor seguro. Nunca la pongas en SQL, GitHub, logs ni en este chat.
+
+Para conservar el historial de migraciones en una copia que vaya a un proyecto Supabase nuevo, la guía de Supabase prescribe exportar por separado el esquema y los datos de `supabase_migrations`. No apliques ese historial sobre el proyecto activo ni lo mezcles con un replay de migraciones: es parte de un procedimiento de restauración aparte.
+
+```powershell
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/history_schema.sql --schema supabase_migrations
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/history_data.sql --use-copy --data-only --schema supabase_migrations
+```
+
+Durante un restore en un proyecto nuevo, verifica con especial cuidado los default privileges: Supabase advierte que el proyecto destino puede tener privilegios por defecto más amplios que los del dump. El ensayo local debe comparar los grants y policies reales antes de considerar la copia recuperable.
 
 ## Migraciones 014/015 y estado funcional
 
@@ -46,12 +117,12 @@ Proyecto activo PostgreSQL 17.6.1.084, plan Free. La auditoría consultó solo l
 
 - Outbox tiene RLS; anon/authenticated no tienen SELECT directo. RPC de claim/mark no son ejecutables por anon/authenticated; service_role puede invocarlas.
 - Migración 013 elimina el índice redundante `referrals.affiliate_id` y el solapamiento SELECT de `templates`.
-- Advisor no mostró hallazgos críticos conocidos. Permanecen avisos informativos sobre RPC públicas SECURITY DEFINER intencionales y protección de contraseñas filtradas no incluida en Free.
+- Advisor mantiene 15 avisos de funciones SECURITY DEFINER y uno de protección de contraseñas filtradas desactivada (no incluida en Free). La consulta SQL read-only verificó que las cinco RPC administrativas fijan `search_path`, bloquean `anon` y lanzan `No autorizado` si `is_app_admin()` es falso; ese helper valida el claim `app_metadata.role=admin`, nunca `user_metadata`. Cinco RPC públicas permiten `anon` de forma intencional para pedido, regalo, contador agregado, seguimiento y validación de promociones. No se modificaron grants.
 - No se leyeron valores de Edge Secrets, Resend ni Vault.
 
 ## Evidencia de CI/publicación
 
-CI #1057 sobre `aa944b23fce56a675d9c3c2741048add0ea057da` y Pages #117 pasaron:
+Quality Checks #1060 sobre `819685b564d9097cf8abc8ddf3e6684d7625c397` y Pages #118 pasaron:
 - 74/74 pruebas Node y 9/9 E2E Chromium.
 - Deno 2 para tres Edge Functions y helpers.
 - PostgreSQL 17, replay 004–015 y regresiones de outbox/reintentos, cron, retención y doble autorización.

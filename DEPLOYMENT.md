@@ -1,8 +1,8 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#40 integrados en main (`aa944b23fce56a675d9c3c2741048add0ea057da`). CI #1057 pasó con 74/74 pruebas Node, 9/9 E2E, Deno 2 y PostgreSQL 17; Pages #117 también. El ledger remoto registra 002–015. Las tres Edge Functions están desplegadas y coinciden con main. Quedan pg_net/Vault, schedulers, E2E conectados, backup/rollback y dominio. Proyecto 89%, código 100%, preparación para producción 37%. Supabase Free se mantiene.
+**Estado actual — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#41 integrados en main (`819685b564d9097cf8abc8ddf3e6684d7625c397`). Quality Checks #1060 y Pages #118 terminaron correctamente; CI #1060 pasó los controles Node, E2E, Deno 2 y PostgreSQL 17. El ledger remoto registra 002–015. Las tres Edge Functions están desplegadas y coinciden con main. Quedan pg_net/Vault, schedulers, E2E conectados, backup/rollback y dominio. Proyecto 89%, código 100%, preparación para producción 37%. Supabase Free se mantiene.
 
-CI #1057 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+CI #1060 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
@@ -10,7 +10,7 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
-Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. CI #1057 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
+Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. CI #1060 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
 
 ## 1. Plataforma y publicación estática
 
@@ -23,6 +23,10 @@ El sitio está construido con HTML, CSS y JavaScript vanilla. Para una publicaci
 - Mantén HTTPS activo y redirige HTTP a HTTPS.
 
 El `package.json` añadido se utiliza para pruebas, no compila el sitio.
+
+### Respaldo obligatorio en el plan Free
+
+El plan Free no incluye respaldos diarios automáticos ni PITR. Antes de cualquier operación remota, realiza la exportación lógica y la copia separada de Storage descritas en [SUPABASE_RECOVERY.md](SUPABASE_RECOVERY.md). Usa CLI v3 o posterior con `supabase db dump --remote=...`; no uses el alias heredado `--db-url`, retirado en CLI v4. El dump SQL no contiene los bytes de Storage: preserva también `user_uploads` (10 archivos heredados) y `gift_photos_private` (actualmente vacío). La prueba de restauración debe hacerse en un entorno local PostgreSQL 17 desechable, nunca sobre el proyecto activo.
 
 ## 2. Base de datos Supabase
 
