@@ -1,8 +1,8 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#39 integrados en main (`90e664796fb3db4ab43e9845b91e8dbea71d34c4`). CI #1055 pasó con 74/74 pruebas Node, 9/9 E2E, Deno 2 y PostgreSQL 17; Pages #116 también. El ledger remoto registra 002–015. Las tres Edge Functions están desplegadas y coinciden con main. Quedan pg_net/Vault, schedulers, E2E conectados, backup/rollback y dominio. Proyecto 89%, código 100%, preparación para producción 37%. Supabase Free se mantiene.
+**Estado actual — 7 de diciembre de 2026:** PR #4–#18, #20–#24, #29 y #32–#40 integrados en main (`aa944b23fce56a675d9c3c2741048add0ea057da`). CI #1057 pasó con 74/74 pruebas Node, 9/9 E2E, Deno 2 y PostgreSQL 17; Pages #117 también. El ledger remoto registra 002–015. Las tres Edge Functions están desplegadas y coinciden con main. Quedan pg_net/Vault, schedulers, E2E conectados, backup/rollback y dominio. Proyecto 89%, código 100%, preparación para producción 37%. Supabase Free se mantiene.
 
-CI #1055 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
+CI #1057 valida el manifiesto con scope relativo, sitemap de seis URL canónicas, directivas de `robots.txt` y siete workflows internos con `noindex`. El dominio personalizado sigue pendiente de verificación DNS.
 
 GitHub Actions usa `checkout` v7.0.1 y `setup-node` v7.1.0 fijadas por SHA completo (runtime Node 24); Node 22 permanece para las pruebas del proyecto.
 
@@ -10,7 +10,7 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
-Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. CI #1055 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
+Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. CI #1057 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
 
 ## 1. Plataforma y publicación estática
 
