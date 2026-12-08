@@ -17,8 +17,8 @@
 5. [Deploy](#deploy)
 6. [Seguridad](#seguridad)
 7. [Venta manual](#venta-manual)
-7. [Contribuir](#contribuir)
-8. [FAQ](#faq)
+8. [Contribuir](#contribuir)
+9. [FAQ](#faq)
 
 ---
 
