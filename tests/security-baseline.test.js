@@ -279,9 +279,16 @@ test("private photo retention is dry-run by default and targets only old unrefer
   const runner = read("scripts/test-sql-migration.sh");
   assert.match(photoRetentionMigration, /gift_photo_cleanup_url/);
   assert.match(photoRetentionMigration, /gift_photo_cleanup_api_key/);
+  assert.match(photoRetentionMigration, /gift_photo_cleanup_enabled/);
   assert.match(photoCleanupFunction, /const RETENTION_DAYS = 90/);
   assert.match(photoCleanupFunction, /dry_run/);
   assert.match(photoCleanupFunction, /PHOTO_CLEANUP_ENABLED/);
+  assert.match(photoCleanupFunction, /async function readSmallJson/);
+  assert.equal(
+    photoRetentionMigration.split("IF coalesce(v_enabled, '') <> 'true'").length - 1,
+    2,
+    "dispatch and scheduling both require the explicit Vault enable flag"
+  );
   assert.match(photoCleanupFunction, /storage\.from\(PRIVATE_BUCKET\)\.remove/);
   assert.doesNotMatch(photoCleanupFunction, /user_uploads/);
   assert.match(helper, /collectPrivatePhotoReferences/);
