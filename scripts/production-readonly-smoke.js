@@ -9,14 +9,14 @@ const PROTECTED_TABLES = ["orders", "Pedidos"];
 
 function parseHttpsOrigin(value, variableName) {
   if (typeof value !== "string" || !value.trim()) {
-    throw new Error(\`Missing required environment variable: \${variableName}\`);
+    throw new Error("Missing required environment variable: " + variableName);
   }
 
   let url;
   try {
     url = new URL(value);
   } catch {
-    throw new Error(\`\${variableName} must be a valid HTTPS URL\`);
+    throw new Error(variableName + " must be a valid HTTPS URL");
   }
 
   if (
@@ -27,7 +27,7 @@ function parseHttpsOrigin(value, variableName) {
     url.hash ||
     !["", "/"].includes(url.pathname)
   ) {
-    throw new Error(\`\${variableName} must contain only an HTTPS origin\`);
+    throw new Error(variableName + " must contain only an HTTPS origin");
   }
 
   return url.origin;
@@ -41,7 +41,7 @@ function isPrivilegedKey(value) {
 
   try {
     const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
-    return payload?.role === "service_role";
+    return payload && payload.role === "service_role";
   } catch {
     return false;
   }
@@ -95,8 +95,10 @@ async function runReadOnlySmoke({ env = process.env, fetchImpl = globalThis.fetc
   let siteResponse;
   let siteHtml = "";
   await check("Public site responds over HTTPS", async () => {
-    siteResponse = await request(fetchImpl, \`\${config.siteOrigin}/\`);
-    if (siteResponse.status !== 200) throw new Error(\`expected HTTP 200, received \${siteResponse.status}\`);
+    siteResponse = await request(fetchImpl, config.siteOrigin + "/");
+    if (siteResponse.status !== 200) {
+      throw new Error("expected HTTP 200, received " + siteResponse.status);
+    }
     if (!String(siteResponse.headers.get("content-type") || "").toLowerCase().includes("text/html")) {
       throw new Error("response is not HTML");
     }
@@ -137,27 +139,29 @@ async function runReadOnlySmoke({ env = process.env, fetchImpl = globalThis.fetc
   });
 
   await check("robots.txt and sitemap use the same canonical origin", async () => {
-    const robots = await request(fetchImpl, \`\${config.siteOrigin}/robots.txt\`);
-    if (robots.status !== 200) throw new Error(\`robots.txt returned HTTP \${robots.status}\`);
+    const robots = await request(fetchImpl, config.siteOrigin + "/robots.txt");
+    if (robots.status !== 200) throw new Error("robots.txt returned HTTP " + robots.status);
     const robotsText = await robots.text();
     const sitemapLine = robotsText.match(/^\s*Sitemap:\s*(https:\/\/\S+)\s*$/im);
     if (!sitemapLine) throw new Error("robots.txt has no absolute HTTPS Sitemap directive");
     const sitemapUrl = new URL(sitemapLine[1]);
-    if (sitemapUrl.origin !== config.siteOrigin) throw new Error("robots.txt sitemap points to a different origin");
+    if (sitemapUrl.origin !== config.siteOrigin) {
+      throw new Error("robots.txt sitemap points to a different origin");
+    }
 
     const sitemap = await request(fetchImpl, sitemapUrl.toString());
-    if (sitemap.status !== 200) throw new Error(\`sitemap.xml returned HTTP \${sitemap.status}\`);
+    if (sitemap.status !== 200) throw new Error("sitemap.xml returned HTTP " + sitemap.status);
     const xml = await sitemap.text();
     const locations = [...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)].map(match => match[1].trim());
     if (!locations.length) throw new Error("sitemap has no URL entries");
     if (locations.some(location => new URL(location).origin !== config.siteOrigin)) {
       throw new Error("sitemap contains a URL on a different origin");
     }
-    return \`robots.txt and \${locations.length} sitemap URLs use the canonical origin\`;
+    return "robots.txt and " + locations.length + " sitemap URLs use the canonical origin";
   });
 
   await check("Gift delivery Edge Function allows the configured site origin", async () => {
-    const response = await request(fetchImpl, \`\${config.supabaseOrigin}/functions/v1/get-gift-content\`, {
+    const response = await request(fetchImpl, config.supabaseOrigin + "/functions/v1/get-gift-content", {
       method: "OPTIONS",
       headers: {
         Origin: config.siteOrigin,
@@ -165,7 +169,7 @@ async function runReadOnlySmoke({ env = process.env, fetchImpl = globalThis.fetc
         "Access-Control-Request-Headers": "authorization,x-client-info,apikey,content-type",
       },
     });
-    if (response.status !== 204) throw new Error(\`CORS preflight returned HTTP \${response.status}\`);
+    if (response.status !== 204) throw new Error("CORS preflight returned HTTP " + response.status);
     if (response.headers.get("access-control-allow-origin") !== config.siteOrigin) {
       throw new Error("Edge Function does not allow PUBLIC_SITE_URL; verify ALLOWED_ORIGINS");
     }
@@ -173,47 +177,53 @@ async function runReadOnlySmoke({ env = process.env, fetchImpl = globalThis.fetc
     const headers = response.headers.get("access-control-allow-headers") || "";
     if (!/\bPOST\b/i.test(methods)) throw new Error("CORS does not allow POST");
     for (const required of ["authorization", "x-client-info", "apikey", "content-type"]) {
-      if (!headers.toLowerCase().includes(required)) throw new Error(\`CORS does not allow \${required}\`);
+      if (!headers.toLowerCase().includes(required)) {
+        throw new Error("CORS does not allow " + required);
+      }
     }
     return "CORS preflight accepts the configured site origin";
   });
 
   for (const table of PROTECTED_TABLES) {
-    await check(\`Anonymous access to public.\${table} is restricted\`, async () => {
-      const url = \`\${config.supabaseOrigin}/rest/v1/\${encodeURIComponent(table)}?select=id&limit=1\`;
+    await check("Anonymous access to public." + table + " is restricted", async () => {
+      const url = config.supabaseOrigin + "/rest/v1/" + encodeURIComponent(table) + "?select=id&limit=1";
       const response = await request(fetchImpl, url, {
         headers: {
           apikey: config.publishableKey,
-          Authorization: \`Bearer \${config.publishableKey}\`,
+          Authorization: "Bearer " + config.publishableKey,
         },
       });
-      if ([401, 403, 404].includes(response.status)) return \`HTTP \${response.status}; endpoint denied or not exposed\`;
+      if ([401, 403, 404].includes(response.status)) {
+        return "HTTP " + response.status + "; endpoint denied or not exposed";
+      }
       if (response.status === 200) {
         const rows = await response.json().catch(() => null);
-        if (Array.isArray(rows) && rows.length === 0) return "HTTP 200 with zero visible rows under RLS";
+        if (Array.isArray(rows) && rows.length === 0) {
+          return "HTTP 200 with zero visible rows under RLS";
+        }
       }
-      throw new Error(\`unexpected HTTP \${response.status}; inspect table grants and RLS\`);
+      throw new Error("unexpected HTTP " + response.status + "; inspect table grants and RLS");
     });
   }
 
   await check("Private photo bucket cannot be listed anonymously", async () => {
     const response = await request(
       fetchImpl,
-      \`\${config.supabaseOrigin}/storage/v1/object/list/\${PRIVATE_BUCKET}\`,
+      config.supabaseOrigin + "/storage/v1/object/list/" + PRIVATE_BUCKET,
       {
         method: "POST",
         headers: {
           apikey: config.publishableKey,
-          Authorization: \`Bearer \${config.publishableKey}\`,
+          Authorization: "Bearer " + config.publishableKey,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ prefix: "", limit: 1, offset: 0 }),
       },
     );
     if ([400, 401, 403, 404].includes(response.status)) {
-      return \`HTTP \${response.status}; private listing denied\`;
+      return "HTTP " + response.status + "; private listing denied";
     }
-    throw new Error(\`unexpected HTTP \${response.status}; verify private bucket policies\`);
+    throw new Error("unexpected HTTP " + response.status + "; verify private bucket policies");
   });
 
   return {
@@ -227,13 +237,16 @@ async function main() {
     const result = await runReadOnlySmoke();
     for (const item of result.results) {
       const prefix = item.ok ? "OK" : "FAIL";
-      process.stdout.write(\`[\${prefix}] \${item.name}: \${item.detail}\n\`);
+      process.stdout.write("[" + prefix + "] " + item.name + ": " + item.detail + "\n");
     }
     const failures = result.results.filter(item => !item.ok).length;
-    process.stdout.write(\`\nRead-only production smoke: \${result.results.length - failures}/\${result.results.length} checks passed.\n\`);
+    process.stdout.write(
+      "\nRead-only production smoke: " + (result.results.length - failures) +
+      "/" + result.results.length + " checks passed.\n"
+    );
     if (!result.ok) process.exitCode = 1;
   } catch (error) {
-    process.stderr.write(\`Preflight not run: \${error.message}\n\`);
+    process.stderr.write("Preflight not run: " + error.message + "\n");
     process.exitCode = 2;
   }
 }
