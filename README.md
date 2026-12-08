@@ -4,7 +4,7 @@
 
 **31 experiencias temáticas inmersivas | Desde $1.50 USD**
 
-> Estado: PR #4–#18, #20–#24, #29 y #32–#42 integrados en main (`a526ee8e0e4d42a0ef0c6cb26e022962850e1815`). Quality Checks #1065 y Pages #119 terminaron correctamente: 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2, PostgreSQL 17 y migraciones 004–015. Las tres Edge Functions están desplegadas y coinciden con main. Supabase Free se conserva.
+> **Estado (7 de diciembre de 2026):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software, contenido y pruebas locales; preparación para producción **37%** y se ejecutará como fase separada. La base de `main` posterior al PR #44 pasó CI: 74/74 pruebas Node, 9/9 E2E Chromium, Deno 2, PostgreSQL 17 y migraciones 004–015. Las tres Edge Functions están desplegadas; sus workers de correo y limpieza siguen pendientes de configuración operativa. Supabase Free se conserva. El 100% del proyecto no significa que el sistema esté listo para recibir clientes reales.
 
 ---
 
