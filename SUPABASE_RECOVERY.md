@@ -80,6 +80,17 @@ find ../lovecode-backups -type f -print0 | sort -z | xargs -0 sha256sum > ../lov
 
 La copia de PostgreSQL no recrea Edge Functions, secretos, ajustes de Auth, API keys, dominios, ajustes de Realtime ni configuración de proyecto; documenta y valida esos componentes por separado. El proyecto activo usa Vault, pero la lectura actual encontró **0 secretos**. Nunca exportes ni publiques secretos en el repositorio.
 
+La guía oficial también advierte que el dump no incluye la clave raíz de cifrado de Vault/pgsodium y que la restauración a otro proyecto puede necesitarla para descifrar secretos/columnas. La lectura actual encontró 0 secretos en Vault; no se leyó ni se exportó la clave. Antes de un futuro cambio de proyecto o restauración fuera del entorno local, verifica el estado de Vault y sigue el procedimiento oficial de recuperación de clave desde el panel/API, guardándola solo en un gestor seguro. Nunca la pongas en SQL, GitHub, logs ni en este chat.
+
+Para conservar el historial de migraciones en una copia que vaya a un proyecto Supabase nuevo, la guía de Supabase prescribe exportar por separado el esquema y los datos de `supabase_migrations`. No apliques ese historial sobre el proyecto activo ni lo mezcles con un replay de migraciones: es parte de un procedimiento de restauración aparte.
+
+```powershell
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/history_schema.sql --schema supabase_migrations
+supabase db dump --remote="$env:SUPABASE_DB_URL" -f ../lovecode-backups/history_data.sql --use-copy --data-only --schema supabase_migrations
+```
+
+Durante un restore en un proyecto nuevo, verifica con especial cuidado los default privileges: Supabase advierte que el proyecto destino puede tener privilegios por defecto más amplios que los del dump. El ensayo local debe comparar los grants y policies reales antes de considerar la copia recuperable.
+
 ## Migraciones 014/015 y estado funcional
 
 | Migración | Estado remoto | Propósito |
