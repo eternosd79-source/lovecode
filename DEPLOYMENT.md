@@ -1,6 +1,6 @@
 # Despliegue — CorazónCódigo
 
-**Estado actual — 7 de diciembre de 2026 (hora de Ecuador):** PR #44–#53 están integradas en `main`; el commit auditado es `c2fef52698ca1c7beb19c677cfe5745d5cb59054`. Quality Checks #1106 pasó con 79/79 pruebas Node, 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. GitHub Pages y Cloudflare Workers también pasaron; Vercel reportó deployment completed. La URL pública provisional elegida es `https://lovecode-mu.vercel.app/`; aún falta ejecutar el preflight HTTP/HTTPS/CORS contra el host. Desarrollo del código 100%; proyecto completo 100% en alcance de software y pruebas locales; preparación para producción **58% (15/26 puntos ponderados)**. Quedan backup/restore real, configuración de pg_net/Vault y workers, E2E conectados, despliegue seguro del cambio CORS Edge, rollback y aceptación final. El dominio propio se comprará más adelante. Supabase Free se mantiene.
+**Estado actual — 7 de diciembre de 2026 (hora de Ecuador):** PR #53 y #54 están integradas en `main`; el último commit verificado es `37eb223f2e99621eb648fa12be4537f02044133a`. Quality Checks #1108 terminó en éxito y los seis checks publicados para ese commit finalizaron correctamente; la suite cuantificada en #1106 registró 79/79 pruebas Node y 9/9 E2E Chromium, Deno 2 y PostgreSQL 17. Cloudflare Workers y Vercel también reportaron éxito; esto no equivale a un preflight HTTP/HTTPS/CORS real. La URL pública provisional es `https://lovecode-mu.vercel.app/`. Desarrollo del código 100%; proyecto completo 100% en alcance de software y pruebas locales; preparación para producción **58% (15/26 puntos ponderados)**. Siguen pendientes backup/restore real, configuración de pg_net/Vault y workers, E2E conectados, despliegue seguro del cambio CORS Edge, protección de `main`, rollback y aceptación final. El dominio propio se comprará más adelante. Supabase Free se mantiene.
 
 Quality Checks #1106 valida el código y las regresiones locales. El canonical, `og:url`, sitemap, `robots.txt` y origen CORS predeterminado ahora usan `https://lovecode-mu.vercel.app`. Se añadió `vercel.json` porque Vercel no consume el archivo `_headers` de Netlify: la configuración Vercel reproduce las cabeceras globales y las reglas `noindex` de páginas privadas; CI las comprueba. La conexión efectiva de la URL, HTTPS, DNS y cabeceras debe confirmarse con `npm run test:connected:readonly`. Netlify continúa generando vistas previas de PR; no se considera el host público. Cuando se compre el dominio propio, se deben actualizar canonical, sitemap, `robots.txt`, `og:url`, el origen CORS y las redirecciones en un solo cambio coordinado. No cambiar secretos remotos sin backup.
 
@@ -11,6 +11,12 @@ El script `scripts/test-sql-migration.sh` bloquea destinos remotos antes de ejec
 Las tres referencias de Actions del workflow están fijadas por SHA completo y `npm run check:workflow-pins` detecta tags mutables. Dependabot abre PRs semanales para Actions y npm, lunes 04:00 y 04:15, hora de Ecuador; requieren revisión.
 
 Migraciones 012–015 se comprueban en PostgreSQL 17 local; 014/015 también están en el ledger remoto. Quality Checks #1106 pasó las regresiones de outbox, reintentos, scheduler, retención de 90 días y doble activación de fotos.
+
+## Protección de la rama principal
+
+La auditoría de GitHub del commit `37eb223f2e99621eb648fa12be4537f02044133a` encontró `main` sin protección: no había branch protection activa, checks obligatorios ni rulesets del repositorio. Antes de abrir producción, el propietario debe activar un ruleset para `main`. Procedimiento y controles recomendados: [PRODUCTION_GITHUB_GUARDRAILS.md](PRODUCTION_GITHUB_GUARDRAILS.md).
+
+Como mínimo, exige pull request antes de integrar, el check de CI `test`, bloqueo de force-push y protección contra borrado. Si solo existe una persona mantenedora, no exijas una aprobación de otra persona hasta que haya un segundo revisor autorizado; la PR y los checks pueden ser obligatorios sin ese bloqueo adicional. Después, valida el ruleset con una PR de prueba.
 
 ## 1. Plataforma y publicación estática
 
