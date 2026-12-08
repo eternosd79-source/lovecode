@@ -1,3 +1,15 @@
+## Host provisional Vercel confirmado y alineación de publicación — 7 de diciembre de 2026
+
+- El propietario confirmó `https://lovecode-mu.vercel.app/` como dirección pública provisional hasta comprar un dominio propio.
+- Se alinearon canonical y Open Graph de la portada, canonical de las cinco páginas públicas de información, las seis URL de `sitemap.xml`, `robots.txt` y el QR general `?promo=regalo`.
+- Se actualizó `scripts/check-seo-pwa.js` y su prueba de seguridad para exigir el nuevo host. La suite debe validar que canonical, sitemap y robots sigan sincronizados.
+- Se actualizó el fallback CORS de `get-gift-content` en el código de `main`; la función desplegada en Supabase todavía conserva el código anterior. Su despliegue y cualquier cambio de `ALLOWED_ORIGINS` siguen bloqueados hasta completar el backup y una restauración verificable.
+- Se creó `vercel.json` para que Vercel entregue los encabezados de seguridad globales y las reglas `noindex`/no-store de páginas internas, que antes solo estaban en `_headers` para Netlify. Una prueba de regresión valida las reglas Vercel.
+- Netlify se conserva para Deploy Previews; no se usa como dominio público. La ficha de homepage de GitHub puede seguir mostrando un subdominio Vercel anterior y queda como metadato por actualizar.
+- La URL Vercel, DNS/HTTPS y headers reales aún deben comprobarse con `npm run test:connected:readonly`. El preflight usa solo clave publishable/anon y no modifica datos.
+- El dominio propio no se ha comprado todavía. Cuando exista, se actualizarán canonical, Open Graph, sitemap, `robots.txt`, CORS, QR y redirecciones de forma coordinada.
+- Supabase permanece en el plan Free; no se modificaron datos, secretos ni funciones remotas.
+
 ## Preflight conectado de solo lectura — 7 de diciembre de 2026
 
 - PR #51 integrada en `main`: `e75ad2f7baa03df75ed446aed34f09223ddf4d94`.
