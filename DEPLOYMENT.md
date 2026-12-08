@@ -66,6 +66,15 @@ El navegador no tiene permisos directos sobre la tabla `orders`; el administrado
 
 Afiliados siguen pausados. El correo ya tiene outbox y worker desplegado pero aún no envía: pg_net no está instalado, Vault está vacío y no existe scheduler. Los pagos siguen manuales hasta integrar un webhook firmado.
 
+### Reconciliación de dominio pendiente — no cambiar automáticamente
+
+La auditoría encontró tres referencias distintas que deben reconciliarse antes de la prueba final:
+- Canonical, sitemap, `robots.txt` y origen CORS predeterminado del código: `https://corazoncodigo.me`.
+- URL de despliegue compartida anteriormente para el sitio: `https://lovecod.netlify.app`; la integración GitHub/Netlify del proyecto `lovecod` genera Deploy Previews bajo `*.netlify.app`.
+- El metadata público del repositorio GitHub declara como homepage `https://lovecode-eta.vercel.app`, que puede ser un dato heredado y no demuestra por sí solo un despliegue activo.
+
+El Deploy Preview de la PR #52 confirma la integración Netlify y el procesamiento de `_headers`, pero no identifica cuál de las tres direcciones es el host de producción definitivo. No cambiar canonical, sitemap, DNS, redirect rules ni `ALLOWED_ORIGINS` hasta que se determine el origen oficial. La URL de Deploy Preview no debe añadirse como origen de producción. Una vez definido el host, ejecuta `npm run test:connected:readonly` con ese `PUBLIC_SITE_URL` y ajusta los orígenes CORS solo a hosts controlados.
+
 ## Preflight conectado de solo lectura
 
 El repositorio incluye `npm run test:connected:readonly` para comprobar el dominio público y controles básicos del proyecto conectado **sin crear pedidos ni modificar datos**. Usa únicamente el sitio publicado, CORS de `get-gift-content`, consultas anónimas de comprobación sobre `orders`/`Pedidos` y un intento de listado (denegado) del bucket privado. El listado de Storage usa POST por contrato de la API, pero es una operación de lectura.

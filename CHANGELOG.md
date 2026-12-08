@@ -1,3 +1,14 @@
+## Preflight conectado de solo lectura — 7 de diciembre de 2026
+
+- PR #51 integrada en `main`: `e75ad2f7baa03df75ed446aed34f09223ddf4d94`.
+- Se añade `npm run test:connected:readonly` para comprobar respuesta HTTPS, canonical, cabeceras de seguridad, `robots.txt`/sitemap, CORS de `get-gift-content`, rechazo de acceso anónimo a `orders`/`Pedidos` y privacidad de `gift_photos_private`.
+- El preflight utiliza exclusivamente una clave publishable/anon, rechaza `sb_secret_` y JWT de `service_role`, no crea pedidos ni modifica datos. El listado del bucket se consulta mediante una operación POST de lectura.
+- Se incorporan tests unitarios con respuestas simuladas; Quality Checks #1099 pasó en la PR, incluyendo seguridad, E2E Chromium, Deno 2 y PostgreSQL 17.
+- El preflight no se ha ejecutado aún contra el dominio real; hace falta definir el origen final y ejecutar la comprobación desde un entorno con red y una clave pública. Por eso la preparación para producción permanece en **58%** y la etapa de recorridos conectados sigue en **0/4**.
+- El Deploy Preview de PR #52 confirma que Netlify generó una vista previa y procesó las 8 reglas de cabeceras; `No redirect rules processed` es neutral porque no hay reglas versionadas. Supabase Preview se omitió porque branching no está disponible en el plan Free; no se ha habilitado ningún plan de pago.
+- Se detectó una discrepancia de dominios: el código usa `corazoncodigo.me` para canonical/sitemap/CORS predeterminado, la URL compartida del sitio es `lovecod.netlify.app` y los metadatos de GitHub declaran `lovecode-eta.vercel.app`. No se cambió ninguna referencia; la aceptación final exige definir el host oficial y alinear DNS, canonical, sitemap, HTTPS y `ALLOWED_ORIGINS`.
+- No se ejecutaron escrituras en Supabase, no se leyeron secretos y no se alteró el plan Free.
+
 ## Recalibración del preflight de producción y verificación de documentación — 7 de diciembre de 2026
 
 - El desglose ponderado del plan contiene 15 puntos completados de 26 (4/5 + 3/3 + 3/4 + 3/4 + 0/4 + 2/3 + 0/3): 57,69%, redondeado a **58%**. El 37% previo no coincidía con esa suma; se conserva como cifra histórica, no como medición vigente.
