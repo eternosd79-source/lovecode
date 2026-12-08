@@ -58,7 +58,7 @@ Nunca expongas estas variables en Vercel/Netlify como código descargable ni en 
 
 Los secretos de la función `send-order-email` se configuran en Supabase Edge Function Secrets. La función requiere `EDGE_SHARED_SECRET` y no debe invocarse directamente desde el navegador. Migration 014 y send-order-email v2 implementan outbox y trabajador server-to-server. Falta instalar pg_net, configurar Vault/Edge secrets, programar el job cada cinco minutos y probar un pedido. El navegador no invoca esa función.
 
-La configuración `window.__ENV` solo se utiliza si existe un paso de inyección en el despliegue. Las variables de Vercel/Netlify no se convierten automáticamente en variables JavaScript del navegador en un sitio estático. La función `get-gift-content` tiene `https://lovecode-mu.vercel.app` como origen CORS predeterminado; si existe un secreto `ALLOWED_ORIGINS`, este sustituye el fallback y debe incluir ese origen. La auditoría no leyó ni modificó ese secreto remoto. Cuando se compre el dominio propio, añade el nuevo origen mediante el procedimiento seguro tras backup; no publiques secretos ni incluyas hosts que no controles.
+La configuración `window.__ENV` solo se utiliza si existe un paso de inyección en el despliegue. Las variables de Vercel/Netlify no se convierten automáticamente en variables JavaScript del navegador en un sitio estático. El código de `get-gift-content` en `main` ahora usa `https://lovecode-mu.vercel.app` como fallback CORS; si existe un secreto `ALLOWED_ORIGINS`, este sustituye el fallback y debe incluir ese origen. La función Edge ya desplegada en Supabase todavía conserva el código anterior: no se ha desplegado este cambio ni se leyó o modificó el secreto remoto. Cuando se compre el dominio propio, añade el nuevo origen mediante el procedimiento seguro tras backup; no publiques secretos ni incluyas hosts que no controles.
 
 ## 4. Pagos y operación administrativa
 
@@ -68,7 +68,7 @@ Afiliados siguen pausados. El correo ya tiene outbox y worker desplegado pero a�
 
 ### Dominio público provisional confirmado
 
-El propietario del proyecto confirmó que `https://lovecode-mu.vercel.app/` será la dirección pública mientras compra su dominio propio. Esta dirección ya está aplicada en canonical, Open Graph, sitemap, `robots.txt` y como fallback CORS de `get-gift-content`.
+El propietario del proyecto confirmó que `https://lovecode-mu.vercel.app/` será la dirección pública mientras compra su dominio propio. Esta dirección ya está aplicada en canonical, Open Graph, sitemap, `robots.txt` y en el código fuente del fallback CORS de `get-gift-content`. El cambio del fallback aún debe desplegarse en Supabase después del backup/restauración.
 
 La referencia anterior `corazoncodigo.me` ha sido retirada de la configuración SEO/CORS activa. La URL `lovecod.netlify.app` corresponde a la integración de vistas previas Netlify, no al host público elegido. El metadata del repositorio GitHub todavía puede mostrar `lovecode-eta.vercel.app`; no es la URL fuente para canonical ni sitemap y queda pendiente actualizar esa ficha desde la configuración del repositorio.
 
@@ -135,7 +135,7 @@ En el entorno local de pruebas, además, completa:
 
 ## 7. Limitaciones conocidas
 
-- `music_library` conserva 30 objetos públicos de la biblioteca de audio; `user_uploads` queda público para los 10 enlaces históricos heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE y coinciden con main. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
+- `music_library` conserva 30 objetos públicos de la biblioteca de audio; `user_uploads` queda público para los 10 enlaces históricos heredados. Las nuevas subidas usan `gift_photos_private`, privado y limitado a 5 MB con MIME permitido. get-gift-content, send-order-email y cleanup-orphaned-gift-photos están ACTIVE. El código remoto de get-gift-content todavía no incorpora el nuevo fallback CORS de main; su despliegue queda bloqueado hasta completar backup/restauración. Send-order-email exige x-edge-secret; cleanup exige doble activación. Verifica secretos en preflight y no redespliegues sin diff aprobado.
 - Los códigos privados antiguos deben regenerarse/entregarse por un canal verificado tras la migración.
 - La suite CI incluye E2E locales de interfaz y Service Worker, pero no equivale a E2E conectados a Supabase real ni a un pentest.
 - El QR promocional general usa el parámetro `?promo=regalo`; no crea atribuciones de terceros ni guarda datos personales. La experiencia `?promo=regalo` está cubierta por E2E local; falta verificarla en el dominio personalizado y con integración publicada.
@@ -157,7 +157,7 @@ La RPC `admin_set_order_zip` valida rol administrador, estado activo, plan Ultra
 ## Almacenamiento privado, entrega y rate limiting (migraciones 010–012)
 
 1. La lectura de solo lectura del proyecto activo confirmó tres buckets: music_library público con 30 objetos, user_uploads público con 10 objetos históricos y gift_photos_private privado y vacío. El ledger remoto registra 010 y 011. No reejecutes esas migraciones.
-2. En la instancia activa get-gift-content ya aparece como ACTIVE y su contenido coincide con el repositorio. No la vuelvas a desplegar por rutina; verifica versión, variables de entorno y CORS autorizado.
+2. En la instancia activa get-gift-content aparece como ACTIVE, pero el contenido remoto todavía no coincide con `main` por el cambio del origen provisional. No la redespliegues hasta completar el backup/restauración; después verifica versión, variables de entorno y CORS autorizado.
 3. Confirma presencia/configuración de SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GIFT_RATE_LIMIT_SECRET (si se usa) y ALLOWED_ORIGINS desde un contexto servidor autorizado. Esta revisión no leyó ni reveló los valores. Nunca copies secretos a Vercel/Netlify ni al navegador.
 4. La configuración `supabase/config.toml` desactiva la verificación JWT estándar solo para esta función porque el enlace de regalo usa un token UUID aleatorio como capacidad de lectura. La función limita a 30 solicitudes por minuto por dirección de origen, valida el token contra `get_gift_by_token` (que también bloquea regalos vencidos aunque el cron esté retrasado) y firma las fotos privadas durante una hora.
 5. Prueba una foto nueva en el entorno de integración local: objeto visible en `gift_photos_private`, bucket marcado como privado, listado/descarga anónima denegados, URL firmada funcionando solo desde un enlace válido y respuesta 429 al superar 30 solicitudes por minuto.
