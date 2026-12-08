@@ -3,7 +3,8 @@ INSERT INTO vault.decrypted_secrets(name, decrypted_secret)
 VALUES
   ('gift_photo_cleanup_url', 'https://test-project.supabase.co/functions/v1/cleanup-orphaned-gift-photos'),
   ('gift_photo_cleanup_api_key', 'test-photo-api-key'),
-  ('gift_photo_cleanup_edge_secret', 'test-photo-edge-secret')
+  ('gift_photo_cleanup_edge_secret', 'test-photo-edge-secret'),
+  ('gift_photo_cleanup_enabled', 'true')
 ON CONFLICT (name) DO UPDATE SET decrypted_secret = EXCLUDED.decrypted_secret;
 
 SELECT public.schedule_gift_photo_cleanup_worker();
