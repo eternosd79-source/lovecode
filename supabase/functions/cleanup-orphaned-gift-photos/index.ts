@@ -72,6 +72,46 @@ async function listPrivateFiles(supabase: any): Promise<Array<Record<string, unk
   return files;
 }
 
+async function readSmallJson(req: Request): Promise<Record<string, unknown> | null> {
+  const declared = req.headers.get("content-length");
+  if (declared !== null) {
+    const length = Number(declared);
+    if (!Number.isSafeInteger(length) || length < 0 || length > 1024) return null;
+  }
+  const reader = req.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 1024) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.headers.has("origin")) {
     return jsonResponse({ error: "Server-to-server requests only" }, 403);
@@ -90,26 +130,13 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Unauthorized worker request" }, 401);
   }
 
-  const contentLength = Number(req.headers.get("content-length") || "0");
-  if (!Number.isSafeInteger(contentLength) || contentLength < 0 ||
-      contentLength > 1024) {
-    return jsonResponse({ error: "Invalid request size" }, 413);
-  }
-
-  let body: unknown = {};
-  try {
-    body = await req.json();
-  } catch {
-    return jsonResponse({ error: "Invalid JSON body" }, 400);
-  }
-  if (body === null || typeof body !== "object" || Array.isArray(body) ||
-      ((body as Record<string, unknown>).dry_run !== undefined &&
-        typeof (body as Record<string, unknown>).dry_run !== "boolean")) {
-    return jsonResponse({ error: "Invalid cleanup request" }, 400);
+  const body = await readSmallJson(req);
+  if (!body || (body.dry_run !== undefined && typeof body.dry_run !== "boolean")) {
+    return jsonResponse({ error: "Invalid or oversized cleanup request" }, 400);
   }
 
   // Safe by default: normal/manual calls only report candidates.
-  const dryRun = (body as Record<string, unknown>).dry_run !== false;
+  const dryRun = body.dry_run !== false;
   if (!dryRun && Deno.env.get("PHOTO_CLEANUP_ENABLED") !== "true") {
     return jsonResponse({ error: "Photo deletion is disabled until explicitly enabled" }, 403);
   }
