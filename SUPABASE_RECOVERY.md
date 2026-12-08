@@ -191,4 +191,4 @@ CI utiliza PostgreSQL efímero y mocks locales de Vault/pg_net que no realizan s
 
 ## Estado del proyecto
 
-Código 100%; proyecto 100% en alcance de software, contenido y pruebas locales; preparación para producción 37% (medición documentada en `PROJECT_PLAN.md`). Restan backup/restore verificable, pg_net/Vault/secretos, schedulers, prueba real del correo y dry-run de fotos, E2E conectados y aceptación final. En esta revisión no se realizaron escrituras remotas, no se consultaron valores de secretos y el plan Free se mantiene.
+Código 100%; proyecto 100% en alcance de software, contenido y pruebas locales; preparación para producción 58% (15/26 puntos ponderados; 57,69% redondeado, según `PROJECT_PLAN.md`). Restan backup/restore verificable, pg_net/Vault/secretos, schedulers, prueba real del correo y dry-run de fotos, E2E conectados y aceptación final. En esta revisión no se realizaron escrituras remotas, no se consultaron valores de secretos y el plan Free se mantiene.
