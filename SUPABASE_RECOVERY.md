@@ -57,9 +57,9 @@ Estado de la última auditoría de solo lectura: `user_uploads` es público y co
 En PowerShell (Windows), genera el manifiesto de hashes fuera del repositorio:
 
 ```powershell
-Get-ChildItem ..\\lovecode-backups -File -Recurse |
+Get-ChildItem ../lovecode-backups -File -Recurse |
   Get-FileHash -Algorithm SHA256 |
-  Export-Csv ..\\lovecode-backups.sha256.csv -NoTypeInformation
+  Export-Csv ../lovecode-backups.sha256.csv -NoTypeInformation
 ```
 
 En macOS/Linux:
