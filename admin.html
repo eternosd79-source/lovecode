@@ -698,7 +698,8 @@
         const now = Date.now();
         const sevenDays = now + 7 * 24 * 60 * 60 * 1000;
         const paidOrders = allOrders.filter(o => o.status === 'paid');
-        const approvedRevenue = paidOrders.reduce((sum, order) => sum + parseOrderPrice(order.plan_name), 0);
+        const revenueOrders = allOrders.filter(o => o.status === 'paid' || o.status === 'expired');
+        const approvedRevenue = revenueOrders.reduce((sum, order) => sum + parseOrderPrice(order.plan_name), 0);
         const pendingAmount = allOrders.filter(o => o.status === 'pending').reduce((sum, order) => sum + parseOrderPrice(order.plan_name), 0);
         const expiringSoon = paidOrders.filter(order => {
             const expiry = Date.parse(order.expires_at || '');
