@@ -20,6 +20,12 @@ BEGIN
   v_create := replace(v_create, $old$NOT IN ('basico', 'personalizado', 'ultra')$old$, $new$NOT IN ('basico', 'personalizado', 'premium', 'ultra')$new$);
   v_create := replace(v_create, $old$WHEN 4.50 THEN
         IF coalesce(p_dynamic_texts ->> 'ultra_benefit', 'zip') = 'hosting' THEN$old$, $new$WHEN 5.00 THEN v_expires_at := now() + interval '180 days';
+      WHEN 4.50 THEN
+        IF p_hosting_nine_months THEN
+          v_expires_at := now() + interval '273 days';
+        ELSE
+          v_expires_at := now() + interval '180 days';
+        END IF;
       WHEN 14.99 THEN
         IF coalesce(p_dynamic_texts ->> 'ultra_benefit', 'zip') = 'hosting' THEN$new$);
   IF v_create = v_old OR position('WHEN 14.99 THEN' in v_create) = 0 OR position('Premium ($5, 6 mes., Fotos/Música)' in v_create) = 0 THEN
@@ -29,8 +35,8 @@ BEGIN
 
   SELECT pg_get_functiondef('public.admin_approve_order(uuid,text,boolean)'::regprocedure) INTO v_approve;
   v_old := v_approve;
-  v_approve := replace(v_approve, 'v_order.price <> 4.50', 'v_order.price <> 14.99');
-  v_approve := replace(v_approve, 'v_order.price = 4.50', 'v_order.price = 14.99');
+  v_approve := replace(v_approve, 'v_order.price <> 4.50', 'v_order.price NOT IN (4.50, 14.99)');
+  v_approve := replace(v_approve, 'v_order.price = 4.50', 'v_order.price IN (4.50, 14.99)');
   v_approve := replace(v_approve, $old$WHEN 4.50 THEN
       IF p_hosting_nine_months THEN$old$, $new$WHEN 5.00 THEN v_expires_at := now() + interval '180 days';
     WHEN 14.99 THEN
