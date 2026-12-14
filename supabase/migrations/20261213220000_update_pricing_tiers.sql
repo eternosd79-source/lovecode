@@ -6,7 +6,11 @@ DO $$
 DECLARE v_create text; v_approve text; v_old text;
 BEGIN
   SELECT pg_get_functiondef('public.create_order_secure(text,text,text,text,text,uuid,text,text,text[],text,integer,integer,jsonb,text)'::regprocedure) INTO v_create;
-  v_old := v_create;
+  IF position('Premium ($5, 6 mes., Fotos/Música)' in v_create) = 0
+     OR position('WHEN ''5'' THEN v_price := 5.00;' in v_create) = 0
+     OR position('WHEN ''14.99'' THEN v_price := 14.99;' in v_create) = 0
+     OR position('lower(v_promo.plan_name) = ''premium'' AND v_price <> 5.00' in v_create) = 0 THEN
+    v_old := v_create;
   v_create := replace(v_create, $old$'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'$old$, $new$'Ultra Premium ($14.99, 6 mes., Fotos/Música/Código)'$new$);
   v_create := replace(v_create, $old$'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código) (Pre-Pagado)'$old$, $new$'Ultra Premium ($14.99, 6 mes., Fotos/Música/Código) (Pre-Pagado)'$new$);
   v_create := replace(v_create, $old$'Con Fotos ($3, 2.5 mes., Fotos) (Pre-Pagado)'$old$, $new$'Con Fotos ($3, 2.5 mes., Fotos) (Pre-Pagado)',
@@ -25,10 +29,14 @@ BEGIN
   IF v_create = v_old OR position('WHEN 14.99 THEN' in v_create) = 0 OR position('Premium ($5, 6 mes., Fotos/Música)' in v_create) = 0 THEN
     RAISE EXCEPTION 'create_order_secure pricing update was incomplete';
   END IF;
-  EXECUTE v_create;
+    EXECUTE v_create;
+  END IF;
 
   SELECT pg_get_functiondef('public.admin_approve_order(uuid,text,boolean)'::regprocedure) INTO v_approve;
-  v_old := v_approve;
+  IF position('v_order.price IN (4.50, 14.99)' in v_approve) = 0
+     OR position('WHEN 5.00 THEN' in v_approve) = 0
+     OR position('WHEN 14.99 THEN' in v_approve) = 0 THEN
+    v_old := v_approve;
   v_approve := replace(v_approve, 'v_order.price <> 4.50', 'v_order.price NOT IN (4.50, 14.99)');
   v_approve := replace(v_approve, 'v_order.price = 4.50', 'v_order.price IN (4.50, 14.99)');
   v_approve := replace(v_approve, 'WHEN v_order.price = 4.50 AND NOT p_hosting_nine_months THEN p_zip_url', 'WHEN v_order.price IN (4.50, 14.99) AND NOT p_hosting_nine_months THEN p_zip_url');
@@ -48,5 +56,6 @@ BEGIN
      OR position('WHEN 14.99 THEN' in v_approve) = 0 THEN
     RAISE EXCEPTION 'admin_approve_order pricing update was incomplete';
   END IF;
-  EXECUTE v_approve;
-END $$;
+    EXECUTE v_approve;
+  END IF;
+END $;
