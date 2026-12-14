@@ -155,6 +155,12 @@
                 <div class="stat-card stat-expired">
                     <span id="statExpired">0</span><label>Expirados</label>
                 </div>
+                <div class="stat-card">
+                    <span id="statRevenue" style="color:#34d399;">$0.00</span><label>Ventas aprobadas</label>
+                </div>
+                <div class="stat-card">
+                    <span id="statExpiring" style="color:#fbbf24;">0</span><label>Vencen en 7 días</label>
+                </div>
                 <button onclick="doLogout()" class="btn-secondary" style="padding:8px 16px;font-size:0.8rem;border-color:#ff5e7e;color:#ff5e7e;">
                     <i class="fa-solid fa-right-from-bracket"></i> Salir
                 </button>
@@ -184,6 +190,9 @@
             </div>
             <div style="display:flex;gap:10px;align-items:center;">
                 <input type="text" id="adminSearch" class="admin-search" placeholder="🔍 Buscar por ID o cliente...">
+                <button type="button" onclick="exportOrdersCSV()" class="btn-secondary" style="padding:8px 14px;font-size:0.85rem;white-space:nowrap;">
+                    <i class="fa-solid fa-file-csv"></i> Exportar CSV
+                </button>
                 <button onclick="loadOrders()" class="btn-primary" style="padding:8px 14px;font-size:0.85rem;white-space:nowrap;">
                     <i class="fa-solid fa-rotate"></i> Actualizar
                 </button>
@@ -676,11 +685,64 @@
         }
     }
 
+    function parseOrderPrice(planName) {
+        const match = String(planName || '').match(/\\$([0-9]+(?:[.,][0-9]+)?)/);
+        return match ? Number.parseFloat(match[1].replace(',', '.')) || 0 : 0;
+    }
+
     function updateStats() {
+        const now = Date.now();
+        const sevenDays = now + 7 * 24 * 60 * 60 * 1000;
+        const paidOrders = allOrders.filter(o => o.status === 'paid');
+        const approvedRevenue = paidOrders.reduce((sum, order) => sum + parseOrderPrice(order.plan_name), 0);
+        const expiringSoon = paidOrders.filter(order => {
+            const expiry = Date.parse(order.expires_at || '');
+            return Number.isFinite(expiry) && expiry >= now && expiry <= sevenDays;
+        }).length;
         document.getElementById('statTotal').innerText   = allOrders.length;
         document.getElementById('statPending').innerText = allOrders.filter(o => o.status === 'pending').length;
-        document.getElementById('statPaid').innerText    = allOrders.filter(o => o.status === 'paid').length;
+        document.getElementById('statPaid').innerText    = paidOrders.length;
         document.getElementById('statExpired').innerText = allOrders.filter(o => o.status === 'expired').length;
+        const revenueNode = document.getElementById('statRevenue');
+        const expiringNode = document.getElementById('statExpiring');
+        if (revenueNode) revenueNode.innerText = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(approvedRevenue);
+        if (expiringNode) expiringNode.innerText = expiringSoon;
+    }
+
+    function csvSafeCell(value) {
+        let text = String(value ?? '');
+        if (/^[\\s]*[=+@-]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    function exportOrdersCSV() {
+        if (!Array.isArray(allOrders) || allOrders.length === 0) {
+            alert('No hay pedidos cargados para exportar.');
+            return;
+        }
+        const columns = [
+            ['ID', 'id'],
+            ['Cliente', 'customer_name'],
+            ['Plantilla', 'template_name'],
+            ['Plan', 'plan_name'],
+            ['Estado', 'status'],
+            ['Creado', 'created_at'],
+            ['Vence', 'expires_at']
+        ];
+        const rows = [
+            columns.map(([label]) => csvSafeCell(label)).join(','),
+            ...allOrders.map(order => columns.map(([, key]) => csvSafeCell(order[key])).join(','))
+        ];
+        const blob = new Blob(['\\uFEFF' + rows.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'lovecod-pedidos-' + new Date().toISOString().slice(0, 10) + '.csv';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
     }
 
     function renderTable() {
