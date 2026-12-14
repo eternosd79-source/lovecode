@@ -161,6 +161,9 @@
                 <div class="stat-card">
                     <span id="statExpiring" style="color:#fbbf24;">0</span><label>Vencen en 7 días</label>
                 </div>
+                <div class="stat-card">
+                    <span id="statPendingAmount" style="color:#fbbf24;">$0.00</span><label>Por cobrar</label>
+                </div>
                 <button onclick="doLogout()" class="btn-secondary" style="padding:8px 16px;font-size:0.8rem;border-color:#ff5e7e;color:#ff5e7e;">
                     <i class="fa-solid fa-right-from-bracket"></i> Salir
                 </button>
@@ -186,6 +189,7 @@
                     <button class="filter-tab" data-filter="pending">⏳ Pendientes</button>
                     <button class="filter-tab" data-filter="paid">✅ Activos</button>
                     <button class="filter-tab" data-filter="expired">❌ Expirados</button>
+                    <button class="filter-tab" data-filter="cancelled">🚫 Cancelados</button>
                 </div>
             </div>
             <div style="display:flex;gap:10px;align-items:center;">
@@ -695,6 +699,7 @@
         const sevenDays = now + 7 * 24 * 60 * 60 * 1000;
         const paidOrders = allOrders.filter(o => o.status === 'paid');
         const approvedRevenue = paidOrders.reduce((sum, order) => sum + parseOrderPrice(order.plan_name), 0);
+        const pendingAmount = allOrders.filter(o => o.status === 'pending').reduce((sum, order) => sum + parseOrderPrice(order.plan_name), 0);
         const expiringSoon = paidOrders.filter(order => {
             const expiry = Date.parse(order.expires_at || '');
             return Number.isFinite(expiry) && expiry >= now && expiry <= sevenDays;
@@ -705,8 +710,10 @@
         document.getElementById('statExpired').innerText = allOrders.filter(o => o.status === 'expired').length;
         const revenueNode = document.getElementById('statRevenue');
         const expiringNode = document.getElementById('statExpiring');
+        const pendingAmountNode = document.getElementById('statPendingAmount');
         if (revenueNode) revenueNode.innerText = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(approvedRevenue);
         if (expiringNode) expiringNode.innerText = expiringSoon;
+        if (pendingAmountNode) pendingAmountNode.innerText = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(pendingAmount);
     }
 
     function csvSafeCell(value) {
@@ -742,7 +749,7 @@
         document.body.appendChild(link);
         link.click();
         link.remove();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function renderTable() {
@@ -761,7 +768,8 @@
             orders = orders.filter(o =>
                 (o.id || '').toLowerCase().includes(search) ||
                 (o.customer_name || '').toLowerCase().includes(search) ||
-                (o.template_name || '').toLowerCase().includes(search)
+                (o.template_name || '').toLowerCase().includes(search) ||
+                (o.plan_name || '').toLowerCase().includes(search)
             );
         }
 
