@@ -153,7 +153,7 @@
             <h3 class="neon-cyan" style="font-size:1rem;margin:0 0 12px;"><i class="fa-solid fa-life-ring"></i> Guía de Operación</h3>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;font-size:0.84rem;color:#ccc;line-height:1.6;">
                 <p>✅ <strong>Aprobar pedido:</strong> Primero confirma en tu banco o PayPhone que el dinero ya se acreditó en tu cuenta; una captura o comprobante enviado por WhatsApp no demuestra por sí solo el pago. Después busca el pedido y presiona <em>"Aprobar"</em>. Solo entonces se activa el plan y comienza a correr el tiempo.</p>
-                <p>⏱ <strong>Expiración automática:</strong> Supabase revisa cada hora si algún plan venció. Demo: 24h · Básico: 2 sem · $4.50/$5: 2.5 meses · Ultra: 6 meses.</p>
+                <p>⏱ <strong>Expiración automática:</strong> Supabase revisa cada hora si algún plan venció. Demo: 24h · Básico: 2 sem · Con Fotos: 2.5 meses · Premium: 6 meses · Ultra: 6 meses.</p>
                 <p>🔁 <strong>Revocar:</strong> Puedes devolver un pedido a "pendiente" si el pago fue rechazado.</p>
             </div>
         </div>
@@ -272,8 +272,8 @@
                     </label>
                     <label id="planCardUltra" style="cursor:pointer;border:2px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;text-align:center;background:rgba(255,255,255,0.02);transition:all 0.2s;">
                         <input type="radio" name="codePlan" value="ultra" style="display:none;">
-                        <span style="font-weight:700;color:white;display:block;">Ultra Premium</span>
-                        <span style="font-size:0.7rem;color:var(--color-dim);">$4.50</span>
+                        <span style="font-weight:700;color:white;display:block;">Ultra — Código Fuente</span>
+                        <span style="font-size:0.7rem;color:var(--color-dim);">$14.99</span>
                     </label>
                 </div>
 
@@ -477,6 +477,7 @@
         demo:   { hours: 24,   label: '24 horas',   color: '#9ca3af' },
         basic:  { hours: 336,  label: '2 semanas',  color: '#60a5fa' },
         photo:  { hours: 1800, label: '2.5 meses',  color: '#f472b6' },
+        premium: { hours: 4320, label: '6 meses', color: '#f472b6' },
         ultra:  { hours: 4320, label: '6 meses',    color: '#34d399' },
     };
 
@@ -484,7 +485,8 @@
         const p = planName.toLowerCase();
         if (!p) return PLAN_DURATIONS.basic;
         if (p.includes('$0') || p.includes('demo') || p.includes('gratis')) return PLAN_DURATIONS.demo;
-        if (p.includes('$4.50') || p.includes('ultra') || p.includes('premium')) return PLAN_DURATIONS.ultra;
+        if (p.includes('$14.99') || p.includes('ultra')) return PLAN_DURATIONS.ultra;
+        if (p.includes('$5') || (p.includes('premium') && !p.includes('ultra'))) return PLAN_DURATIONS.premium || PLAN_DURATIONS.ultra;
         if (p.includes('$3') || p.includes('personalizado') || p.includes('fotograf')) return PLAN_DURATIONS.photo;
         if (p.includes('$1.50') || p.includes('básico') || p.includes('basico')) return PLAN_DURATIONS.basic;
         return PLAN_DURATIONS.basic;
@@ -613,7 +615,7 @@
                    </button>`;
 
             const isUltraOrder = Boolean(order.plan_name &&
-                (order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra')));
+                (order.plan_name.includes('$14.99') || order.plan_name.includes('Ultra')));
             const ultraBenefit = isUltraOrder
                 ? (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip'
                 : 'zip';
@@ -645,7 +647,7 @@
                     <td>
                         <span style="font-size:0.8rem;color:${planInfo.color};font-weight:600;">${planInfo.label}</span><br>
                         <span style="font-size:0.72rem;color:var(--color-dim);">${escapeAdminHtml((order.plan_name || '').split('(')[0].trim())}</span>
-                        ${(order.plan_name || '').includes('$4.50') || (order.plan_name || '').toLowerCase().includes('ultra') ? `<br><span style="font-size:0.7rem;padding:2px 6px;border-radius:8px;background:rgba(6,182,212,0.15);color:var(--accent-cyan);">${((order.dynamic_texts && order.dynamic_texts.ultra_benefit) === 'hosting') ? '⏳ +3 Meses' : '📦 ZIP'}</span>` : ''}
+                        ${(order.plan_name || '').includes('$14.99') || (order.plan_name || '').toLowerCase().includes('ultra') ? `<br><span style="font-size:0.7rem;padding:2px 6px;border-radius:8px;background:rgba(6,182,212,0.15);color:var(--accent-cyan);">${((order.dynamic_texts && order.dynamic_texts.ultra_benefit) === 'hosting') ? '⏳ +3 Meses' : '📦 ZIP'}</span>` : ''}
                     </td>
                     <td><span class="status-pill ${statusClass}">${statusLabel}</span></td>
                     <td>${timeHTML}</td>
@@ -697,7 +699,7 @@
         }
 
         const isUltra = Boolean(order && order.plan_name &&
-            (order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra')));
+            (order.plan_name.includes('$14.99') || order.plan_name.includes('Ultra')));
         const benefit = isUltra
             ? (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip'
             : 'zip';
