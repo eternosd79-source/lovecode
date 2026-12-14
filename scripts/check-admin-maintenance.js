@@ -18,6 +18,9 @@ const required = [
   "function updateStats()",
   "statRevenue",
   "statExpiring",
+  "statPendingAmount",
+  \"data-filter=\\\"cancelled\\\"",
+  "function parseOrderPrice(planName)",
   "function exportOrdersCSV()",
   "function csvSafeCell(value)"
 ];
