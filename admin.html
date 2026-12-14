@@ -190,6 +190,7 @@
                     <button class="filter-tab" data-filter="paid">✅ Activos</button>
                     <button class="filter-tab" data-filter="expired">❌ Expirados</button>
                     <button class="filter-tab" data-filter="cancelled">🚫 Cancelados</button>
+                    <button class="filter-tab" data-filter="expiring">⏰ Vencen pronto</button>
                 </div>
             </div>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
@@ -759,8 +760,15 @@
 
         let orders = allOrders;
 
-        // Filtro por estado
-        if (currentFilter !== 'all') {
+        // Filtro por estado o vencimiento próximo
+        if (currentFilter === 'expiring') {
+            const now = Date.now();
+            const sevenDays = now + 7 * 24 * 60 * 60 * 1000;
+            orders = orders.filter(order => {
+                const expiry = Date.parse(order.expires_at || '');
+                return order.status === 'paid' && Number.isFinite(expiry) && expiry >= now && expiry <= sevenDays;
+            });
+        } else if (currentFilter !== 'all') {
             orders = orders.filter(o => o.status === currentFilter);
         }
 
