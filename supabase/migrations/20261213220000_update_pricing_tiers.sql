@@ -42,7 +42,10 @@ BEGIN
       END IF;
     WHEN 14.99 THEN
       IF p_hosting_nine_months THEN$new$);
-  IF v_approve = v_old OR position('v_order.price = 14.99' in v_approve) = 0 OR position('WHEN 5.00 THEN' in v_approve) = 0 THEN
+  IF v_approve = v_old
+     OR position('v_order.price IN (4.50, 14.99)' in v_approve) = 0
+     OR position('WHEN 5.00 THEN' in v_approve) = 0
+     OR position('WHEN 14.99 THEN' in v_approve) = 0 THEN
     RAISE EXCEPTION 'admin_approve_order pricing update was incomplete';
   END IF;
   EXECUTE v_approve;
