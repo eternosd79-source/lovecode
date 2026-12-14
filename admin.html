@@ -294,7 +294,7 @@
 
                 <!-- Selección del Plan -->
                 <p style="font-size:0.82rem;color:var(--color-dim);margin-bottom:10px;">2. Selecciona el Plan de Precio:</p>
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px;">
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px;">
                     <label id="planCardBasic" style="cursor:pointer;border:2px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;text-align:center;background:rgba(255,255,255,0.02);transition:all 0.2s;">
                         <input type="radio" name="codePlan" value="basico" style="display:none;" checked>
                         <span style="font-weight:700;color:white;display:block;">Básico</span>
@@ -304,6 +304,11 @@
                         <input type="radio" name="codePlan" value="personalizado" style="display:none;">
                         <span style="font-weight:700;color:white;display:block;">Con Fotos</span>
                         <span style="font-size:0.7rem;color:var(--color-dim);">$3.00</span>
+                    </label>
+                    <label id="planCardPremium" style="cursor:pointer;border:2px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;text-align:center;background:rgba(255,255,255,0.02);transition:all 0.2s;">
+                        <input type="radio" name="codePlan" value="premium" style="display:none;">
+                        <span style="font-weight:700;color:white;display:block;">Premium — Fotos + Música</span>
+                        <span style="font-size:0.7rem;color:var(--color-dim);">$5.00</span>
                     </label>
                     <label id="planCardUltra" style="cursor:pointer;border:2px solid rgba(255,255,255,0.1);border-radius:12px;padding:12px;text-align:center;background:rgba(255,255,255,0.02);transition:all 0.2s;">
                         <input type="radio" name="codePlan" value="ultra" style="display:none;">
@@ -806,7 +811,9 @@
             btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
             return;
         }
-        const isFreeOrder = Number(order.price) === 0 || Number(order.amount) === 0;
+        // admin_list_orders intentionally returns no raw price/amount; infer demo from its display label.
+        const planLabel = String(order.plan_name || '');
+        const isFreeOrder = /gratis|demo|\$0(?:\.00)?/i.test(planLabel);
         const approvalMessage = isFreeOrder
             ? 'Este pedido es gratuito ($0). ¿Confirmas que es un pedido de prueba o una promoción autorizada?'
             : '¿Ya verificaste que el dinero se acreditó en tu cuenta bancaria o PayPhone? Aprueba únicamente después de confirmar el ingreso real.';
@@ -1086,7 +1093,7 @@
     }
 
     function updatePlanCards() {
-        const plans = ['Basic', 'Custom', 'Ultra'];
+        const plans = ['Basic', 'Custom', 'Premium', 'Ultra'];
         plans.forEach(p => {
             const card = document.getElementById('planCard' + p);
             if (card) {
