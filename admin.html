@@ -486,7 +486,7 @@
         if (!p) return PLAN_DURATIONS.basic;
         if (p.includes('$0') || p.includes('demo') || p.includes('gratis')) return PLAN_DURATIONS.demo;
         if (p.includes('$14.99') || p.includes('ultra')) return PLAN_DURATIONS.ultra;
-        if (p.includes('$5') || (p.includes('premium') && !p.includes('ultra'))) return PLAN_DURATIONS.premium || PLAN_DURATIONS.ultra;
+        if (p.includes('$5') || (p.includes('premium') && !p.includes('ultra'))) return PLAN_DURATIONS.premium;
         if (p.includes('$3') || p.includes('personalizado') || p.includes('fotograf')) return PLAN_DURATIONS.photo;
         if (p.includes('$1.50') || p.includes('básico') || p.includes('basico')) return PLAN_DURATIONS.basic;
         return PLAN_DURATIONS.basic;
