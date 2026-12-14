@@ -686,7 +686,7 @@
     }
 
     function parseOrderPrice(planName) {
-        const match = String(planName || '').match(/\\$([0-9]+(?:[.,][0-9]+)?)/);
+        const match = String(planName || '').match(/\$([0-9]+(?:[.,][0-9]+)?)/);
         return match ? Number.parseFloat(match[1].replace(',', '.')) || 0 : 0;
     }
 
@@ -711,7 +711,7 @@
 
     function csvSafeCell(value) {
         let text = String(value ?? '');
-        if (/^[\\s]*[=+@-]/.test(text)) text = "'" + text;
+        if (/^[\s]*[=+@-]/.test(text)) text = "'" + text;
         return '"' + text.replace(/"/g, '""') + '"';
     }
 
@@ -733,7 +733,7 @@
             columns.map(([label]) => csvSafeCell(label)).join(','),
             ...allOrders.map(order => columns.map(([, key]) => csvSafeCell(order[key])).join(','))
         ];
-        const blob = new Blob(['\\uFEFF' + rows.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
