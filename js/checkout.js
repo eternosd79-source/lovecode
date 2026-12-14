@@ -31,8 +31,9 @@ function getPlanTier(planLabel) {
     const price = parsePlanPrice(planLabel);
     if (price === 0 || /gratis|demo/.test(plan)) return 'free';
     if (price === 1.5 || /básico|basico/.test(plan)) return 'basic';
-    if (price === 3 || /personalizado|fotograf/.test(plan)) return 'personalized';
-    if (price === 4.5 || /ultra/.test(plan)) return 'ultra';
+    if (price === 3 || /con fotos|personalizado|fotograf/.test(plan)) return 'personalized';
+    if (price === 5 || /premium/.test(plan) && !/ultra/.test(plan)) return 'premium';
+    if (price === 14.99 || /ultra/.test(plan)) return 'ultra';
     return 'unknown';
 }
 
@@ -473,8 +474,8 @@ function getPlanHours(planName) {
     if (!planName) return 336;
     const p = planName.toLowerCase();
     if (p.includes('$0') || /demo|gratis/i.test(p)) return 24;
-    if (p.includes('$4.50') || /ultra|premium/i.test(p)) return 4320;
-    if (p.includes('$3') || /fotograf|personalizado/i.test(p)) return 1800;
+    if (p.includes('$5') || p.includes('$14.99') || /ultra|premium/i.test(p)) return 4320;
+    if (p.includes('$3') || /con fotos|fotograf|personalizado/i.test(p)) return 1800;
     if (p.includes('$1.50') || /b.?sico/i.test(p))  return 336;
     return 336;
 }
