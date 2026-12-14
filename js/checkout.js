@@ -615,7 +615,16 @@ function processFinalOrder(order, isOffline = false) {
     // Guardar ID globalmente para PayPhone y otros módulos
     window._currentOrderId = order.id;
 
-    const waMsg  = CONFIG.paymentMsg(internalOrderReference, order.customer_name || "Cliente", dataForm.plan);
+    // The short internal reference is useful for support, but it is NOT the
+    // credential accepted by the public tracker. Include the full private
+    // tracking token in the buyer's WhatsApp message so they can recover it
+    // later from their own chat history.
+    const waMsg  = [
+        CONFIG.paymentMsg(internalOrderReference, order.customer_name || "Cliente", dataForm.plan),
+        "",
+        "Código privado de seguimiento (guárdalo; es distinto al ID corto):",
+        displayId
+    ].join("\n");
     const waLink = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(waMsg)}`;
 
     if (btnGoToWA) {
