@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel | CorazónCódigo</title>
+    <title>LoveCod | Panel administrativo</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="fa/all.min.css">
@@ -107,6 +107,105 @@
             h1 { font-size: 1.4rem; }
             .admin-table td, .admin-table th { padding: 10px; font-size: 0.8rem; }
         }
+    
+/* LoveCod Admin — visual refresh */
+:root{--admin-bg:#090b13;--admin-panel:#111522;--admin-panel-2:#151b2b;--admin-line:rgba(255,255,255,.085);--admin-muted:#929bb0;--admin-text:#f4f6fb;--admin-accent:#a78bfa;--admin-cyan:#67e8f9}
+html{scroll-behavior:smooth;scroll-padding-top:28px}
+body{padding:0!important;padding-bottom:0!important;background:radial-gradient(ellipse at 75% -10%,rgba(124,58,237,.17),transparent 38%),var(--admin-bg)!important;color:var(--admin-text)}
+#adminContent{min-height:100vh;padding:28px 34px 70px 286px!important;max-width:1680px;margin:0 auto}
+.admin-sidebar{position:fixed;z-index:1000;inset:0 auto 0 0;width:250px;padding:28px 18px;background:rgba(13,16,27,.97);border-right:1px solid var(--admin-line);display:flex;flex-direction:column;gap:26px;backdrop-filter:blur(18px)}
+.admin-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 22px;border-bottom:1px solid var(--admin-line)}
+.admin-brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#ec4899);color:white;font-size:19px;box-shadow:0 8px 24px rgba(139,92,246,.25)}
+.admin-brand strong{display:block;font-size:1.06rem;letter-spacing:.2px;color:#fff}
+.admin-brand small{display:block;color:var(--admin-muted);font-size:.72rem;margin-top:3px}
+.admin-nav-label{padding:0 10px;color:#687187;font-size:.67rem;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
+.admin-nav{display:grid;gap:7px}
+.admin-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:11px;color:#aeb6c8;text-decoration:none;font-size:.87rem;font-weight:600;transition:background .18s,color .18s}
+.admin-nav a i{width:18px;text-align:center;font-size:1rem}
+.admin-nav a:hover,.admin-nav a.active{background:rgba(167,139,250,.14);color:#e9ddff}
+.admin-nav a.active{box-shadow:inset 3px 0 #a78bfa}
+.admin-sidebar-foot{margin-top:auto;padding:14px;border:1px solid var(--admin-line);border-radius:13px;background:rgba(255,255,255,.025)}
+.admin-sidebar-foot strong{display:block;font-size:.78rem;color:#e6e9f2}
+.admin-sidebar-foot small{display:block;color:var(--admin-muted);font-size:.7rem;line-height:1.5;margin-top:5px}
+.admin-main{min-width:0}
+.admin-topbar{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:4px 0 24px;margin:0 0 22px!important;border-bottom:1px solid var(--admin-line)}
+.admin-topbar h1{font-size:1.65rem!important;letter-spacing:-.7px;color:#fff}
+.admin-topbar .neon-purple{color:#c4b5fd!important;text-shadow:none!important}
+.admin-topbar #adminUserLabel{color:var(--admin-muted)!important;font-size:.8rem!important}
+.admin-topbar .btn-secondary{border-radius:10px!important;padding:10px 14px!important}
+.admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 24px}
+.admin-kpis .stat-card{position:relative;overflow:hidden;text-align:left;min-width:0;padding:18px 19px;border:1px solid var(--admin-line);border-radius:15px;background:linear-gradient(145deg,rgba(25,31,49,.96),rgba(15,19,31,.96));box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.admin-kpis .stat-card:after{content:"";position:absolute;width:72px;height:72px;right:-26px;top:-28px;border-radius:50%;background:rgba(167,139,250,.08)}
+.admin-kpis .stat-card span{font-size:1.7rem;line-height:1.2;color:#e8ddff!important;font-variant-numeric:tabular-nums}
+.admin-kpis .stat-card label{font-size:.68rem;letter-spacing:.8px;color:var(--admin-muted);margin-top:8px}
+.admin-kpis #statPending{color:#fbbf24!important}.admin-kpis #statPaid,.admin-kpis #statRevenue{color:#6ee7b7!important}.admin-kpis #statExpired{color:#fda4af!important}
+.admin-section{margin:0 0 22px;padding:22px;border:1px solid var(--admin-line);border-radius:17px;background:linear-gradient(145deg,rgba(19,24,38,.96),rgba(14,18,29,.96));box-shadow:0 12px 34px rgba(0,0,0,.12)}
+.admin-section h2,.admin-section h3{color:#f4f6fb}
+.admin-section .neon-cyan{color:#a5f3fc!important;text-shadow:none!important}
+#adminGuide{display:grid;grid-template-columns:1fr;gap:8px}
+#adminGuide h3{margin-bottom:4px!important}
+#adminGuide>div{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#adminGuide p{margin:0;padding:13px 14px;border-radius:11px;background:rgba(255,255,255,.035);font-size:.78rem!important;color:#b9c1d1!important}
+#adminOrders{display:flex;flex-direction:column;gap:15px}
+.admin-orders-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.admin-orders-heading h2{margin:0!important;font-size:1.15rem!important}
+#filterTabs{gap:7px}
+.filter-tab{padding:8px 12px;border-radius:9px;border:1px solid var(--admin-line);color:#aeb6c8;background:rgba(255,255,255,.025);font-size:.76rem}
+.filter-tab.active{background:rgba(167,139,250,.2);border-color:rgba(167,139,250,.5);color:#e9ddff}
+.admin-search{width:min(320px,100%);padding:11px 13px;border-radius:10px;background:#0b0f1a;border-color:var(--admin-line)}
+#adminOrders .btn-primary,#adminOrders .btn-secondary{border-radius:10px!important}
+.admin-fulfillment-note{display:flex;align-items:flex-start;gap:13px;padding:15px 16px;border-radius:12px;border:1px solid rgba(103,232,249,.17);background:rgba(34,211,238,.045);color:#b8c5d7}
+.admin-fulfillment-note>i{font-size:1.1rem;color:#67e8f9;margin-top:3px}
+.admin-fulfillment-note strong{display:block;color:#eafaff;font-size:.84rem;margin-bottom:4px}
+.admin-fulfillment-note p{margin:0;font-size:.77rem;line-height:1.55}
+.admin-table-wrap{overflow-x:auto;border:1px solid var(--admin-line)!important;border-radius:13px!important;background:#0d111d}
+.admin-table{min-width:900px!important;background:transparent!important;border-radius:0!important}
+.admin-table th{background:#171d2c!important;color:#b8a5ff!important;font-size:.7rem!important;text-transform:uppercase;letter-spacing:.8px}
+.admin-table td{color:#d5dbea;border-color:rgba(255,255,255,.055)!important}
+.admin-table tr:hover td{background:rgba(167,139,250,.045)!important}
+.status-pill{padding:5px 10px}
+#maintenancePanel{margin:0 0 22px!important}
+.maintenance-panel{background:linear-gradient(145deg,rgba(12,42,53,.35),rgba(14,18,29,.96))!important;border-color:rgba(103,232,249,.18)!important}
+.maintenance-check{background:rgba(8,13,23,.55)!important;border-color:var(--admin-line)!important}
+#adminPromotions{margin-top:0!important}
+#adminPromotions>h2{margin-top:0}
+#adminPromotions>div{border-radius:14px!important}
+#adminPromotions .form-input{background:#0b0f1a!important;border-color:var(--admin-line)!important;color:#fff!important}
+#deleteModalOverlay{backdrop-filter:blur(10px)}
+button,input,textarea{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #c4b5fd!important;outline-offset:3px}
+@media(max-width:1100px){#adminContent{padding-left:260px!important;padding-right:22px!important}.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#adminGuide>div{grid-template-columns:1fr!important}}
+@media(max-width:760px){
+ .admin-sidebar{inset:auto 0 0 0;width:auto;height:68px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--admin-line);display:block}
+ .admin-brand,.admin-nav-label,.admin-sidebar-foot{display:none}
+ .admin-nav{height:100%;display:flex;align-items:center;justify-content:space-around;gap:3px}
+ .admin-nav a{flex:1;min-width:0;justify-content:center;flex-direction:column;gap:4px;padding:7px 3px;border-radius:9px;font-size:.62rem}
+ .admin-nav a i{width:auto;font-size:1rem}
+ .admin-nav a.active{box-shadow:inset 0 2px #a78bfa}
+ #adminContent{padding:18px 13px 96px!important}
+ .admin-topbar{align-items:flex-start!important;padding-bottom:17px;margin-bottom:16px!important}
+ .admin-topbar h1{font-size:1.25rem!important}
+ .admin-topbar>div:first-child{min-width:0}
+ .admin-topbar>div:last-child{gap:6px!important}
+ .admin-topbar .btn-secondary{font-size:.72rem!important;padding:8px 10px!important}
+ .admin-kpis{gap:9px;margin-bottom:15px}
+ .admin-kpis .stat-card{padding:13px 12px;border-radius:12px}
+ .admin-kpis .stat-card span{font-size:1.35rem}
+ .admin-kpis .stat-card label{font-size:.59rem;letter-spacing:.45px}
+ .admin-section{padding:15px;margin-bottom:15px;border-radius:14px}
+ #adminGuide>div{grid-template-columns:1fr!important}
+ #adminOrders .admin-orders-heading{align-items:flex-start}
+ #adminOrders .filter-tabs{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}
+ #adminOrders .filter-tab{white-space:nowrap}
+ #adminOrders .admin-search{width:100%}
+ #adminOrders .admin-tools{width:100%;display:grid!important;grid-template-columns:1fr 1fr}
+ #adminOrders .admin-tools input{grid-column:1/-1}
+ .admin-fulfillment-note{padding:12px}
+ .maintenance-grid{grid-template-columns:1fr!important}
+ #adminPromotions{padding:15px!important}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
     </style>
 </head>
 <body>
@@ -118,7 +217,7 @@
         <div style="text-align:center;margin-bottom:30px;">
             <i class="fa-solid fa-shield-halved" style="font-size:2.8rem;color:var(--accent-purple);margin-bottom:15px;display:block;"></i>
             <h2 class="neon-purple" style="margin:0 0 8px;">Acceso Restringido</h2>
-            <p style="color:var(--color-dim);font-size:0.9rem;">Panel de administración CorazónCódigo</p>
+            <p style="color:var(--color-dim);font-size:0.9rem;">Panel de administración LoveCod</p>
         </div>
         <input type="email" id="adminEmail" placeholder="Email de administrador..." class="form-input" style="max-width:320px;width:90%;text-align:center;margin-bottom:12px;">
         <input type="password" id="adminPass" placeholder="Contraseña..." class="form-input" style="max-width:320px;width:90%;text-align:center;margin-bottom:20px;">
@@ -139,7 +238,7 @@
         <!-- Header -->
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;flex-wrap:wrap;gap:15px;">
             <div>
-                <h1 style="margin:0 0 4px;">Panel <span class="neon-purple">CorazónCódigo</span></h1>
+                <h1 style="margin:0 0 4px;">Panel <span class="neon-purple">LoveCod</span></h1>
                 <p id="adminUserLabel" style="color:var(--color-dim);font-size:0.85rem;margin:0;">Cargando...</p>
             </div>
             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
@@ -1255,5 +1354,53 @@
         alert('✅ Códigos copiados al portapapeles.');
     }
     </script>
+
+<script>
+(function initLoveCodAdminLayout(){
+  function buildAdminLayout(){
+    const root=document.getElementById('adminContent');
+    if(!root || root.dataset.lovecodLayout==='ready') return;
+    root.dataset.lovecodLayout='ready';
+    const direct=Array.from(root.children);
+    const header=direct.find(el=>el.querySelector('#adminUserLabel'));
+    const guide=direct.find(el=>el.textContent.includes('Guía de Operación'));
+    const toolbar=direct.find(el=>el.querySelector('#filterTabs'));
+    const tableWrap=direct.find(el=>el.querySelector('#adminOrderList'));
+    const maintenance=direct.find(el=>el.querySelector('#maintenanceTitle'));
+    const promoHeading=Array.from(root.querySelectorAll('h2')).find(el=>el.textContent.includes('Generador de Promoción'));
+    const promo=promoHeading ? promoHeading.parentElement : null;
+    if(!header || !toolbar || !tableWrap || !maintenance || !promo) return;
+    header.classList.add('admin-topbar');header.id='adminOverview';
+    if(guide){guide.id='adminGuide';guide.classList.add('admin-section')}
+    toolbar.id='adminOrders';toolbar.classList.add('admin-section');
+    tableWrap.id='adminOrderTable';tableWrap.classList.add('admin-table-wrap');
+    maintenance.id='maintenancePanel';maintenance.classList.add('admin-section');
+    promo.id='adminPromotions';promo.classList.add('admin-section');
+    const statHost=header.children[1];
+    const kpis=document.createElement('section');kpis.className='admin-kpis';kpis.setAttribute('aria-label','Indicadores del negocio');
+    if(statHost){Array.from(statHost.querySelectorAll(':scope > .stat-card')).forEach(card=>kpis.appendChild(card))}
+    const heading=toolbar.querySelector('h2');
+    if(heading){const wrap=document.createElement('div');wrap.className='admin-orders-heading';heading.parentNode.insertBefore(wrap,heading);wrap.appendChild(heading);const tabs=toolbar.querySelector('#filterTabs');if(tabs)wrap.appendChild(tabs)}
+    const search=toolbar.querySelector('#adminSearch');
+    const tools=search?.parentElement;
+    if(tools)tools.classList.add('admin-tools');
+    const fulfillment=document.createElement('div');fulfillment.className='admin-fulfillment-note';fulfillment.innerHTML='<i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i><div><strong>Aprobación y entrega manual</strong><p>Verifica primero el ingreso real del pago. Después aprueba el pedido; si incluye código fuente, adjunta el ZIP desde la acción del pedido. No se realizan cobros ni aprobaciones automáticas.</p></div>';
+    tableWrap.parentNode.insertBefore(fulfillment,tableWrap);
+    const sidebar=document.createElement('aside');sidebar.className='admin-sidebar';sidebar.innerHTML='<div class="admin-brand"><div class="admin-brand-mark"><i class="fa-solid fa-heart"></i></div><div><strong>LoveCod</strong><small>Administración</small></div></div><div class="admin-nav-label">Espacio de trabajo</div><nav class="admin-nav" aria-label="Navegación administrativa"><a class="active" href="#adminOverview"><i class="fa-solid fa-chart-pie"></i><span>Resumen</span></a><a href="#adminOrders"><i class="fa-solid fa-receipt"></i><span>Pedidos</span></a><a href="#adminOrderTable"><i class="fa-solid fa-box-open"></i><span>Entregas y ZIP</span></a><a href="#adminPromotions"><i class="fa-solid fa-gift"></i><span>Promociones</span></a><a href="#maintenancePanel"><i class="fa-solid fa-screwdriver-wrench"></i><span>Mantenimiento</span></a></nav><div class="admin-sidebar-foot"><strong><i class="fa-solid fa-shield-halved"></i> Acceso protegido</strong><small>Las herramientas administrativas requieren una sesión autorizada.</small></div>';
+    const main=document.createElement('main');main.className='admin-main';
+    root.insertBefore(sidebar,root.firstChild);
+    const children=Array.from(root.children).filter(el=>el!==sidebar);
+    children.forEach(el=>main.appendChild(el));
+    root.appendChild(main);
+    if(header && kpis.children.length)header.parentNode.insertBefore(kpis,header.nextSibling);
+    const navLinks=Array.from(sidebar.querySelectorAll('a'));
+    navLinks.forEach(link=>link.addEventListener('click',()=>{navLinks.forEach(item=>item.classList.remove('active'));link.classList.add('active')}));
+    if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){const active=navLinks.find(link=>link.getAttribute('href')==='#'+entry.target.id);if(active){navLinks.forEach(item=>item.classList.remove('active'));active.classList.add('active')}}})},{rootMargin:'-25% 0px -65% 0px'});['adminOverview','adminOrders','adminOrderTable','adminPromotions','maintenancePanel'].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node)});}
+    document.title='LoveCod | Panel administrativo';
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildAdminLayout,{once:true});else buildAdminLayout();
+})();
+</script>
+
 </body>
 </html>
