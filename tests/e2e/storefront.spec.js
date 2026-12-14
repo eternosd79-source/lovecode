@@ -1,6 +1,8 @@
 "use strict";
 
 const { test, expect } = require("@playwright/test");
+const fs = require("node:fs");
+const path = require("node:path");
 
 test.beforeEach(async ({ page }) => {
   // The browser E2E suite covers the client-side storefront only.
