@@ -485,7 +485,7 @@
         const p = planName.toLowerCase();
         if (!p) return PLAN_DURATIONS.basic;
         if (p.includes('$0') || p.includes('demo') || p.includes('gratis')) return PLAN_DURATIONS.demo;
-        if (p.includes('$14.99') || p.includes('ultra')) return PLAN_DURATIONS.ultra;
+        if (p.includes('$14.99') || p.includes('$4.50') || p.includes('ultra')) return PLAN_DURATIONS.ultra;
         if (p.includes('$5') || (p.includes('premium') && !p.includes('ultra'))) return PLAN_DURATIONS.premium;
         if (p.includes('$3') || p.includes('personalizado') || p.includes('fotograf')) return PLAN_DURATIONS.photo;
         if (p.includes('$1.50') || p.includes('básico') || p.includes('basico')) return PLAN_DURATIONS.basic;
@@ -615,7 +615,7 @@
                    </button>`;
 
             const isUltraOrder = Boolean(order.plan_name &&
-                (order.plan_name.includes('$14.99') || order.plan_name.includes('Ultra')));
+                (order.plan_name.includes('$14.99') || order.plan_name.includes('$4.50') || order.plan_name.includes('Ultra')));
             const ultraBenefit = isUltraOrder
                 ? (order.dynamic_texts && order.dynamic_texts.ultra_benefit) || 'zip'
                 : 'zip';
@@ -647,7 +647,7 @@
                     <td>
                         <span style="font-size:0.8rem;color:${planInfo.color};font-weight:600;">${planInfo.label}</span><br>
                         <span style="font-size:0.72rem;color:var(--color-dim);">${escapeAdminHtml((order.plan_name || '').split('(')[0].trim())}</span>
-                        ${(order.plan_name || '').includes('$14.99') || (order.plan_name || '').toLowerCase().includes('ultra') ? `<br><span style="font-size:0.7rem;padding:2px 6px;border-radius:8px;background:rgba(6,182,212,0.15);color:var(--accent-cyan);">${((order.dynamic_texts && order.dynamic_texts.ultra_benefit) === 'hosting') ? '⏳ +3 Meses' : '📦 ZIP'}</span>` : ''}
+                        ${(order.plan_name || '').includes('$14.99') || (order.plan_name || '').includes('$4.50') || (order.plan_name || '').toLowerCase().includes('ultra') ? `<br><span style="font-size:0.7rem;padding:2px 6px;border-radius:8px;background:rgba(6,182,212,0.15);color:var(--accent-cyan);">${((order.dynamic_texts && order.dynamic_texts.ultra_benefit) === 'hosting') ? '⏳ +3 Meses' : '📦 ZIP'}</span>` : ''}
                     </td>
                     <td><span class="status-pill ${statusClass}">${statusLabel}</span></td>
                     <td>${timeHTML}</td>
