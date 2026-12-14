@@ -40,15 +40,18 @@ if (/\.(?:insert|update|upsert|delete)\s*\(/.test(diagnostics)) {
   throw new Error("Maintenance diagnostics must remain read-only.");
 }
 
-const exportStart = admin.indexOf("function exportOrdersCSV()");
+const safeStart = admin.indexOf("function csvSafeCell(value)");
+const exportStart = admin.indexOf("function exportOrdersCSV()", safeStart);
 const exportEnd = admin.indexOf("function renderTable()", exportStart);
+const safeCode = admin.slice(safeStart, exportStart);
 const exportCode = admin.slice(exportStart, exportEnd);
 for (const forbidden of ["tracking_token", "gift_token", "final_link", "zip_url"]) {
   if (exportCode.includes(forbidden)) {
     throw new Error("CSV export must not include private access fields: " + forbidden);
   }
 }
-if (!exportCode.includes("csvSafeCell") || !exportCode.includes("text.replace")) {
+if (!exportCode.includes("csvSafeCell") || !safeCode.includes("text.replace") ||
+    !safeCode.includes("[=+@-]")) {
   throw new Error("CSV export must escape spreadsheet formula input and CSV quotes.");
 }
 
