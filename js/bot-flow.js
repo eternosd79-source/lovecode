@@ -192,7 +192,8 @@ if (btnBotComprar) {
             'Demo Gratis ($0)': 'Gratis ($0, Solo demo 24h)',
             'Básico ($1.50)': 'Básico ($1.50, 2 semanas)',
             'Con Fotos ($3.00)': 'Con Fotos ($3, 2.5 mes., Fotos)',
-            'Ultra Premium ($4.50)': 'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'
+            'Premium ($5.00)': 'Premium ($5, 6 mes., Fotos/Música)',
+            'Ultra Premium ($14.99)': 'Ultra Premium ($14.99, 6 mes., Fotos/Música/Código)'
         };
         const securePlanName = planMap[planSeleccionado];
         if (!securePlanName) {
