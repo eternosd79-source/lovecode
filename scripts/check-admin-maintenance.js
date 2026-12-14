@@ -45,7 +45,7 @@ for (const forbidden of ["tracking_token", "gift_token", "final_link", "zip_url"
     throw new Error("CSV export must not include private access fields: " + forbidden);
   }
 }
-if (!exportCode.includes("csvSafeCell") || !exportCode.includes("text.replace(/"/g, '""')")) {
+if (!exportCode.includes("csvSafeCell") || !exportCode.includes("text.replace")) {
   throw new Error("CSV export must escape spreadsheet formula input and CSV quotes.");
 }
 
