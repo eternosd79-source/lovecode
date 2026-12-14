@@ -1,0 +1,20 @@
+/* LoveCod shared experience enhancements — accessible, responsive and motion-aware. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 3px solid #f472b6;
+  outline-offset: 3px;
+}
+img {
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (max-width: 480px) {
+  body { -webkit-text-size-adjust: 100%; }
+}
