@@ -277,7 +277,7 @@ function renderOrderStatus(order) {
             </div>`;
     } else {
         // Tarjeta VIP para pedidos pagados y activos
-        const isUltra  = order.plan_name && order.plan_name.includes('$4.50');
+        const isUltra  = Boolean(order.plan_name && (order.plan_name.includes('$14.99') || order.plan_name.includes('$4.50') || /ultra/i.test(order.plan_name)));
         const benefit  = order.ultra_benefit || 'zip';
 
         let ultraBlock = '';

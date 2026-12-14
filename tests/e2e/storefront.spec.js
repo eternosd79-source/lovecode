@@ -38,6 +38,37 @@ test("a reveal action gets a small heart effect and respects reduced motion", as
   await expect(page.locator(".lc-heart-burst")).toHaveCount(0);
 });
 
+test("admin panel remains locked until a valid administrator session is established", async ({ page }) => {
+  await page.goto("/admin.html");
+
+  await expect(page.locator("#loginOverlay")).toBeVisible();
+  await expect(page.locator("#adminContent")).toBeHidden();
+  await expect(page.locator("#adminEmail")).toHaveAttribute("type", "email");
+  await expect(page.locator("#adminPass")).toHaveAttribute("type", "password");
+  await expect(page.locator("#btnLogin")).toBeVisible();
+});
+
+test("Premium and Ultra prices and inclusions stay aligned in personalization", async ({ page }) => {
+  await page.goto("/personalizar.html?t=arbol");
+
+  const premium = page.locator("#pr_premium");
+  const ultra = page.locator("#pr_ultra");
+  await expect(premium).toContainText("$5.00");
+  await expect(premium).toContainText("música");
+  await expect(ultra).toContainText("$14.99");
+  await expect(ultra).toContainText("Código fuente ZIP");
+
+  await premium.click();
+  await expect(page.locator("#secFoto")).toBeVisible();
+  await expect(page.locator("#secMusica")).toBeVisible();
+  await expect(page.locator("#barPrice")).toContainText("$5.00");
+
+  await ultra.click();
+  await expect(page.locator("#secFoto")).toBeVisible();
+  await expect(page.locator("#secMusica")).toBeVisible();
+  await expect(page.locator("#barPrice")).toContainText("$14.99");
+});
+
 test("storefront renders the complete catalog without local runtime or asset errors", async ({ page }) => {
   const runtimeErrors = [];
   const failedLocalResponses = [];

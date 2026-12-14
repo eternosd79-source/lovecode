@@ -514,7 +514,7 @@
             const lblOrderTotal = document.getElementById('lblOrderTotal');
             const serverPrice = Number(urlParams.get('price'));
 
-            if (lblOrderTotal && Number.isFinite(serverPrice) && [0, 1.5, 3, 4.5].includes(serverPrice)) {
+            if (lblOrderTotal && Number.isFinite(serverPrice) && [0, 1.5, 3, 5, 4.5, 14.99].includes(serverPrice)) {
                 lblOrderTotal.textContent = '$' + serverPrice.toFixed(2) + ' USD';
             }
 
