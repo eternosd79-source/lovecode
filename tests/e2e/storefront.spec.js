@@ -40,6 +40,22 @@ test("Premium and Ultra prices and inclusions stay aligned in personalization", 
   await expect(page.locator("#barPrice")).toContainText("$14.99");
 });
 
+test("all 31 catalog gift pages load their shared enhancement assets", async ({ page }) => {
+  const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
+  const giftPaths = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"[\s\S]*?path:\s*"([^"]+)"/g)]
+    .map(match => match[2]);
+
+  expect(giftPaths).toHaveLength(31);
+  for (const giftPath of giftPaths) {
+    const response = await page.goto("/" + giftPath);
+    expect(response, giftPath + " should return a response").not.toBeNull();
+    expect(response.status(), giftPath + " should load successfully").toBe(200);
+    await expect(page.locator('link[href="../gift-experience-enhancements.css"]')).toHaveCount(1);
+    await expect(page.locator('script[src="../gift-experience-enhancements.js"]')).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => window.__lovecodGiftEnhancementsLoaded === true)).toBe(true);
+  }
+});
+
 test("storefront renders the complete catalog without local runtime or asset errors", async ({ page }) => {
   const runtimeErrors = [];
   const failedLocalResponses = [];
