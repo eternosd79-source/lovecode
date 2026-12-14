@@ -20,6 +20,8 @@ const required = [
   "statExpiring",
   "statPendingAmount",
   "data-filter=\"cancelled\"",
+  "data-filter=\"expiring\"",
+  "currentFilter === 'expiring'",
   "function parseOrderPrice(planName)",
   "function exportOrdersCSV()",
   "function csvSafeCell(value)"
