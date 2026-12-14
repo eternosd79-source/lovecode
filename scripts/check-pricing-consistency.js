@@ -19,8 +19,8 @@ const checks = [
   ["pasarela.html", /\[0, 1\.5, 3, 5, 4\.5, 14\.99\]\.includes\(serverPrice\)/],
   ["admin.html", /Premium — Fotos \+ Música[\s\S]{0,180}\$5\.00/],
   ["admin.html", /Ultra — Código Fuente[\s\S]{0,180}\$14\.99/],
-  ["supabase/migrations/20261213220000_update_pricing_tiers.sql", /WHEN '5' THEN v_price := 5\.00;[\s\S]*WHEN '14\.99' THEN v_price := 14\.99;/],
-  ["supabase/migrations/20261213220000_update_pricing_tiers.sql", /WHEN 5\.00 THEN v_expires_at := now\(\) \+ interval '180 days';[\s\S]*WHEN 14\.99 THEN/],
+  ["supabase/migrations/20261214035416_update_pricing_tiers.sql", /WHEN '5' THEN v_price := 5\.00;[\s\S]*WHEN '14\.99' THEN v_price := 14\.99;/],
+  ["supabase/migrations/20261214035416_update_pricing_tiers.sql", /WHEN 5\.00 THEN v_expires_at := now\(\) \+ interval '180 days';[\s\S]*WHEN 14\.99 THEN/],
 ];
 
 const errors = [];
