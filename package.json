@@ -6,7 +6,7 @@
   "scripts": {
     "check:syntax": "node scripts/check-js-syntax.js",
     "test:security": "node --test tests/security-baseline.test.js tests/service-worker.test.js tests/local-database-url.test.js tests/production-readonly-smoke.test.js",
-    "test": "npm run check:syntax && npm run check:inline-js && npm run check:public-assets && npm run check:pricing-consistency && npm run check:admin-maintenance && npm run check:seo-pwa && npm run check:workflow-pins && npm run test:security && npm run test:smoke",
+    "test": "npm run check:syntax && npm run check:inline-js && npm run check:public-assets && npm run check:gift-enhancements && npm run check:pricing-consistency && npm run check:admin-maintenance && npm run check:seo-pwa && npm run check:workflow-pins && npm run test:security && npm run test:smoke",
     "check:inline-js": "node scripts/check-inline-js.js",
     "check:public-assets": "node scripts/check-public-assets.js",
     "test:smoke": "node scripts/smoke-tests.js",
@@ -14,6 +14,7 @@
     "check:seo-pwa": "node scripts/check-seo-pwa.js",
     "check:workflow-pins": "node scripts/check-github-actions-pins.js",
     "test:connected:readonly": "node scripts/production-readonly-smoke.js",
+    "check:gift-enhancements": "node scripts/check-gift-enhancements.js",
     "check:pricing-consistency": "node scripts/check-pricing-consistency.js",
     "check:admin-maintenance": "node scripts/check-admin-maintenance.js"
   },
