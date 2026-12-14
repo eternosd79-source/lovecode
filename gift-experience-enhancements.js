@@ -31,6 +31,41 @@
     });
   };
 
+  const addRomanticRevealEffect = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const positiveAction = /^(?:descubrir|abrir|ver los mensajes|sí(?:$|[,.!\s])|si(?:$|[,.!\s])|acepto|quiero|revelar|comenzar|empezar|sorpresa)/i;
+    document.addEventListener('click', (event) => {
+      const target = event.target?.closest?.('button, a, [role="button"], [onclick]');
+      if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+      const label = (target.innerText || target.getAttribute('aria-label') || target.title || '')
+        .trim().replace(/\s+/g, ' ');
+      if (!positiveAction.test(label)) return;
+
+      const rect = target.getBoundingClientRect();
+      const burst = document.createElement('div');
+      burst.className = 'lc-heart-burst';
+      burst.setAttribute('aria-hidden', 'true');
+      burst.style.left = Math.round(rect.left + rect.width / 2) + 'px';
+      burst.style.top = Math.round(rect.top + rect.height / 2) + 'px';
+
+      const symbols = ['💗', '✨', '💕', '🌸', '💖', '💞', '💘'];
+      const offsets = [
+        [-38, -42], [-18, -64], [8, -52], [34, -38],
+        [-48, -8], [45, -10], [0, -76]
+      ];
+      symbols.forEach((symbol, index) => {
+        const particle = document.createElement('span');
+        particle.textContent = symbol;
+        particle.style.setProperty('--lc-dx', offsets[index][0] + 'px');
+        particle.style.setProperty('--lc-dy', offsets[index][1] + 'px');
+        particle.style.setProperty('--lc-delay', (index * 24) + 'ms');
+        burst.appendChild(particle);
+      });
+      document.body.appendChild(burst);
+      window.setTimeout(() => burst.remove(), 1250);
+    });
+  };
+
   const prepareMedia = () => {
     document.querySelectorAll('audio, video').forEach((media) => {
       if (!media.hasAttribute('preload')) media.preload = 'metadata';
@@ -41,6 +76,7 @@
     makeImagesEfficient();
     makeInlineActionsKeyboardAccessible();
     prepareMedia();
+    addRomanticRevealEffect();
   };
 
   if (document.readyState === 'loading') {
