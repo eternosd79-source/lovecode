@@ -37,6 +37,7 @@ BEGIN
   v_old := v_approve;
   v_approve := replace(v_approve, 'v_order.price <> 4.50', 'v_order.price NOT IN (4.50, 14.99)');
   v_approve := replace(v_approve, 'v_order.price = 4.50', 'v_order.price IN (4.50, 14.99)');
+  v_approve := replace(v_approve, 'WHEN v_order.price = 4.50 AND NOT p_hosting_nine_months THEN p_zip_url', 'WHEN v_order.price IN (4.50, 14.99) AND NOT p_hosting_nine_months THEN p_zip_url');
   v_approve := replace(v_approve, $old$WHEN 4.50 THEN
       IF p_hosting_nine_months THEN$old$, $new$WHEN 5.00 THEN v_expires_at := now() + interval '180 days';
     WHEN 14.99 THEN
