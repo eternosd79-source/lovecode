@@ -459,11 +459,17 @@
                     <div></div>
                     <div class="pprice">$3.00 <small>USD</small></div>
                 </div>
+                <div class="plan-row" id="pr_premium" onclick="selectPlan('premium')">
+                    <input type="radio" name="plan"><div class="rd"></div>
+                    <div><div class="pname"><i class="fa-solid fa-star" style="color:#fbbf24;font-size:0.75rem;margin-right:3px;"></i>Premium</div><div class="pdur">Textos + foto real + música · 6 meses</div></div>
+                    <div></div>
+                    <div class="pprice">$5.00 <small>USD</small></div>
+                </div>
                 <div class="plan-row" id="pr_ultra" onclick="selectPlan('ultra')">
                     <input type="radio" name="plan"><div class="rd"></div>
-                    <div><div class="pname"><i class="fa-solid fa-crown" style="color:#fbbf24;font-size:0.75rem;margin-right:3px;"></i>Ultra Premium</div><div class="pdur">Foto + Música + Código fuente ZIP · 6 meses</div></div>
+                    <div><div class="pname"><i class="fa-solid fa-crown" style="color:#fbbf24;font-size:0.75rem;margin-right:3px;"></i>Ultra — Código Fuente</div><div class="pdur">Foto + Música + Código fuente ZIP · 6 meses</div></div>
                     <div></div>
-                    <div class="pprice">$4.50 <small>USD</small></div>
+                    <div class="pprice">$14.99 <small>USD</small></div>
                 </div>
 
             </div>
@@ -585,12 +591,12 @@
             <input type="hidden" id="inpFlY" value="50">
         </div>
 
-        <!-- ── SECCIÓN 4: MÚSICA (solo Ultra) ── -->
+        <!-- ── SECCIÓN 4: MÚSICA (Premium y Ultra) ── -->
         <div class="fsec" id="secMusica" style="display:none;">
             <div class="fsec-head">
                 <div class="ficon cyan"><i class="fa-solid fa-music"></i></div>
                 <div>
-                    <h3>4. Música de Fondo <span class="chip c"><i class="fa-solid fa-crown"></i> Ultra Premium</span></h3>
+                    <h3>4. Música de Fondo <span class="chip c"><i class="fa-solid fa-crown"></i> Premium y Ultra</span></h3>
                     <p>Elige la canción que sonará en segundo plano</p>
                 </div>
             </div>
@@ -711,13 +717,15 @@ let previewDebounce = null;
 const PLANS = {
     basico:        { label:'Básico',          price:1.50, foto:false, music:false, dur:'2 semanas' },
     personalizado: { label:'Con Fotografía',  price:3.00, foto:true,  music:false, dur:'2.5 meses' },
-    ultra:         { label:'Ultra Premium',   price:4.50, foto:true,  music:true,  dur:'6 meses'   },
+    premium:       { label:'Premium',          price:5.00, foto:true,  music:true,  dur:'6 meses'   },
+    ultra:         { label:'Ultra — Código Fuente', price:14.99, foto:true, music:true, dur:'6 meses' },
 };
 
 const PLAN_MSG = {
     basico:        { t:'info', m:'✏️ Solo textos personalizados, sin foto ni música. Ideal para un mensaje rápido y emotivo.' },
     personalizado: { t:'info', m:'📸 Tus textos + tu foto real integrada automáticamente dentro de la animación. La opción más elegida.' },
-    ultra:         { t:'info', m:'🎵 Todo incluido: textos, foto real, música sincronizada y código fuente ZIP. El regalo definitivo.' },
+    premium:       { t:'info', m:'🎵 Textos, fotografía real y música personalizada para una experiencia más completa.' },
+    ultra:         { t:'info', m:'👑 Incluye todo lo de Premium y además el código fuente ZIP del regalo digital.' },
 };
 
 const SONGS = [
@@ -1454,7 +1462,8 @@ async function generarPedido() {
     const serverPlanNames = {
         basico: 'Básico ($1.50, 2 semanas)',
         personalizado: 'Con Fotos ($3, 2.5 mes., Fotos)',
-        ultra: 'Ultra Premium ($4.50, 6 mes., Fotos/Música/Código)'
+        premium: 'Premium ($5, 6 mes., Fotos/Música)',
+        ultra: 'Ultra — Código Fuente ($14.99, 6 mes., Fotos/Música/Código)'
     };
     const serverPlanName = serverPlanNames[currentPlan];
     if (!serverPlanName || !tpl?.id || !tpl?.name) {
