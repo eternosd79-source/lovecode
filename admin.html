@@ -88,6 +88,19 @@
         .time-bar-wrap { height: 4px; background: rgba(255,255,255,0.08); border-radius: 4px; margin-top: 5px; width: 90px; display: inline-block; }
         .time-bar-fill { height: 100%; border-radius: 4px; transition: width .5s; }
 
+        /* ── Centro de mantenimiento ── */
+        .maintenance-panel { margin: 28px 0; padding: 22px; border: 1px solid rgba(6,182,212,.22); border-radius: 16px; background: linear-gradient(145deg,rgba(6,182,212,.06),rgba(0,0,0,.22)); }
+        .maintenance-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+        .maintenance-check { display:flex; align-items:flex-start; gap:10px; padding:14px; border:1px solid rgba(255,255,255,.08); border-radius:12px; background:rgba(255,255,255,.025); min-height:76px; }
+        .maintenance-check i { margin-top:3px; color:var(--color-dim); }
+        .maintenance-check[data-state="ok"] i { color:#10b981; }
+        .maintenance-check[data-state="warn"] i { color:#fbbf24; }
+        .maintenance-check[data-state="error"] i { color:#ef4444; }
+        .maintenance-check strong { display:block; color:#fff; font-size:.86rem; }
+        .maintenance-check small { display:block; margin-top:4px; color:var(--color-dim); line-height:1.45; }
+        .maintenance-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-top:16px; }
+        .maintenance-meta { color:var(--color-dim); font-size:.78rem; }
+
         @media (max-width: 768px) {
             body { padding: 12px; }
             .stat-card { padding: 10px; flex: 1; }
@@ -197,6 +210,28 @@
                 </tbody>
             </table>
         </div>
+
+        <!-- Centro de mantenimiento: comprobaciones de solo lectura -->
+        <section class="maintenance-panel" aria-labelledby="maintenanceTitle">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+                <div>
+                    <h2 id="maintenanceTitle" class="neon-cyan" style="margin:0 0 5px;font-size:1.15rem;"><i class="fa-solid fa-screwdriver-wrench"></i> Centro de mantenimiento</h2>
+                    <p style="margin:0;color:var(--color-dim);font-size:.82rem;">Diagnóstico de solo lectura. No modifica pedidos, usuarios ni configuración.</p>
+                </div>
+                <span id="maintenanceOverall" class="status-pill pending" role="status" aria-live="polite">Sin ejecutar</span>
+            </div>
+            <div class="maintenance-grid">
+                <div class="maintenance-check" id="diagBrowser" data-state="pending"><i class="fa-solid fa-circle"></i><div><strong>Navegador y conexión</strong><small>Esperando diagnóstico.</small></div></div>
+                <div class="maintenance-check" id="diagSupabase" data-state="pending"><i class="fa-solid fa-circle"></i><div><strong>Cliente Supabase</strong><small>Esperando diagnóstico.</small></div></div>
+                <div class="maintenance-check" id="diagSession" data-state="pending"><i class="fa-solid fa-circle"></i><div><strong>Sesión administrativa</strong><small>Esperando diagnóstico.</small></div></div>
+                <div class="maintenance-check" id="diagOrders" data-state="pending"><i class="fa-solid fa-circle"></i><div><strong>Acceso a pedidos</strong><small>Esperando diagnóstico.</small></div></div>
+                <div class="maintenance-check" id="diagCatalog" data-state="pending"><i class="fa-solid fa-circle"></i><div><strong>Catálogo de regalos</strong><small>Esperando diagnóstico.</small></div></div>
+            </div>
+            <div class="maintenance-actions">
+                <button type="button" class="btn-primary" id="btnRunDiagnostics" onclick="runAdminDiagnostics()"><i class="fa-solid fa-stethoscope"></i> Ejecutar diagnóstico</button>
+                <span id="maintenanceLastRun" class="maintenance-meta">Aún no se ha ejecutado.</span>
+            </div>
+        </section>
 
         <!-- Modal de Confirmación de Eliminación -->
         <div class="bank-modal-overlay" id="deleteModalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; align-items:center; justify-content:center; backdrop-filter:blur(5px);">
@@ -336,6 +371,84 @@
     const { url: supabaseUrl, key: supabaseKey } = window.getSupabaseConfig();
     let adminSupabase = null;
 
+    function setDiagnosticResult(id, state, detail) {
+        const card = document.getElementById(id);
+        if (!card) return;
+        card.dataset.state = state;
+        const icon = card.querySelector('i');
+        const description = card.querySelector('small');
+        if (icon) icon.className = state === 'ok'
+            ? 'fa-solid fa-circle-check'
+            : state === 'warn' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-xmark';
+        if (description) description.textContent = detail;
+    }
+
+    async function runAdminDiagnostics() {
+        const button = document.getElementById('btnRunDiagnostics');
+        const overall = document.getElementById('maintenanceOverall');
+        const lastRun = document.getElementById('maintenanceLastRun');
+        if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Revisando...'; }
+        if (overall) { overall.className = 'status-pill pending'; overall.textContent = 'En ejecución'; }
+
+        const checks = [];
+        const online = navigator.onLine;
+        setDiagnosticResult('diagBrowser', online ? 'ok' : 'warn',
+            online ? 'El navegador informa conexión de red.' : 'El navegador informa que no hay conexión de red.');
+        checks.push(online);
+
+        const client = adminSupabase || window.db;
+        const hasClient = Boolean(client && client.auth && typeof client.rpc === 'function');
+        setDiagnosticResult('diagSupabase', hasClient ? 'ok' : 'error',
+            hasClient ? 'Cliente inicializado; se comprobará el acceso autenticado.' : 'No se encontró un cliente Supabase utilizable.');
+        checks.push(hasClient);
+
+        if (hasClient) {
+            try {
+                const { data: { session }, error } = await client.auth.getSession();
+                if (error) throw error;
+                const isAdmin = Boolean(session?.user?.app_metadata?.role === 'admin');
+                setDiagnosticResult('diagSession', isAdmin ? 'ok' : 'error',
+                    isAdmin ? 'Sesión activa con claim administrativo.' : 'No hay una sesión activa con rol admin.');
+                checks.push(isAdmin);
+
+                if (isAdmin) {
+                    const { data, error: rpcError } = await client.rpc('admin_list_orders');
+                    if (rpcError) throw rpcError;
+                    const count = Array.isArray(data) ? data.length : 0;
+                    setDiagnosticResult('diagOrders', 'ok', 'RPC admin_list_orders respondió correctamente. Pedidos visibles: ' + count + '.');
+                    checks.push(true);
+                } else {
+                    setDiagnosticResult('diagOrders', 'warn', 'No se consultaron pedidos porque la sesión no tiene rol admin.');
+                    checks.push(false);
+                }
+            } catch (error) {
+                setDiagnosticResult('diagSession', 'error', 'No se pudo validar la sesión: ' + (error?.message || 'error desconocido'));
+                setDiagnosticResult('diagOrders', 'error', 'Falló la comprobación de acceso a pedidos: ' + (error?.message || 'error desconocido'));
+                checks.push(false, false);
+            }
+        } else {
+            setDiagnosticResult('diagSession', 'error', 'No disponible sin cliente Supabase.');
+            setDiagnosticResult('diagOrders', 'error', 'No disponible sin cliente Supabase.');
+            checks.push(false, false);
+        }
+
+        const catalogCount = Array.isArray(window.catalogData) ? window.catalogData.length
+            : (typeof catalogData !== 'undefined' && Array.isArray(catalogData) ? catalogData.length : 0);
+        const catalogOk = catalogCount === 31;
+        setDiagnosticResult('diagCatalog', catalogOk ? 'ok' : 'warn',
+            catalogCount + ' experiencias detectadas en el catálogo (objetivo actual: 31).');
+        checks.push(catalogOk);
+
+        const passed = checks.filter(Boolean).length;
+        const allPassed = checks.length > 0 && passed === checks.length;
+        if (overall) {
+            overall.className = 'status-pill ' + (allPassed ? 'paid' : 'pending');
+            overall.textContent = allPassed ? 'Comprobaciones correctas' : passed + '/' + checks.length + ' comprobaciones correctas';
+        }
+        if (lastRun) lastRun.textContent = 'Última revisión: ' + new Date().toLocaleString('es-EC');
+        if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-stethoscope"></i> Ejecutar diagnóstico'; }
+    }
+
     function initAdminSupabase() {
         try {
             if (window.db) {
@@ -373,7 +486,7 @@
 
     async function doLogin() {
         const email  = document.getElementById('adminEmail').value.trim();
-        const pass   = document.getElementById('adminPass').value.trim();
+        const pass   = document.getElementById('adminPass').value;
         const errEl  = document.getElementById('loginError');
         const btn    = document.getElementById('btnLogin');
 
@@ -440,6 +553,7 @@
 
         loadOrders();
         if (typeof initPromoGenerator === 'function') initPromoGenerator();
+        runAdminDiagnostics();
         return true;
     }
 
@@ -692,7 +806,11 @@
             btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
             return;
         }
-        if (!confirm('¿Ya verificaste que el dinero se acreditó en tu cuenta bancaria o PayPhone? Aprueba únicamente después de confirmar el ingreso real.')) {
+        const isFreeOrder = Number(order.price) === 0 || Number(order.amount) === 0;
+        const approvalMessage = isFreeOrder
+            ? 'Este pedido es gratuito ($0). ¿Confirmas que es un pedido de prueba o una promoción autorizada?'
+            : '¿Ya verificaste que el dinero se acreditó en tu cuenta bancaria o PayPhone? Aprueba únicamente después de confirmar el ingreso real.';
+        if (!confirm(approvalMessage)) {
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-check"></i> Aprobar';
             return;
