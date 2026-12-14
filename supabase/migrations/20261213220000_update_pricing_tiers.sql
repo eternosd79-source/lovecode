@@ -2,7 +2,7 @@
 -- This migration updates the server-side allowlist, price mapping, expiry rules,
 -- coupon validation, and admin approval logic to match the storefront plans.
 
-DO $$
+DO $migration$
 DECLARE v_create text; v_approve text; v_old text;
 BEGIN
   SELECT pg_get_functiondef('public.create_order_secure(text,text,text,text,text,uuid,text,text,text[],text,integer,integer,jsonb,text)'::regprocedure) INTO v_create;
@@ -58,4 +58,4 @@ BEGIN
   END IF;
     EXECUTE v_approve;
   END IF;
-END $;
+END $migration$;
