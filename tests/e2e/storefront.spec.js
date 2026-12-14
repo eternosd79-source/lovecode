@@ -1,12 +1,41 @@
 "use strict";
 
 const { test, expect } = require("@playwright/test");
+const fs = require("node:fs");
+const path = require("node:path");
 
 test.beforeEach(async ({ page }) => {
   // The browser E2E suite covers the client-side storefront only.
   // External APIs/CDNs are intentionally blocked so no real Supabase
   // request, order, payment, or storage mutation can occur.
   await page.route("https://**/*", route => route.abort());
+});
+
+test("all 31 catalog gift pages load the shared enhancement assets", async ({ page }) => {
+  const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
+  const giftPaths = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"[\s\S]*?path:\s*"([^"]+)"/g)]
+    .map(match => match[2]);
+
+  expect(giftPaths).toHaveLength(31);
+  for (const giftPath of giftPaths) {
+    const response = await page.goto("/" + giftPath);
+    expect(response, giftPath + " should return a response").not.toBeNull();
+    expect(response.status(), giftPath + " should load successfully").toBe(200);
+    await expect(page.locator('link[href="../gift-experience-enhancements.css"]')).toHaveCount(1);
+    await expect(page.locator('script[src="../gift-experience-enhancements.js"]')).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => window.__lovecodGiftEnhancementsLoaded === true)).toBe(true);
+  }
+});
+
+test("a reveal action gets a small heart effect and respects reduced motion", async ({ page }) => {
+  await page.goto("/burbujas/index.html");
+  await page.locator("#startBtn").click();
+  await expect(page.locator(".lc-heart-burst span")).toHaveCount(7);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/burbujas/index.html");
+  await page.locator("#startBtn").click();
+  await expect(page.locator(".lc-heart-burst")).toHaveCount(0);
 });
 
 test("admin panel remains locked until a valid administrator session is established", async ({ page }) => {
