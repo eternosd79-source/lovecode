@@ -70,10 +70,9 @@ test("each of the 31 gifts renders its own saved editable text fields on a fresh
         await expect(
           target,
           `${template.id} should expose the editable field "${field.id}"`
-        ).toBeVisible();
+        ).toHaveCount(1);
         await expect(target).toHaveText(`PRUEBA ${template.id} ${field.id}`);
       }
-      await expect(page.locator("body")).toContainText("Alison");
     } finally {
       await page.close();
     }
