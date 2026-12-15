@@ -10,9 +10,9 @@ const catalog = fs.readFileSync(path.join(root, "js/catalog.js"), "utf8");
 const personalizer = fs.readFileSync(path.join(root, "personalizar.js"), "utf8");
 
 test("all 31 gift templates remain represented in the catalog", () => {
-  const templates = [...catalog.matchAll(/\{\s*id:\s*"([^"]+)"[\s\S]*?path:\s*"([^"]+)"/g)];
-  assert.equal(templates.length, 31);
-  assert.equal(new Set(templates.map(match => match[1])).size, 31);
+  const paths = [...catalog.matchAll(/path:\\s*"([^"]+)"/g)].map(match => match[1]);
+  assert.equal(paths.length, 31);
+  assert.equal(new Set(paths).size, 31);
 });
 
 test("every catalog DOM selector uses the safe supported selector shape", () => {
