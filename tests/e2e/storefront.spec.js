@@ -14,8 +14,8 @@ test.beforeEach(async ({ page }) => {
 
 test("all 31 catalog gift pages load the shared enhancement assets", async ({ page }) => {
   const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
-  const giftPaths = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"[\s\S]*?path:\s*"([^"]+)"/g)]
-    .map(match => match[2]);
+  const giftPaths = [...catalogSource.matchAll(/path:\\s*"([^"]+)"/g)]
+    .map(match => match[1]);
 
   expect(giftPaths).toHaveLength(31);
   for (const giftPath of giftPaths) {
@@ -149,6 +149,16 @@ test("storefront renders the complete catalog without local runtime or asset err
 
   expect(runtimeErrors).toEqual([]);
   expect(failedLocalResponses).toEqual([]);
+});
+
+test("the printable promotional QR poster generates a code for the free campaign", async ({ page }) => {
+  await page.goto("/qr-promocional.html");
+  await expect(page.locator(".poster")).toBeVisible();
+  await expect(page.locator("#qr canvas, #qr img").first()).toBeVisible();
+  await expect(page.locator("#destination")).toHaveText("lovecode-mu.vercel.app");
+  await expect(page.locator("#download")).toBeVisible();
+  await expect(page.locator("#print")).toBeVisible();
+  await expect(page.locator("#open")).toBeVisible();
 });
 
 test("the generic QR campaign reveals the free offer and applies the free catalog filter", async ({ page }) => {
