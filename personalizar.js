@@ -101,7 +101,27 @@
                 const byId = document.getElementById(key);
                 if (byId) els.push(byId);
                 els.push(...Array.from(document.getElementsByClassName(key)));
-                els.forEach(el => {
+
+                // The catalog stores a selector for fields whose DOM id/class
+                // differs from the editor field id (for example
+                // "caja-pregunta-h2" -> "#caja-pregunta h2"). Apply only the
+                // narrow selector forms used by the trusted catalog; never
+                // allow broad selectors such as body, *, or arbitrary lists.
+                const selectorKey = `__selector__${key}`;
+                const selector = data.dynamic_texts[selectorKey];
+                if (
+                    typeof selector === 'string' &&
+                    selector.length <= 160 &&
+                    /^(?:#[A-Za-z][A-Za-z0-9_-]*|\\.[A-Za-z][A-Za-z0-9_-]*)(?:\\s+[a-z][a-z0-9-]*)?$/.test(selector)
+                ) {
+                    try {
+                        els.push(...Array.from(document.querySelectorAll(selector)));
+                    } catch {
+                        // Ignore invalid catalog selector metadata safely.
+                    }
+                }
+
+                [...new Set(els)].forEach(el => {
                     el.textContent = val;
                     el.style.whiteSpace = 'pre-line';
                 });
