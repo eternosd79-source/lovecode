@@ -90,6 +90,7 @@
         // 1. Aplicar todos los campos de dynamic_texts (Prioridad Máxima - Mapeo Universal)
         if (data.dynamic_texts) {
             Object.keys(data.dynamic_texts).forEach(key => {
+                if (key.startsWith('__selector__')) return;
                 const rawValue = data.dynamic_texts[key];
                 if (rawValue === null || rawValue === undefined || rawValue === '') return;
                 if (!/^[a-zA-Z0-9_-]{1,80}$/.test(key)) return;
