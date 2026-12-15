@@ -3,6 +3,7 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 test.beforeEach(async ({ page }) => {
   // The browser E2E suite covers the client-side storefront only.
@@ -24,6 +25,58 @@ test("all 31 catalog gift pages load the shared enhancement assets", async ({ pa
     await expect(page.locator('link[href="../gift-experience-enhancements.css"]')).toHaveCount(1);
     await expect(page.locator('script[src="../gift-experience-enhancements.js"]')).toHaveCount(1);
     await expect.poll(() => page.evaluate(() => window.__lovecodGiftEnhancementsLoaded === true)).toBe(true);
+  }
+});
+
+test("each of the 31 gifts renders its own saved editable text fields on a fresh device", async ({ context }) => {
+  const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
+  const catalog = vm.runInNewContext(`${catalogSource}\\ncatalogData`, {});
+  expect(catalog).toHaveLength(31);
+
+  for (const template of catalog) {
+    const page = await context.newPage();
+    const dynamicTexts = {};
+    for (const field of template.editableTexts || []) {
+      dynamicTexts[field.id] = `PRUEBA ${template.id} ${field.id}`;
+      if (field.selector) dynamicTexts[`__selector__${field.id}`] = field.selector;
+    }
+
+    await page.addInitScript(fixture => {
+      window.__giftFixture = fixture;
+      window.supabase = {
+        createClient: () => ({
+          functions: {
+            invoke: async () => ({ data: window.__giftFixture, error: null }),
+          },
+        }),
+      };
+    }, {
+      target_name: "Alison",
+      custom_message: "Dedicatoria de prueba",
+      custom_date: "2026-12-15",
+      photo_urls: [],
+      dynamic_texts: dynamicTexts,
+    });
+
+    try {
+      const response = await page.goto(`/${template.path}?giftToken=11111111-1111-4111-8111-111111111111`);
+      expect(response, `${template.id} should return a response`).not.toBeNull();
+      expect(response.status(), `${template.id} should load successfully`).toBe(200);
+      await expect.poll(() => page.evaluate(() => Boolean(window.ccData))).toBe(true);
+
+      for (const field of template.editableTexts || []) {
+        const selector = field.selector || `#${field.id}, .${field.id}`;
+        const target = page.locator(selector).first();
+        await expect(
+          target,
+          `${template.id} should expose the editable field "${field.id}"`
+        ).toBeVisible();
+        await expect(target).toHaveText(`PRUEBA ${template.id} ${field.id}`);
+      }
+      await expect(page.locator("body")).toContainText("Alison");
+    } finally {
+      await page.close();
+    }
   }
 });
 
