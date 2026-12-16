@@ -222,7 +222,10 @@
                 window.updateChronometerDate(fecha);
             }
             document.querySelectorAll('.fecha-aniversario, .date-display').forEach(el => {
-                el.innerText = fecha;
+                if (el.dataset.lovecodCustomText !== 'true') {
+                    el.innerText = fecha;
+                    el.dataset.lovecodCustomText = 'true';
+                }
             });
         }
 
