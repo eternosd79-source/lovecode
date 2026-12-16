@@ -39,6 +39,9 @@ BEGIN
      OR v_bundle ->> 'preview_token' <> v_preview_token::text THEN
     RAISE EXCEPTION 'Private delivery bundle did not return the correct capabilities';
   END IF;
+  IF v_bundle ->> 'receipt_deadline' IS NULL THEN
+    RAISE EXCEPTION 'New orders must receive a 60-minute receipt deadline';
+  END IF;
 
   SELECT status INTO v_status
     FROM public.get_gift_delivery_status_by_code(v_gift_code);
