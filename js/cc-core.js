@@ -82,7 +82,7 @@ window.CC_Core = (function() {
             const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
             const validAccess = (giftToken && uuidPattern.test(giftToken)) ||
                 (previewToken && uuidPattern.test(previewToken)) ||
-                (giftCode && /^[A-Z0-9]{10}$/.test(giftCode));
+                (giftCode && /^[A-Z0-9]{12}$/.test(giftCode));
             if (!validAccess || !db) {
                 console.warn('CC_Core: Invalid or unavailable gift access token.');
                 return { giftUnavailable: true, deliveryStatus: 'unavailable' };

@@ -115,7 +115,7 @@ test("a public short gift code shows pending status without exposing the gift", 
       })
     };
   });
-  await page.goto("/arbol/index.html?gift=ABCDEF1234");
+  await page.goto("/arbol/index.html?gift=ABCDEF123456");
   await expect(page.getByRole("heading", { name: "Tu regalo está en preparación" })).toBeVisible();
   await expect(page.getByText(/pendiente de aprobación/)).toBeVisible();
 });

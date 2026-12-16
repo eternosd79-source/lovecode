@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
   const previewToken = typeof body.preview_token === "string" ? body.preview_token.trim().toLowerCase() : "";
   const hasLegacyToken = UUID_PATTERN.test(giftToken);
   const hasPreviewToken = UUID_PATTERN.test(previewToken);
-  const hasGiftCode = /^[A-Z0-9]{10}$/.test(giftCode);
+  const hasGiftCode = /^[A-Z0-9]{12}$/.test(giftCode);
   if ([hasLegacyToken, hasPreviewToken, hasGiftCode].filter(Boolean).length !== 1) {
     return json({ error: "Invalid gift access token" }, 400, origin);
   }
