@@ -175,23 +175,24 @@
                 [...new Set(els)].forEach(el => {
                     el.textContent = val;
                     el.style.whiteSpace = 'pre-line';
+                    el.dataset.lovecodCustomText = 'true';
                 });
             });
         }
 
-        // 2. Aplicar campos estándar (Fallback si no están en dynamic_texts)
-        if (para && (!data.dynamic_texts || !data.dynamic_texts.para)) {
+        // 2. Aplicar el nombre solo en espacios que no hayan recibido texto personalizado.
+        if (para) {
             const ids = ['loveText', 'cl1', 'phraseTop', 'mainTitle', 'targetName', 'msgLove'];
-            ids.forEach(id => { const el = document.getElementById(id); if (el) el.innerText = para; });
-            document.querySelectorAll('.personalizar-nombre, .target-name').forEach(el => {
-                el.innerText = para;
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.dataset.lovecodCustomText !== 'true') el.innerText = para;
             });
-            // Solo sobreescribir .title si no se aplicó por dynamic_texts
-            if (!data.dynamic_texts || !data.dynamic_texts.title) {
-                document.querySelectorAll('.title').forEach(el => {
-                    if (el.innerText.length < 50) el.innerText = para;
-                });
-            }
+            document.querySelectorAll('.personalizar-nombre, .target-name').forEach(el => {
+                if (el.dataset.lovecodCustomText !== 'true') el.innerText = para;
+            });
+            document.querySelectorAll('.title').forEach(el => {
+                if (el.dataset.lovecodCustomText !== 'true' && el.innerText.length < 50) el.innerText = para;
+            });
         }
 
         if (mensaje && (!data.dynamic_texts || !data.dynamic_texts.message)) {
