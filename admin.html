@@ -22,6 +22,8 @@
         .status-pill.paid     { background: rgba(16,185,129,0.12);  color: #10b981; }
         .status-pill.expired  { background: rgba(239,68,68,0.12);   color: #ef4444; }
         .status-pill.cancelled{ background: rgba(107,114,128,0.12); color: #9ca3af; }
+        .status-pill.pending_review{background:rgba(59,130,246,.14);color:#93c5fd}
+        .status-pill.rejected{background:rgba(239,68,68,.12);color:#fca5a5}
 
         /* ── Chip de tiempo ── */
         .time-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; padding: 3px 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); color: var(--color-dim); margin-top: 4px; }
@@ -286,6 +288,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
                 <div class="filter-tabs" id="filterTabs">
                     <button class="filter-tab active" data-filter="all">Todas</button>
                     <button class="filter-tab" data-filter="pending">⏳ Pendientes</button>
+                    <button class="filter-tab" data-filter="pending_review">🔎 En revisión</button>
                     <button class="filter-tab" data-filter="paid">✅ Activos</button>
                     <button class="filter-tab" data-filter="expired">❌ Expirados</button>
                     <button class="filter-tab" data-filter="cancelled">🚫 Cancelados</button>
@@ -889,13 +892,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
         tbody.innerHTML = orders.map(order => {
             const shortId   = order.id.substring(0, 8).toUpperCase();
             const createdAt = new Date(order.created_at).toLocaleDateString('es-EC', { day:'2-digit', month:'short', year:'2-digit', hour:'2-digit', minute:'2-digit' });
-            const allowedStatuses = ['pending', 'paid', 'expired', 'cancelled'];
+            const allowedStatuses = ['pending', 'pending_review', 'paid', 'expired', 'cancelled', 'rejected'];
             const statusClass = allowedStatuses.includes(order.status) ? order.status : 'pending';
             const statusLabel = {
                 pending:   '⏳ Pendiente',
+                pending_review: '🔎 En revisión',
                 paid:      '✅ Activo',
                 expired:   '❌ Expirado',
                 cancelled: '🚫 Cancelado',
+                rejected:  '🚫 Rechazado',
             }[statusClass];
 
             const timeHTML   = buildTimeChip(order);
@@ -921,8 +926,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
                    </button>`;
 
             let actionsBtns = '';
-            if (order.status === 'pending') {
-                actionsBtns = btnAprobar + btnEliminar;
+            if (order.status === 'pending' || order.status === 'pending_review') {
+                const btnReject = '<button class="btn-revoke" data-reject-order="' + order.id + '" onclick="window.rejectOrder(this.dataset.rejectOrder)" style="margin-bottom:4px;width:100%;"><i class="fa-solid fa-ban"></i> Rechazar</button>';
+                actionsBtns = btnAprobar + btnReject + btnEliminar;
             } else if (order.status === 'paid' && isUltraOrder && ultraBenefit === 'zip' && !order.zip_ready) {
                 actionsBtns = btnAttachZip + btnRevocar;
             } else if (order.status === 'paid') {
@@ -1042,6 +1048,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
         } else {
             loadOrders();
         }
+    }
+
+    window.rejectOrder = async function rejectOrder(id) {
+        if (!confirm('¿Rechazar este pedido? El enlace del regalo permanecerá bloqueado.')) return;
+        const client = adminSupabase || window.db;
+        if (!client) { alert('Sin conexión a la base de datos.'); return; }
+        const { error } = await client.rpc('admin_reject_order', { p_order_id: id });
+        if (error) alert('Error al rechazar: ' + error.message);
+        else loadOrders();
     }
 
     async function revokeOrder(id) {
