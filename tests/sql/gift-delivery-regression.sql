@@ -122,6 +122,11 @@ BEGIN
      OR NOT has_function_privilege('service_role', 'public.get_gift_delivery_status_by_code(text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Gift status lookup must be callable only by service_role';
   END IF;
+  IF has_function_privilege('anon', 'public.get_gift_preview_by_token(uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.get_gift_preview_by_token(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.get_gift_preview_by_token(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Private preview lookup must be callable only by service_role';
+  END IF;
   IF NOT has_function_privilege('anon', 'public.get_order_delivery_bundle(uuid)', 'EXECUTE')
      OR NOT has_function_privilege('anon', 'public.submit_order_receipt(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Buyer tracking and receipt submission RPCs must remain available to anon';
