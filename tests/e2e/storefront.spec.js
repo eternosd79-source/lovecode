@@ -35,6 +35,7 @@ test("each of the 31 gifts renders its own saved editable text fields on a fresh
 
   for (const template of catalog) {
     const page = await context.newPage();
+    await page.route('https://**/*', route => route.abort());
     const dynamicTexts = {};
     for (const field of template.editableTexts || []) {
       dynamicTexts[field.id] = `PRUEBA ${template.id} ${field.id}`;
