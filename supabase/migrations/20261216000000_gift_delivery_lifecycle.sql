@@ -279,6 +279,10 @@ $$;
 REVOKE ALL ON FUNCTION public.get_gift_by_code(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_gift_by_code(text) TO service_role;
 
+-- Legacy gift tokens are accepted only by the server-side delivery function.
+REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO service_role;
+
 -- Preview token is private and separate from the QR/public gift code.
 CREATE OR REPLACE FUNCTION public.get_gift_preview_by_token(p_preview_token uuid)
 RETURNS TABLE (
