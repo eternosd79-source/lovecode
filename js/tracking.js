@@ -236,7 +236,9 @@ function renderOrderStatus(order, trackingToken = '') {
     let statusHTML = ``;
 
     if (order.status === 'pending') {
-        const deadline = order.receipt_deadline ? new Date(order.receipt_deadline).toLocaleString('es-EC') : '60 minutos desde la creación';
+        const deadline = order.receipt_deadline
+        ? new Date(order.receipt_deadline).toLocaleString('es-EC')
+        : 'Sin vencimiento automático (pedido anterior)';
         statusHTML = `
             <div class="status-card pending">
                 <div class="status-header"><span>Orden: <strong>#${displayId}</strong></span><span class="badge-status">⏳ Pendiente de pago</span></div>
