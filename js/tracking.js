@@ -242,9 +242,8 @@ function renderOrderStatus(order, trackingToken = '') {
                 <div class="status-header"><span>Orden: <strong>#${displayId}</strong></span><span class="badge-status">⏳ Pendiente de pago</span></div>
                 <div class="status-body">
                     <p><strong>Plantilla:</strong> ${safeTemplateName}</p><p><strong>Plan:</strong> ${safePlanName}</p><p><strong>Para:</strong> ${safeTargetName}</p>
-                    <p class="status-msg">Tu pedido se mantiene reservado hasta ${escapeHtml(deadline)}. Abre WhatsApp, adjunta el comprobante y después confirma aquí que ya lo enviaste.</p>
-                    <a href="${waComprobante}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp" style="display:flex;width:100%;justify-content:center;text-decoration:none;margin-top:10px;"> <i class="fa-brands fa-whatsapp"></i> Abrir WhatsApp y adjuntar comprobante</a>
-                    <button type="button" id="btnSubmitReceipt" class="btn-secondary" style="display:flex;width:100%;justify-content:center;margin-top:8px;border:0;cursor:pointer;">Ya envié el comprobante</button>
+                    <p class="status-msg">Tu pedido se mantiene reservado hasta ${escapeHtml(deadline)}. Al continuar, pasará a revisión. Adjunta el comprobante en WhatsApp antes de que venza el plazo.</p>
+                    <button type="button" id="btnSubmitReceipt" class="btn-whatsapp" style="display:flex;width:100%;justify-content:center;margin-top:10px;border:0;cursor:pointer;"><i class="fa-brands fa-whatsapp"></i> Enviar comprobante por WhatsApp</button>
                 </div>
             </div>`;
     } else if (order.status === 'pending_review') {
@@ -345,30 +344,37 @@ function renderOrderStatus(order, trackingToken = '') {
             return;
         }
         submitReceiptButton.disabled = true;
-        submitReceiptButton.textContent = 'Registrando envío…';
+        submitReceiptButton.textContent = 'Registrando pedido…';
+        // Abrimos una pestaña durante el gesto del usuario para evitar bloqueadores de ventanas emergentes.
+        const waWindow = window.open('about:blank', '_blank');
         try {
             const { data, error } = await window.db.rpc('submit_order_receipt', { p_tracking_token: trackingToken });
             if (error) throw error;
             if (data === 'expired') {
+                if (waWindow) waWindow.close();
                 alert('El plazo de 60 minutos terminó. Este pedido ha vencido.');
                 renderOrderStatus({ ...order, status: 'expired' }, trackingToken);
                 return;
             }
             if (data === 'pending_review') {
-                // Buyer confirms after attaching the receipt in WhatsApp; the server timestamps this confirmation.
                 renderOrderStatus({ ...order, status: 'pending_review', receipt_submitted_at: new Date().toISOString() }, trackingToken);
+                if (waWindow) waWindow.location.href = waComprobante;
+                else window.location.assign(waComprobante);
                 return;
             }
             if (data === 'paid') {
+                if (waWindow) waWindow.close();
                 renderOrderStatus({ ...order, status: 'paid' }, trackingToken);
                 return;
             }
+            if (waWindow) waWindow.close();
             throw new Error('Estado de pedido inesperado');
         } catch (error) {
+            if (waWindow) waWindow.close();
             console.error('[Tracking] No se pudo registrar el envío del comprobante:', error);
             alert('No se pudo registrar el envío. Inténtalo nuevamente.');
             submitReceiptButton.disabled = false;
-            submitReceiptButton.textContent = 'Ya envié el comprobante';
+            submitReceiptButton.textContent = 'Enviar comprobante por WhatsApp';
         }
     });
 
