@@ -36,6 +36,8 @@ $gift_code_constraint$;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_orders_preview_token ON public.orders(preview_token);
 CREATE INDEX IF NOT EXISTS idx_orders_receipt_deadline
   ON public.orders(created_at) WHERE status = 'pending' AND receipt_submitted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_orders_template_id
+  ON public.orders(template_id);
 
 CREATE OR REPLACE FUNCTION public.ensure_order_delivery_tokens()
 RETURNS trigger
@@ -254,8 +256,8 @@ AS $$
   WHERE o.gift_code = upper(trim(coalesce(p_gift_code, '')))
   LIMIT 1;
 $$;
-REVOKE ALL ON FUNCTION public.get_gift_delivery_status_by_code(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_gift_delivery_status_by_code(text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_gift_delivery_status_by_code(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_delivery_status_by_code(text) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.get_gift_by_code(p_gift_code text)
 RETURNS TABLE (
@@ -274,8 +276,8 @@ AS $$
     AND (o.expires_at IS NULL OR o.expires_at > now())
   LIMIT 1;
 $$;
-REVOKE ALL ON FUNCTION public.get_gift_by_code(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_gift_by_code(text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_gift_by_code(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_by_code(text) TO service_role;
 
 -- Preview token is private and separate from the QR/public gift code.
 CREATE OR REPLACE FUNCTION public.get_gift_preview_by_token(p_preview_token uuid)
