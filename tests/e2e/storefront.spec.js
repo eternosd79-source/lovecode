@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 
 test("all 31 catalog gift pages load the shared enhancement assets", async ({ page }) => {
   const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
-  const giftPaths = [...catalogSource.matchAll(/path:\\s*"([^"]+)"/g)]
+  const giftPaths = [...catalogSource.matchAll(/path:\s*"([^"]+)"/g)]
     .map(match => match[1]);
 
   expect(giftPaths).toHaveLength(31);

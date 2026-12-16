@@ -624,7 +624,7 @@ function processFinalOrder(order, isOffline = false) {
     const delivery = order.delivery || {};
     if (delivery.gift_code && activeTemplateInfo?.path && successModal) {
         const makeExperienceUrl = (parameter, value) => {
-            const url = new URL(activeTemplateInfo.path.replace(/^\\/+/, ''), window.location.origin + '/');
+            const url = new URL(activeTemplateInfo.path.replace(/^\/+/, ''), window.location.origin + '/');
             url.searchParams.set(parameter, value);
             if (dataForm.destino) url.searchParams.set('para', dataForm.destino);
             return url.href;
