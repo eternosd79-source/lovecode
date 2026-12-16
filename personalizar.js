@@ -67,15 +67,24 @@
 
         if (data?.giftUnavailable) {
             Core.hideLoader();
+            const states = {
+                pending: ['Tu regalo está en preparación', 'El pedido fue creado y todavía está pendiente de aprobación. Vuelve a abrir este enlace cuando se confirme el pago.'],
+                pending_review: ['Estamos revisando el comprobante', 'El comprobante fue enviado y el pedido está en revisión. El regalo se activará aquí mismo cuando se apruebe.'],
+                expired: ['Este enlace ha vencido', 'El plazo para enviar el comprobante terminó o el tiempo de disponibilidad del regalo concluyó.'],
+                rejected: ['El pedido no fue aprobado', 'Este regalo no se encuentra activo. La persona que realizó el pedido puede comunicarse con soporte.'],
+                cancelled: ['Este pedido fue cancelado', 'El enlace ya no está disponible.'],
+                unavailable: ['Este regalo no está disponible', 'El enlace puede estar incompleto o el pedido todavía no ha sido activado.']
+            };
+            const [title, copy] = states[data.deliveryStatus] || states.unavailable;
             const notice = document.createElement('main');
             notice.setAttribute('role', 'alert');
             notice.style.cssText = 'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;background:#09060c;color:#fff;text-align:center;font-family:Inter,sans-serif;';
             const message = document.createElement('div');
             message.style.cssText = 'max-width:480px;padding:32px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.05);';
             const heading = document.createElement('h1');
-            heading.textContent = 'Este regalo no está disponible';
+            heading.textContent = title;
             const detail = document.createElement('p');
-            detail.textContent = 'El enlace puede estar incompleto o el pedido todavía no ha sido activado. Pide a quien te lo compartió que revise el enlace.';
+            detail.textContent = copy;
             detail.style.cssText = 'line-height:1.6;color:rgba(255,255,255,.75);';
             message.append(heading, detail);
             notice.appendChild(message);
