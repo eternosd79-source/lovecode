@@ -30,7 +30,7 @@ test("all 31 catalog gift pages load the shared enhancement assets", async ({ pa
 
 test("each of the 31 gifts renders its own saved editable text fields on a fresh device", async ({ context }) => {
   const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
-  const catalog = vm.runInNewContext(`${catalogSource}\\ncatalogData`, {});
+  const catalog = vm.runInNewContext(`${catalogSource}\ncatalogData`, {});
   expect(catalog).toHaveLength(31);
 
   for (const template of catalog) {
