@@ -150,8 +150,12 @@ async function rotatePhrases() {
         // Esperamos que se apaguen
         await new Promise(r => setTimeout(r, 1500));
         
-        ptEl.textContent = pairs[pi % pairs.length].top;
-        pbEl.textContent = pairs[pi % pairs.length].bot;
+        if (ptEl.dataset.lovecodCustomText !== 'true') {
+            ptEl.textContent = pairs[pi % pairs.length].top;
+        }
+        if (pbEl.dataset.lovecodCustomText !== 'true') {
+            pbEl.textContent = pairs[pi % pairs.length].bot;
+        }
         
         // Encendemos progresivamente
         ptEl.classList.add('show');
