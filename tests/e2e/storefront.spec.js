@@ -43,12 +43,10 @@ test("each of the 31 gifts renders its own saved editable text fields on a fresh
 
     await page.addInitScript(fixture => {
       window.__giftFixture = fixture;
-      window.supabase = {
-        createClient: () => ({
-          functions: {
-            invoke: async () => ({ data: window.__giftFixture, error: null }),
-          },
-        }),
+      window.db = {
+        functions: {
+          invoke: async () => ({ data: window.__giftFixture, error: null }),
+        },
       };
     }, {
       target_name: "Alison",
@@ -82,20 +80,18 @@ test("each of the 31 gifts renders its own saved editable text fields on a fresh
 
 test("a buyer private preview loads personalized text and shows a private-preview notice", async ({ page }) => {
   await page.addInitScript(() => {
-    window.supabase = {
-      createClient: () => ({
-        functions: {
-          invoke: async () => ({
-            data: {
-              target_name: "Alison",
-              custom_message: "Dedicatoria privada",
-              photo_urls: [],
-              dynamic_texts: { title: "Vista privada de prueba" }
-            },
-            error: null
-          })
-        }
-      })
+    window.db = {
+      functions: {
+        invoke: async () => ({
+          data: {
+            target_name: "Alison",
+            custom_message: "Dedicatoria privada",
+            photo_urls: [],
+            dynamic_texts: { title: "Vista privada de prueba" }
+          },
+          error: null
+        })
+      }
     };
   });
   await page.goto("/arbol/index.html?preview=11111111-1111-4111-8111-111111111111");
@@ -105,15 +101,13 @@ test("a buyer private preview loads personalized text and shows a private-previe
 
 test("a public short gift code shows pending status without exposing the gift", async ({ page }) => {
   await page.addInitScript(() => {
-    window.supabase = {
-      createClient: () => ({
-        functions: {
-          invoke: async () => ({
-            data: { giftUnavailable: true, deliveryStatus: "pending" },
-            error: null
-          })
-        }
-      })
+    window.db = {
+      functions: {
+        invoke: async () => ({
+          data: { giftUnavailable: true, deliveryStatus: "pending" },
+          error: null
+        })
+      }
     };
   });
   await page.goto("/arbol/index.html?gift=ABCDEF123456");
