@@ -32,7 +32,7 @@ test("the public gift personalizer applies stored selector metadata as text", ()
 });
 
 
-const deliveryMigration = fs.readFileSync(path.join(root, "supabase/migrations/016_gift_delivery_lifecycle.sql"), "utf8");
+const deliveryMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261216000000_gift_delivery_lifecycle.sql"), "utf8");
 const core = fs.readFileSync(path.join(root, "js/cc-core.js"), "utf8");
 const checkout = fs.readFileSync(path.join(root, "js/checkout.js"), "utf8");
 const tracker = fs.readFileSync(path.join(root, "js/tracking.js"), "utf8");
