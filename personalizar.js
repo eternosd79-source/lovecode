@@ -365,3 +365,5 @@
     });
 
 })();
+
+// CI validates the asynchronous personalization-ready event.
