@@ -63,6 +63,7 @@ test("each of the 31 gifts renders its own saved editable text fields on a fresh
       expect(response, `${template.id} should return a response`).not.toBeNull();
       expect(response.status(), `${template.id} should load successfully`).toBe(200);
       await expect.poll(() => page.evaluate(() => Boolean(window.ccData))).toBe(true);
+      await expect(page.locator('body')).toContainText('Alison');
 
       for (const field of template.editableTexts || []) {
         const selector = field.selector || `#${field.id}, .${field.id}`;

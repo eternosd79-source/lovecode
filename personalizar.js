@@ -102,6 +102,23 @@
 
         // --- Mapeo de Datos a UI ---
         _applyTexts(data);
+
+        // Asegurar que el nombre del destinatario sea visible en las 31 experiencias,
+        // incluso cuando la plantilla tenga un título personalizado propio.
+        const recipientName = String(data?.target_name || data?.para || '').trim();
+        if (
+            recipientName &&
+            !['N/A', 'NA', '—', '-'].includes(recipientName.toUpperCase()) &&
+            !document.body.innerText.includes(recipientName)
+        ) {
+            const recipientBadge = document.createElement('div');
+            recipientBadge.id = 'loveCodRecipientBadge';
+            recipientBadge.textContent = 'Para ' + recipientName;
+            recipientBadge.setAttribute('aria-label', 'Regalo preparado para ' + recipientName);
+            recipientBadge.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 12px);right:12px;z-index:999996;max-width:min(72vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 12px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(16,18,28,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,255,255,.92);font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 6px 24px rgba(0,0,0,.18);pointer-events:none;';
+            document.body.appendChild(recipientBadge);
+        }
+
         _applyMultimedia(data);
         _applyPhotos(data);
         _applyFloatingImage(data);
