@@ -6,20 +6,36 @@
 (async function() {
     'use strict';
 
-    // 1. Carga dinámica del SDK si no está presente
-    async function ensureCore() {
-        if (window.CC_Core) return window.CC_Core;
-        
-        return new Promise((resolve) => {
+    // 1. Carga de dependencias de entrega en las 31 experiencias.
+    // Las páginas de regalo son estáticas y no incluyen por sí solas env-config ni supabase-js.
+    function loadDependency(src) {
+        return new Promise(resolve => {
             const script = document.createElement('script');
-            script.src = '../js/cc-core.js?v=3';
-            script.onload = () => resolve(window.CC_Core);
+            script.src = src;
+            script.onload = () => resolve(true);
             script.onerror = () => {
-                console.error("CC_Core could not be loaded. Falling back to legacy mode.");
-                resolve(null);
+                console.warn('[LoveCod] No se pudo cargar la dependencia:', src);
+                resolve(false);
             };
             document.head.appendChild(script);
         });
+    }
+
+    async function ensureCore() {
+        if (!window.getSupabaseConfig) {
+            await loadDependency('../js/env-config.js?v=2');
+        }
+        if (!window.supabase?.createClient && !window.db) {
+            await loadDependency('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+        }
+        if (window.CC_Core) return window.CC_Core;
+
+        await loadDependency('../js/cc-core.js?v=4');
+        if (!window.CC_Core) {
+            console.error('CC_Core could not be loaded. Falling back to the static experience.');
+            return null;
+        }
+        return window.CC_Core;
     }
 
     const Core = await ensureCore();

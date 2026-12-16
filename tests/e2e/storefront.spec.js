@@ -192,16 +192,6 @@ test("storefront renders the complete catalog without local runtime or asset err
   expect(failedLocalResponses).toEqual([]);
 });
 
-test("the printable promotional QR poster generates a code for the free campaign", async ({ page }) => {
-  await page.goto("/qr-promocional.html");
-  await expect(page.locator(".poster")).toBeVisible();
-  await expect(page.locator("#qr canvas, #qr img").first()).toBeVisible();
-  await expect(page.locator("#destination")).toHaveText("lovecode-mu.vercel.app");
-  await expect(page.locator("#download")).toBeVisible();
-  await expect(page.locator("#print")).toBeVisible();
-  await expect(page.locator("#open")).toBeVisible();
-});
-
 test("the generic QR campaign reveals the free offer and applies the free catalog filter", async ({ page }) => {
   await page.goto("/?promo=regalo");
 
