@@ -242,10 +242,9 @@ function renderOrderStatus(order, trackingToken = '') {
                 <div class="status-header"><span>Orden: <strong>#${displayId}</strong></span><span class="badge-status">⏳ Pendiente de pago</span></div>
                 <div class="status-body">
                     <p><strong>Plantilla:</strong> ${safeTemplateName}</p><p><strong>Plan:</strong> ${safePlanName}</p><p><strong>Para:</strong> ${safeTargetName}</p>
-                    <p class="status-msg">Tu pedido se mantiene reservado hasta ${escapeHtml(deadline)}. Envía el comprobante antes de ese momento.</p>
-                    <button type="button" id="btnSubmitReceipt" class="btn-whatsapp" style="display:flex;width:100%;justify-content:center;margin-top:10px;border:0;cursor:pointer;">
-                        <i class="fa-brands fa-whatsapp"></i> Enviar comprobante por WhatsApp
-                    </button>
+                    <p class="status-msg">Tu pedido se mantiene reservado hasta ${escapeHtml(deadline)}. Abre WhatsApp, adjunta el comprobante y después confirma aquí que ya lo enviaste.</p>
+                    <a href="${waComprobante}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp" style="display:flex;width:100%;justify-content:center;text-decoration:none;margin-top:10px;"> <i class="fa-brands fa-whatsapp"></i> Abrir WhatsApp y adjuntar comprobante</a>
+                    <button type="button" id="btnSubmitReceipt" class="btn-secondary" style="display:flex;width:100%;justify-content:center;margin-top:8px;border:0;cursor:pointer;">Ya envié el comprobante</button>
                 </div>
             </div>`;
     } else if (order.status === 'pending_review') {
@@ -356,8 +355,8 @@ function renderOrderStatus(order, trackingToken = '') {
                 return;
             }
             if (data === 'pending_review') {
-                // The backend records the time before WhatsApp is opened; buyer must attach the receipt.
-                window.location.assign(waComprobante);
+                // Buyer confirms after attaching the receipt in WhatsApp; the server timestamps this confirmation.
+                renderOrderStatus({ ...order, status: 'pending_review', receipt_submitted_at: new Date().toISOString() }, trackingToken);
                 return;
             }
             if (data === 'paid') {
@@ -369,7 +368,7 @@ function renderOrderStatus(order, trackingToken = '') {
             console.error('[Tracking] No se pudo registrar el envío del comprobante:', error);
             alert('No se pudo registrar el envío. Inténtalo nuevamente.');
             submitReceiptButton.disabled = false;
-            submitReceiptButton.innerHTML = '<i class="fa-brands fa-whatsapp"></i> Enviar comprobante por WhatsApp';
+            submitReceiptButton.textContent = 'Ya envié el comprobante';
         }
     });
 
