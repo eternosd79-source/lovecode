@@ -204,10 +204,16 @@
             const msgEls = ['heartCaption', 'final-verse', 'intro-sub', 'phraseBot', 'heart-caption'];
             msgEls.forEach(id => {
                 const el = document.getElementById(id);
-                if (el && el.dataset.lovecodCustomText !== 'true') el.innerText = mensaje;
+                if (el && el.dataset.lovecodCustomText !== 'true') {
+                    el.innerText = mensaje;
+                    el.dataset.lovecodCustomText = 'true';
+                }
             });
             document.querySelectorAll('.personalizar-mensaje, .message, .poem-container p, .dedicatoria').forEach(el => {
-                if (el.dataset.lovecodCustomText !== 'true') el.innerText = mensaje;
+                if (el.dataset.lovecodCustomText !== 'true') {
+                    el.innerText = mensaje;
+                    el.dataset.lovecodCustomText = 'true';
+                }
             });
         }
 
