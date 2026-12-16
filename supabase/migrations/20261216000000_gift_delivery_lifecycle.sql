@@ -6,7 +6,8 @@ BEGIN;
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS gift_code text,
   ADD COLUMN IF NOT EXISTS preview_token uuid DEFAULT gen_random_uuid(),
-  ADD COLUMN IF NOT EXISTS receipt_submitted_at timestamptz;
+  ADD COLUMN IF NOT EXISTS receipt_submitted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS receipt_deadline timestamptz;
 
 UPDATE public.orders
    SET preview_token = gen_random_uuid()
@@ -15,6 +16,10 @@ UPDATE public.orders
 UPDATE public.orders
    SET gift_code = upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12))
  WHERE gift_code IS NULL;
+
+-- Existing orders are grandfathered; only new orders receive a 60-minute deadline.
+ALTER TABLE public.orders
+  ALTER COLUMN receipt_deadline SET DEFAULT (now() + interval '60 minutes');
 
 ALTER TABLE public.orders
   ALTER COLUMN preview_token SET DEFAULT gen_random_uuid(),
@@ -35,7 +40,8 @@ $gift_code_constraint$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_orders_preview_token ON public.orders(preview_token);
 CREATE INDEX IF NOT EXISTS idx_orders_receipt_deadline
-  ON public.orders(created_at) WHERE status = 'pending' AND receipt_submitted_at IS NULL;
+  ON public.orders(receipt_deadline)
+  WHERE status = 'pending' AND receipt_submitted_at IS NULL AND receipt_deadline IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_orders_template_id
   ON public.orders(template_id);
 
@@ -81,10 +87,10 @@ AS $$
     'status', CASE
       WHEN o.status = 'pending'
        AND o.receipt_submitted_at IS NULL
-       AND o.created_at <= now() - interval '60 minutes' THEN 'expired'
+       AND o.receipt_deadline IS NOT NULL AND o.receipt_deadline <= now() THEN 'expired'
       ELSE o.status
     END,
-    'receipt_deadline', o.created_at + interval '60 minutes',
+    'receipt_deadline', o.receipt_deadline,
     'receipt_submitted_at', o.receipt_submitted_at,
     'template_name', o.template_name
   )
@@ -118,7 +124,7 @@ BEGIN
     RAISE EXCEPTION 'Este pedido ya no admite comprobantes';
   END IF;
 
-  IF v_order.created_at <= now() - interval '60 minutes' THEN
+  IF v_order.receipt_deadline IS NOT NULL AND v_order.receipt_deadline <= now() THEN
     UPDATE public.orders SET status = 'expired' WHERE id = v_order.id;
     RETURN 'expired';
   END IF;
@@ -146,7 +152,8 @@ BEGIN
      SET status = 'expired'
    WHERE status = 'pending'
      AND receipt_submitted_at IS NULL
-     AND created_at <= now() - interval '60 minutes';
+     AND receipt_deadline IS NOT NULL
+     AND receipt_deadline <= now();
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
 END;
@@ -246,7 +253,7 @@ AS $$
     CASE
       WHEN o.status = 'pending'
        AND o.receipt_submitted_at IS NULL
-       AND o.created_at <= now() - interval '60 minutes' THEN 'expired'
+       AND o.receipt_deadline IS NOT NULL AND o.receipt_deadline <= now() THEN 'expired'
       WHEN o.status = 'paid' AND o.expires_at IS NOT NULL AND o.expires_at <= now() THEN 'expired'
       ELSE o.status
     END,
@@ -279,6 +286,10 @@ $$;
 REVOKE ALL ON FUNCTION public.get_gift_by_code(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_gift_by_code(text) TO service_role;
 
+-- Legacy gift tokens are accepted only by the server-side delivery function.
+REVOKE ALL ON FUNCTION public.get_gift_by_token(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_by_token(text) TO service_role;
+
 -- Preview token is private and separate from the QR/public gift code.
 CREATE OR REPLACE FUNCTION public.get_gift_preview_by_token(p_preview_token uuid)
 RETURNS TABLE (
@@ -294,7 +305,7 @@ AS $$
   FROM public.orders o
   WHERE o.preview_token = p_preview_token
     AND o.status IN ('pending', 'pending_review', 'paid')
-    AND (o.status <> 'pending' OR o.created_at > now() - interval '60 minutes')
+    AND (o.status <> 'pending' OR o.receipt_deadline IS NULL OR o.receipt_deadline > now())
     AND (o.status <> 'paid' OR o.expires_at IS NULL OR o.expires_at > now())
   LIMIT 1;
 $$;
@@ -317,7 +328,7 @@ AS $$
   SELECT o.id, o.template_name, o.plan_name, o.target_name,
     CASE
       WHEN o.status = 'pending' AND o.receipt_submitted_at IS NULL
-       AND o.created_at <= now() - interval '60 minutes' THEN 'expired'
+       AND o.receipt_deadline IS NOT NULL AND o.receipt_deadline <= now() THEN 'expired'
       WHEN o.status = 'paid' AND o.expires_at IS NOT NULL AND o.expires_at <= now() THEN 'expired'
       ELSE o.status
     END,
@@ -330,7 +341,7 @@ AS $$
       THEN o.dynamic_texts ->> 'ultra_benefit' ELSE NULL END,
     CASE WHEN o.status = 'paid' AND (o.expires_at IS NULL OR o.expires_at > now())
       THEN o.gift_token ELSE NULL END,
-    o.gift_code, o.receipt_submitted_at, o.created_at + interval '60 minutes'
+    o.gift_code, o.receipt_submitted_at, o.receipt_deadline
   FROM public.orders o
   WHERE o.tracking_token::text = lower(trim(coalesce(p_tracking_token, '')))
   LIMIT 1;
