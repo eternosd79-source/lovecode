@@ -248,8 +248,8 @@ AS $$
   WHERE o.gift_code = upper(trim(coalesce(p_gift_code, '')))
   LIMIT 1;
 $$;
-REVOKE ALL ON FUNCTION public.get_gift_delivery_status_by_code(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_gift_delivery_status_by_code(text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_gift_delivery_status_by_code(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_delivery_status_by_code(text) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.get_gift_by_code(p_gift_code text)
 RETURNS TABLE (
@@ -268,8 +268,8 @@ AS $$
     AND (o.expires_at IS NULL OR o.expires_at > now())
   LIMIT 1;
 $$;
-REVOKE ALL ON FUNCTION public.get_gift_by_code(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_gift_by_code(text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_gift_by_code(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_by_code(text) TO service_role;
 
 -- Preview token is private and separate from the QR/public gift code.
 CREATE OR REPLACE FUNCTION public.get_gift_preview_by_token(p_preview_token uuid)
@@ -290,8 +290,8 @@ AS $$
     AND (o.status <> 'paid' OR o.expires_at IS NULL OR o.expires_at > now())
   LIMIT 1;
 $$;
-REVOKE ALL ON FUNCTION public.get_gift_preview_by_token(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_gift_preview_by_token(uuid) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_gift_preview_by_token(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_preview_by_token(uuid) TO service_role;
 
 -- Extend the private tracking RPC with the short share code and receipt window.
 DROP FUNCTION IF EXISTS public.search_order_by_id(text);
