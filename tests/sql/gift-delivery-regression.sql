@@ -112,6 +112,27 @@ BEGIN
     RAISE EXCEPTION 'Expired order public status was not blocked';
   END IF;
 
+  IF has_function_privilege('anon', 'public.get_gift_by_code(text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.get_gift_by_code(text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.get_gift_by_code(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Public gift content lookup must be callable only by service_role';
+  END IF;
+  IF has_function_privilege('anon', 'public.get_gift_delivery_status_by_code(text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.get_gift_delivery_status_by_code(text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.get_gift_delivery_status_by_code(text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Gift status lookup must be callable only by service_role';
+  END IF;
+  IF NOT has_function_privilege('anon', 'public.get_order_delivery_bundle(uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('anon', 'public.submit_order_receipt(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Buyer tracking and receipt submission RPCs must remain available to anon';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND indexname = 'idx_orders_template_id'
+  ) THEN
+    RAISE EXCEPTION 'Orders template foreign-key index is missing';
+  END IF;
+
   IF to_regprocedure('public.admin_reject_order(uuid)') IS NULL THEN
     RAISE EXCEPTION 'Admin rejection RPC is missing';
   END IF;
