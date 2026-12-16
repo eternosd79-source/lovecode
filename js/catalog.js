@@ -90,8 +90,8 @@ const catalogData = [
         hasDate: true, 
         photosInfo: "Opcional 1 foto secreta.",
         editableTexts: [
-            { id: "main-title", label: "Título Principal", default: "System hackeado... My Love..." },
-            { id: "sub-title", label: "Subtítulo", default: "Accediendo a mis sentimientos por ti..." }
+            { id: "main-title", label: "Título Principal", default: "System hackeado... My Love...", selector: ".intro-heading" },
+            { id: "sub-title", label: "Subtítulo", default: "Accediendo a mis sentimientos por ti...", selector: "#sub-title" }
         ]
     },
     {

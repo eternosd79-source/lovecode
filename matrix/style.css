@@ -54,6 +54,15 @@ canvas {
     text-shadow: 0 0 30px rgba(255,80,160,0.5), 0 0 60px rgba(255,40,120,0.2);
 }
 
+.intro-subtitle {
+    max-width: 420px;
+    margin-top: -14px;
+    color: rgba(255, 220, 240, 0.78);
+    font-size: clamp(0.78rem, 2.4vw, 0.95rem);
+    line-height: 1.6;
+    letter-spacing: 0.06em;
+}
+
 .btn-reveal {
     padding: 15px 50px; font-size: 1.05rem; font-weight: 500;
     font-family: 'Montserrat', sans-serif; letter-spacing: 1px;
