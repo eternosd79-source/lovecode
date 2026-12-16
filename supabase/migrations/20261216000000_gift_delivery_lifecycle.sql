@@ -203,6 +203,9 @@ BEGIN
       'IF v_order.status NOT IN (''pending'', ''pending_review'') THEN',
       'IF v_order.status = ''pending'' AND v_order.receipt_submitted_at IS NULL AND v_order.created_at <= now() - interval ''60 minutes'' THEN UPDATE public.orders SET status = ''expired'' WHERE id = p_order_id; RAISE EXCEPTION ''El plazo para enviar el comprobante ha vencido''; END IF; IF v_order.status NOT IN (''pending'', ''pending_review'') THEN'
     );
+    IF position('receipt_submitted_at' in v_def) = 0 THEN
+      RAISE EXCEPTION 'Could not add the 60-minute approval guard to admin_approve_order';
+    END IF;
     EXECUTE v_def;
   END IF;
 END;
