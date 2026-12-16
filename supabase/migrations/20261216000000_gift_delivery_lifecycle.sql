@@ -360,3 +360,5 @@ END;
 $schedule_expiry$;
 
 COMMIT;
+
+-- CI validation follows the repaired lifecycle definition.
