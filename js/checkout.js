@@ -571,6 +571,14 @@ if (btnFinishOrder) {
             });
         }
 
+        const { data: deliveryBundle, error: deliveryBundleError } = await window.db.rpc('get_order_delivery_bundle', {
+            p_tracking_token: createdOrder.tracking_token
+        });
+        if (!deliveryBundleError && deliveryBundle) {
+            createdOrder.delivery = deliveryBundle;
+        } else {
+            console.warn('[Checkout] El pedido se creó, pero no se pudo recuperar el paquete de entrega:', deliveryBundleError);
+        }
         processFinalOrder(createdOrder);
         } catch (error) {
             console.error('[Checkout] No se pudo crear el pedido:', error);
@@ -610,6 +618,87 @@ function processFinalOrder(order, isOffline = false) {
                 selection.addRange(range);
             }
         };
+    }
+
+    // Mostrar el enlace público corto, la vista previa privada y el QR único.
+    const delivery = order.delivery || {};
+    if (delivery.gift_code && activeTemplateInfo?.path && successModal) {
+        const makeExperienceUrl = (parameter, value) => {
+            const url = new URL(activeTemplateInfo.path.replace(/^\/+/, ''), window.location.origin + '/');
+            url.searchParams.set(parameter, value);
+            if (dataForm.destino) url.searchParams.set('para', dataForm.destino);
+            return url.href;
+        };
+        const shareUrl = makeExperienceUrl('gift', delivery.gift_code);
+        const previewUrl = delivery.preview_token ? makeExperienceUrl('preview', delivery.preview_token) : '';
+        const panel = document.createElement('section');
+        panel.id = 'loveCodDeliveryPanel';
+        panel.style.cssText = 'margin:16px 0;padding:16px;border:1px solid rgba(192,132,252,.35);border-radius:14px;background:rgba(139,92,246,.07);text-align:center;';
+        const heading = document.createElement('h4');
+        heading.textContent = 'Tu enlace de regalo está listo';
+        heading.style.cssText = 'margin:0 0 8px;color:#e9d5ff;';
+        const note = document.createElement('p');
+        note.textContent = order.status === 'paid'
+            ? 'Tu experiencia ya está activa. Comparte este enlace o descarga su QR.'
+            : 'Puedes revisar tu creación en privado. El enlace compartible mostrará el estado del pedido hasta que se apruebe.';
+        note.style.cssText = 'font-size:.85rem;line-height:1.5;color:rgba(255,255,255,.75);';
+        const link = document.createElement('a');
+        link.href = shareUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = shareUrl;
+        link.style.cssText = 'display:block;overflow-wrap:anywhere;color:#c4b5fd;font-size:.82rem;margin:10px 0;';
+        const qrBox = document.createElement('div');
+        qrBox.style.cssText = 'display:inline-block;padding:12px;background:#fff;border-radius:12px;margin:8px auto;';
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;';
+        const download = document.createElement('button');
+        download.type = 'button';
+        download.textContent = 'Descargar QR PNG';
+        download.className = 'btn-secondary';
+        download.addEventListener('click', () => {
+            const canvas = qrBox.querySelector('canvas');
+            if (!canvas) return;
+            const anchor = document.createElement('a');
+            anchor.href = canvas.toDataURL('image/png');
+            anchor.download = 'LoveCod-QR-' + delivery.gift_code + '.png';
+            anchor.click();
+        });
+        actions.appendChild(download);
+        const copyLink = document.createElement('button');
+        copyLink.type = 'button';
+        copyLink.textContent = 'Copiar enlace';
+        copyLink.className = 'btn-secondary';
+        copyLink.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                copyLink.textContent = 'Enlace copiado';
+            } catch {
+                copyLink.textContent = 'Mantén pulsado el enlace para copiar';
+            }
+        });
+        actions.appendChild(copyLink);
+        if (previewUrl) {
+            const preview = document.createElement('a');
+            preview.href = previewUrl;
+            preview.target = '_blank';
+            preview.rel = 'noopener noreferrer';
+            preview.textContent = 'Vista previa privada';
+            preview.className = 'btn-secondary';
+            preview.style.cssText = 'display:inline-flex;align-items:center;padding:10px 14px;text-decoration:none;';
+            actions.appendChild(preview);
+        }
+        panel.append(heading, note, link, qrBox, actions);
+        const previous = document.getElementById('loveCodDeliveryPanel');
+        if (previous) previous.remove();
+        const successText = successModal.querySelector('p');
+        if (successText) successText.insertAdjacentElement('afterend', panel);
+        else successModal.appendChild(panel);
+        if (typeof QRCode === 'function') {
+            new QRCode(qrBox, { text: shareUrl, width: 196, height: 196, colorDark: '#17121f', colorLight: '#ffffff' });
+        } else {
+            qrBox.textContent = 'El generador QR no está disponible. Copia el enlace para compartirlo.';
+        }
     }
 
     // Guardar ID globalmente para PayPhone y otros módulos

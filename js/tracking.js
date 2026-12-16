@@ -102,7 +102,7 @@ if (btnTrackOrder) {
             if (order && orderStatusResult) {
                 orderStatusResult.style.display = 'block';
                 orderStatusResult.scrollIntoView({ behavior: 'smooth' });
-                renderOrderStatus(order);
+                renderOrderStatus(order, trackingToken);
             } else if (orderStatusResult) {
                 orderStatusResult.style.display = 'block';
                 orderStatusResult.innerHTML = `
@@ -198,7 +198,7 @@ function buildExpirationBanner(order) {
 // ──────────────────────────────────────────────────────────────
 // RENDER PRINCIPAL: Estado de la orden
 // ──────────────────────────────────────────────────────────────
-function renderOrderStatus(order) {
+function renderOrderStatus(order, trackingToken = '') {
     const displayId = order.id.substring(0, 8).toUpperCase();
     const safeTemplateName = escapeHtml(order.template_name || order.template_id || 'N/A');
     const safePlanName = escapeHtml(order.plan_name || '');
@@ -209,22 +209,15 @@ function renderOrderStatus(order) {
 
     // Always build a share URL with the separate gift capability. Never put
     // the private tracking token or the order UUID into the public gift URL.
-    if (giftToken && typeof catalogData !== 'undefined') {
+    if ((order.gift_code || giftToken) && typeof catalogData !== 'undefined') {
         const tpl = catalogData.find(c => c.name === order.template_name);
         if (tpl && tpl.path) {
-            const relativePath = tpl.path.replace(/^\.\//, '');
             const baseUrl = window.SITE_BASE_URL ||
                 window.location.origin + window.location.pathname.replace('index.html', '');
-            const giftBase = new URL(relativePath, baseUrl).href;
-            const giftUrl = new URL(giftBase);
-            giftUrl.searchParams.set('giftToken', giftToken);
-            const friendlyName = String(order.target_name || '')
-                .trim()
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/\s+/g, '-')
-                .replace(/[^a-z0-9-]/g, '');
+            const giftUrl = new URL(tpl.path.replace(/^\.\//, ''), baseUrl);
+            if (order.gift_code) giftUrl.searchParams.set('gift', order.gift_code);
+            else giftUrl.searchParams.set('giftToken', giftToken);
+            const friendlyName = String(order.target_name || '').trim();
             if (friendlyName) giftUrl.searchParams.set('para', friendlyName);
             fullLink = giftUrl.href;
         }
@@ -232,7 +225,7 @@ function renderOrderStatus(order) {
     const safeFullLink = sanitizeUrl(fullLink) || '';
 
     const waComprobante = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(
-        `Hola CorazónCódigo! Te envío el comprobante de pago de mi pedido #${displayId}. ¡Gracias!`
+        `Hola LoveCod. Te envío el comprobante de pago de mi pedido #${displayId}. Código privado de seguimiento: ${trackingToken}. ¡Gracias!`
     )}`;
 
     const isPaid    = order.status === 'paid';
@@ -243,27 +236,26 @@ function renderOrderStatus(order) {
     let statusHTML = ``;
 
     if (order.status === 'pending') {
+        const deadline = order.receipt_deadline ? new Date(order.receipt_deadline).toLocaleString('es-EC') : '60 minutos desde la creación';
         statusHTML = `
-            <div class="status-card ${order.status}">
-                <div class="status-header">
-                    <span>Orden: <strong>#${displayId}</strong></span>
-                    <span class="badge-status">⏳ Pendiente de Pago</span>
-                </div>
+            <div class="status-card pending">
+                <div class="status-header"><span>Orden: <strong>#${displayId}</strong></span><span class="badge-status">⏳ Pendiente de pago</span></div>
                 <div class="status-body">
-                    <p><strong>Plantilla:</strong> ${safeTemplateName}</p>
-                    <p><strong>Plan:</strong> ${safePlanName}</p>
-                    <p><strong>Para:</strong> ${safeTargetName}</p>
-                    <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:15px 0;">
-                    <p class="status-msg">
-                        ✅ Tu pedido está registrado. Envíanos el comprobante de pago por WhatsApp
-                        y en minutos activaremos tu regalo.
-                    </p>
-                    <a href="${waComprobante}" target="_blank" class="btn-whatsapp" style="display:inline-flex; width:100%; justify-content:center; text-decoration:none; margin-top:10px;">
-                        <i class="fa-brands fa-whatsapp"></i> Enviar Comprobante
-                    </a>
+                    <p><strong>Plantilla:</strong> ${safeTemplateName}</p><p><strong>Plan:</strong> ${safePlanName}</p><p><strong>Para:</strong> ${safeTargetName}</p>
+                    <p class="status-msg">Tu pedido se mantiene reservado hasta ${escapeHtml(deadline)}. Al continuar, pasará a revisión. Adjunta el comprobante en WhatsApp antes de que venza el plazo.</p>
+                    <button type="button" id="btnSubmitReceipt" class="btn-whatsapp" style="display:flex;width:100%;justify-content:center;margin-top:10px;border:0;cursor:pointer;"><i class="fa-brands fa-whatsapp"></i> Enviar comprobante por WhatsApp</button>
                 </div>
             </div>`;
-
+    } else if (order.status === 'pending_review') {
+        statusHTML = `
+            <div class="status-card pending">
+                <div class="status-header"><span>Orden: <strong>#${displayId}</strong></span><span class="badge-status">🔎 En revisión</span></div>
+                <div class="status-body"><p><strong>Plantilla:</strong> ${safeTemplateName}</p><p><strong>Plan:</strong> ${safePlanName}</p>
+                <p class="status-msg">Tu aviso de comprobante quedó registrado. Adjunta la imagen del comprobante en WhatsApp si aún no lo hiciste. El pedido no vencerá mientras revisamos el pago.</p>
+                <a href="${waComprobante}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp" style="display:flex;width:100%;justify-content:center;text-decoration:none;margin-top:10px;">Continuar en WhatsApp</a></div>
+            </div>`;
+    } else if (order.status === 'rejected') {
+        statusHTML = `<div class="status-card error"><div class="status-header"><span>Orden: <strong>#${displayId}</strong></span><span class="badge-status">🚫 No aprobado</span></div><div class="status-body"><p>El pedido no fue aprobado. Comunícate con soporte si necesitas revisar el comprobante.</p></div></div>`;
     } else if (isExpired) {
         statusHTML = `
             <div class="status-card error">
@@ -345,6 +337,48 @@ function renderOrderStatus(order) {
     }
 
     orderStatusResult.innerHTML = statusHTML;
+    const submitReceiptButton = orderStatusResult.querySelector('#btnSubmitReceipt');
+    if (submitReceiptButton) submitReceiptButton.addEventListener('click', async () => {
+        if (!trackingToken || !window.db) {
+            alert('No pudimos validar el pedido. Vuelve a consultar con tu código privado.');
+            return;
+        }
+        submitReceiptButton.disabled = true;
+        submitReceiptButton.textContent = 'Registrando pedido…';
+        // Abrimos una pestaña durante el gesto del usuario para evitar bloqueadores de ventanas emergentes.
+        const waWindow = window.open('about:blank', '_blank');
+        if (waWindow) waWindow.opener = null;
+        try {
+            const { data, error } = await window.db.rpc('submit_order_receipt', { p_tracking_token: trackingToken });
+            if (error) throw error;
+            if (data === 'expired') {
+                if (waWindow) waWindow.close();
+                alert('El plazo de 60 minutos terminó. Este pedido ha vencido.');
+                renderOrderStatus({ ...order, status: 'expired' }, trackingToken);
+                return;
+            }
+            if (data === 'pending_review') {
+                renderOrderStatus({ ...order, status: 'pending_review', receipt_submitted_at: new Date().toISOString() }, trackingToken);
+                if (waWindow) waWindow.location.href = waComprobante;
+                else window.location.assign(waComprobante);
+                return;
+            }
+            if (data === 'paid') {
+                if (waWindow) waWindow.close();
+                renderOrderStatus({ ...order, status: 'paid' }, trackingToken);
+                return;
+            }
+            if (waWindow) waWindow.close();
+            throw new Error('Estado de pedido inesperado');
+        } catch (error) {
+            if (waWindow) waWindow.close();
+            console.error('[Tracking] No se pudo registrar el envío del comprobante:', error);
+            alert('No se pudo registrar el envío. Inténtalo nuevamente.');
+            submitReceiptButton.disabled = false;
+            submitReceiptButton.textContent = 'Enviar comprobante por WhatsApp';
+        }
+    });
+
     const qrButton = orderStatusResult.querySelector('[data-qr-url]');
     if (qrButton) qrButton.addEventListener('click', () => openQRModal(qrButton.dataset.qrUrl));
 

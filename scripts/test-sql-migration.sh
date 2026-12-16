@@ -41,5 +41,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/notification-outbox-regress
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/015_private_photo_retention_worker.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/015_private_photo_retention_worker.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/photo-cleanup-regression.sql
+# Gift delivery: short public codes, private preview, 60-minute receipt window and manual review.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216000000_gift_delivery_lifecycle.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216000000_gift_delivery_lifecycle.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gift-delivery-regression.sql
 
 echo "Supabase-like PostgreSQL 17 security, notification and photo retention checks passed."

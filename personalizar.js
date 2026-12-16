@@ -6,20 +6,36 @@
 (async function() {
     'use strict';
 
-    // 1. Carga dinámica del SDK si no está presente
-    async function ensureCore() {
-        if (window.CC_Core) return window.CC_Core;
-        
-        return new Promise((resolve) => {
+    // 1. Carga de dependencias de entrega en las 31 experiencias.
+    // Las páginas de regalo son estáticas y no incluyen por sí solas env-config ni supabase-js.
+    function loadDependency(src) {
+        return new Promise(resolve => {
             const script = document.createElement('script');
-            script.src = '../js/cc-core.js?v=3';
-            script.onload = () => resolve(window.CC_Core);
+            script.src = src;
+            script.onload = () => resolve(true);
             script.onerror = () => {
-                console.error("CC_Core could not be loaded. Falling back to legacy mode.");
-                resolve(null);
+                console.warn('[LoveCod] No se pudo cargar la dependencia:', src);
+                resolve(false);
             };
             document.head.appendChild(script);
         });
+    }
+
+    async function ensureCore() {
+        if (!window.getSupabaseConfig) {
+            await loadDependency('../js/env-config.js?v=2');
+        }
+        if (!window.supabase?.createClient && !window.db) {
+            await loadDependency('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+        }
+        if (window.CC_Core) return window.CC_Core;
+
+        await loadDependency('../js/cc-core.js?v=4');
+        if (!window.CC_Core) {
+            console.error('CC_Core could not be loaded. Falling back to the static experience.');
+            return null;
+        }
+        return window.CC_Core;
     }
 
     const Core = await ensureCore();
@@ -48,18 +64,28 @@
         const data = await Core.loadData();
         window.ccData = data;
         window.loveCodeData = data; // Doble compatibilidad
+        window.dispatchEvent(new CustomEvent('lovecod:personalization-ready', { detail: data }));
 
         if (data?.giftUnavailable) {
             Core.hideLoader();
+            const states = {
+                pending: ['Tu regalo está en preparación', 'El pedido fue creado y todavía está pendiente de aprobación. Vuelve a abrir este enlace cuando se confirme el pago.'],
+                pending_review: ['Estamos revisando el comprobante', 'El comprobante fue enviado y el pedido está en revisión. El regalo se activará aquí mismo cuando se apruebe.'],
+                expired: ['Este enlace ha vencido', 'El plazo para enviar el comprobante terminó o el tiempo de disponibilidad del regalo concluyó.'],
+                rejected: ['El pedido no fue aprobado', 'Este regalo no se encuentra activo. La persona que realizó el pedido puede comunicarse con soporte.'],
+                cancelled: ['Este pedido fue cancelado', 'El enlace ya no está disponible.'],
+                unavailable: ['Este regalo no está disponible', 'El enlace puede estar incompleto o el pedido todavía no ha sido activado.']
+            };
+            const [title, copy] = states[data.deliveryStatus] || states.unavailable;
             const notice = document.createElement('main');
             notice.setAttribute('role', 'alert');
             notice.style.cssText = 'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px;background:#09060c;color:#fff;text-align:center;font-family:Inter,sans-serif;';
             const message = document.createElement('div');
             message.style.cssText = 'max-width:480px;padding:32px;border:1px solid rgba(255,255,255,.16);border-radius:18px;background:rgba(255,255,255,.05);';
             const heading = document.createElement('h1');
-            heading.textContent = 'Este regalo no está disponible';
+            heading.textContent = title;
             const detail = document.createElement('p');
-            detail.textContent = 'El enlace puede estar incompleto o el pedido todavía no ha sido activado. Pide a quien te lo compartió que revise el enlace.';
+            detail.textContent = copy;
             detail.style.cssText = 'line-height:1.6;color:rgba(255,255,255,.75);';
             message.append(heading, detail);
             notice.appendChild(message);
@@ -67,8 +93,33 @@
             return;
         }
 
+        if (data?.giftPreview) {
+            const banner = document.createElement('div');
+            banner.setAttribute('role', 'status');
+            banner.textContent = 'VISTA PREVIA PRIVADA · Este enlace es solo para ti. No lo compartas como entrega final.';
+            banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999997;padding:9px 14px;background:#312044;color:#f3e8ff;text-align:center;font:600 12px/1.4 Inter,sans-serif;letter-spacing:.3px;';
+            document.body.appendChild(banner);
+        }
+
         // --- Mapeo de Datos a UI ---
         _applyTexts(data);
+
+        // Asegurar que el nombre del destinatario sea visible en las 31 experiencias,
+        // incluso cuando la plantilla tenga un título personalizado propio.
+        const recipientName = String(data?.target_name || data?.para || '').trim();
+        if (
+            recipientName &&
+            !['N/A', 'NA', '—', '-'].includes(recipientName.toUpperCase()) &&
+            !document.body.innerText.includes(recipientName)
+        ) {
+            const recipientBadge = document.createElement('div');
+            recipientBadge.id = 'loveCodRecipientBadge';
+            recipientBadge.textContent = 'Para ' + recipientName;
+            recipientBadge.setAttribute('aria-label', 'Regalo preparado para ' + recipientName);
+            recipientBadge.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top, 0px) + 12px);right:12px;z-index:999996;max-width:min(72vw,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 12px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(16,18,28,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(255,255,255,.92);font:600 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 6px 24px rgba(0,0,0,.18);pointer-events:none;';
+            document.body.appendChild(recipientBadge);
+        }
+
         _applyMultimedia(data);
         _applyPhotos(data);
         _applyFloatingImage(data);
@@ -90,6 +141,7 @@
         // 1. Aplicar todos los campos de dynamic_texts (Prioridad Máxima - Mapeo Universal)
         if (data.dynamic_texts) {
             Object.keys(data.dynamic_texts).forEach(key => {
+                if (key.startsWith('__selector__')) return;
                 const rawValue = data.dynamic_texts[key];
                 if (rawValue === null || rawValue === undefined || rawValue === '') return;
                 if (!/^[a-zA-Z0-9_-]{1,80}$/.test(key)) return;
@@ -101,37 +153,68 @@
                 const byId = document.getElementById(key);
                 if (byId) els.push(byId);
                 els.push(...Array.from(document.getElementsByClassName(key)));
-                els.forEach(el => {
+
+                // The catalog stores a selector for fields whose DOM id/class
+                // differs from the editor field id (for example
+                // "caja-pregunta-h2" -> "#caja-pregunta h2"). Apply only the
+                // narrow selector forms used by the trusted catalog; never
+                // allow broad selectors such as body, *, or arbitrary lists.
+                const selectorKey = `__selector__${key}`;
+                const selector = data.dynamic_texts[selectorKey];
+                if (
+                    typeof selector === 'string' &&
+                    selector.length <= 160 &&
+                    /^(?:#[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z][A-Za-z0-9_-]*)(?:\s+[a-z][a-z0-9-]*)?(?:\s*,\s*(?:#[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z][A-Za-z0-9_-]*)(?:\s+[a-z][a-z0-9-]*)?)*$/.test(selector)
+                ) {
+                    try {
+                        els.push(...Array.from(document.querySelectorAll(selector)));
+                    } catch {
+                        // Ignore invalid catalog selector metadata safely.
+                    }
+                }
+
+                [...new Set(els)].forEach(el => {
                     el.textContent = val;
                     el.style.whiteSpace = 'pre-line';
+                    el.dataset.lovecodCustomText = 'true';
                 });
             });
         }
 
-        // 2. Aplicar campos estándar (Fallback si no están en dynamic_texts)
-        if (para && (!data.dynamic_texts || !data.dynamic_texts.para)) {
+        // 2. Aplicar el nombre solo en espacios que no hayan recibido texto personalizado.
+        if (para) {
             const ids = ['loveText', 'cl1', 'phraseTop', 'mainTitle', 'targetName', 'msgLove'];
-            ids.forEach(id => { const el = document.getElementById(id); if (el) el.innerText = para; });
-            document.querySelectorAll('.personalizar-nombre, .target-name').forEach(el => {
-                el.innerText = para;
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.dataset.lovecodCustomText !== 'true') el.innerText = para;
             });
-            // Solo sobreescribir .title si no se aplicó por dynamic_texts
-            if (!data.dynamic_texts || !data.dynamic_texts.title) {
-                document.querySelectorAll('.title').forEach(el => {
-                    if (el.innerText.length < 50) el.innerText = para;
-                });
-            }
+            document.querySelectorAll('.personalizar-nombre, .target-name').forEach(el => {
+                if (el.dataset.lovecodCustomText !== 'true') el.innerText = para;
+            });
+            document.querySelectorAll('.title').forEach(el => {
+                if (el.dataset.lovecodCustomText !== 'true' && el.innerText.length < 50) el.innerText = para;
+            });
         }
 
         if (mensaje && (!data.dynamic_texts || !data.dynamic_texts.message)) {
             const frases = mensaje.split('\n').filter(f => f.trim() !== "");
-            if (typeof window.pairs !== 'undefined' && frases.length > 0) {
+            const hasCustomPhrases = Boolean(data.dynamic_texts?.phraseTop || data.dynamic_texts?.phraseBot);
+            if (typeof window.pairs !== 'undefined' && frases.length > 0 && !hasCustomPhrases) {
                 window.pairs = frases.map(f => ({ top: f, bot: "" }));
             }
             const msgEls = ['heartCaption', 'final-verse', 'intro-sub', 'phraseBot', 'heart-caption'];
-            msgEls.forEach(id => { const el = document.getElementById(id); if (el) el.innerText = mensaje; });
+            msgEls.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.dataset.lovecodCustomText !== 'true') {
+                    el.innerText = mensaje;
+                    el.dataset.lovecodCustomText = 'true';
+                }
+            });
             document.querySelectorAll('.personalizar-mensaje, .message, .poem-container p, .dedicatoria').forEach(el => {
-                el.innerText = mensaje;
+                if (el.dataset.lovecodCustomText !== 'true') {
+                    el.innerText = mensaje;
+                    el.dataset.lovecodCustomText = 'true';
+                }
             });
         }
 
@@ -140,7 +223,10 @@
                 window.updateChronometerDate(fecha);
             }
             document.querySelectorAll('.fecha-aniversario, .date-display').forEach(el => {
-                el.innerText = fecha;
+                if (el.dataset.lovecodCustomText !== 'true') {
+                    el.innerText = fecha;
+                    el.dataset.lovecodCustomText = 'true';
+                }
             });
         }
 
@@ -279,3 +365,5 @@
     });
 
 })();
+
+// CI validates the asynchronous personalization-ready event.

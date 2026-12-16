@@ -1,0 +1,125 @@
+BEGIN;
+
+DO $gift_delivery_regression$
+DECLARE
+  v_order_id uuid;
+  v_tracking_token uuid := gen_random_uuid();
+  v_preview_token uuid;
+  v_gift_code text;
+  v_bundle jsonb;
+  v_status text;
+  v_visible_count integer;
+  v_expired_tracking uuid := gen_random_uuid();
+  v_expired_code text;
+BEGIN
+  INSERT INTO public.orders (
+    customer_name, target_name, plan_name, price, template_id, template_name,
+    dynamic_texts, status, created_at, tracking_token, gift_token
+  )
+  VALUES (
+    'Buyer Test', 'Recipient Test', 'Básico ($1.50, 2 semanas)', 1.50,
+    (SELECT id FROM public.templates WHERE slug = 'arbol' LIMIT 1),
+    'Árbol Flores Doradas', '{"title":"Texto personalizado"}'::jsonb,
+    'pending', now(), v_tracking_token, gen_random_uuid()
+  )
+  RETURNING id, gift_code, preview_token
+  INTO v_order_id, v_gift_code, v_preview_token;
+
+  IF v_gift_code IS NULL OR length(v_gift_code) <> 12 OR v_gift_code !~ '^[A-Z0-9]{12}$' THEN
+    RAISE EXCEPTION 'A 12-character public gift code was not generated';
+  END IF;
+  IF v_preview_token IS NULL THEN
+    RAISE EXCEPTION 'A private preview token was not generated';
+  END IF;
+
+  SELECT public.get_order_delivery_bundle(v_tracking_token) INTO v_bundle;
+  IF v_bundle ->> 'gift_code' <> v_gift_code
+     OR v_bundle ->> 'preview_token' <> v_preview_token::text THEN
+    RAISE EXCEPTION 'Private delivery bundle did not return the correct capabilities';
+  END IF;
+
+  SELECT status INTO v_status
+    FROM public.get_gift_delivery_status_by_code(v_gift_code);
+  IF v_status <> 'pending' THEN
+    RAISE EXCEPTION 'Expected pending public status, got %', v_status;
+  END IF;
+
+  SELECT count(*) INTO v_visible_count FROM public.get_gift_by_code(v_gift_code);
+  IF v_visible_count <> 0 THEN
+    RAISE EXCEPTION 'Pending public code exposed gift content';
+  END IF;
+
+  SELECT count(*) INTO v_visible_count FROM public.get_gift_preview_by_token(v_preview_token);
+  IF v_visible_count <> 1 THEN
+    RAISE EXCEPTION 'Buyer private preview should work before approval';
+  END IF;
+
+  IF public.submit_order_receipt(v_tracking_token) <> 'pending_review' THEN
+    RAISE EXCEPTION 'Receipt submission did not move the order to pending_review';
+  END IF;
+
+  SELECT status INTO v_status
+    FROM public.get_gift_delivery_status_by_code(v_gift_code);
+  IF v_status <> 'pending_review' THEN
+    RAISE EXCEPTION 'Expected pending_review public status, got %', v_status;
+  END IF;
+
+  SELECT count(*) INTO v_visible_count FROM public.get_gift_by_code(v_gift_code);
+  IF v_visible_count <> 0 THEN
+    RAISE EXCEPTION 'Unapproved gift became public after receipt submission';
+  END IF;
+
+  -- A submitted receipt remains in review beyond the original 60-minute window.
+  UPDATE public.orders SET created_at = now() - interval '61 minutes' WHERE id = v_order_id;
+  PERFORM public.expire_unsubmitted_orders();
+  SELECT status INTO v_status FROM public.orders WHERE id = v_order_id;
+  IF v_status <> 'pending_review' THEN
+    RAISE EXCEPTION 'A receipt under manual review expired unexpectedly';
+  END IF;
+
+  -- Simulate the administrator approving the order: the same public code unlocks.
+  UPDATE public.orders
+     SET status = 'paid', expires_at = now() + interval '14 days'
+   WHERE id = v_order_id;
+  SELECT status INTO v_status FROM public.get_gift_delivery_status_by_code(v_gift_code);
+  IF v_status <> 'paid' THEN
+    RAISE EXCEPTION 'Approved gift did not become active';
+  END IF;
+  SELECT count(*) INTO v_visible_count FROM public.get_gift_by_code(v_gift_code);
+  IF v_visible_count <> 1 THEN
+    RAISE EXCEPTION 'Approved gift content was not returned for the same public code';
+  END IF;
+
+  INSERT INTO public.orders (
+    customer_name, target_name, plan_name, price, template_id, template_name,
+    dynamic_texts, status, created_at, tracking_token, gift_token
+  )
+  VALUES (
+    'Expired Buyer', 'Expired Recipient', 'Básico ($1.50, 2 semanas)', 1.50,
+    (SELECT id FROM public.templates WHERE slug = 'arbol' LIMIT 1),
+    'Árbol Flores Doradas', '{}'::jsonb,
+    'pending', now() - interval '61 minutes', v_expired_tracking, gen_random_uuid()
+  )
+  RETURNING gift_code INTO v_expired_code;
+
+  IF public.submit_order_receipt(v_expired_tracking) <> 'expired' THEN
+    RAISE EXCEPTION 'Order older than 60 minutes was not expired';
+  END IF;
+
+  SELECT status INTO v_status
+    FROM public.get_gift_delivery_status_by_code(v_expired_code);
+  IF v_status <> 'expired' THEN
+    RAISE EXCEPTION 'Expired order public status was not blocked';
+  END IF;
+
+  IF to_regprocedure('public.admin_reject_order(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Admin rejection RPC is missing';
+  END IF;
+  IF position('pending_review' in pg_get_functiondef('public.admin_approve_order(uuid,text,boolean)'::regprocedure)) = 0
+     OR position('receipt_submitted_at' in pg_get_functiondef('public.admin_approve_order(uuid,text,boolean)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'Admin approval RPC must accept pending_review and enforce the receipt deadline';
+  END IF;
+END;
+$gift_delivery_regression$;
+
+ROLLBACK;

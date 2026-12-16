@@ -3,6 +3,7 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 test.beforeEach(async ({ page }) => {
   // The browser E2E suite covers the client-side storefront only.
@@ -13,8 +14,8 @@ test.beforeEach(async ({ page }) => {
 
 test("all 31 catalog gift pages load the shared enhancement assets", async ({ page }) => {
   const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
-  const giftPaths = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"[\s\S]*?path:\s*"([^"]+)"/g)]
-    .map(match => match[2]);
+  const giftPaths = [...catalogSource.matchAll(/path:\s*"([^"]+)"/g)]
+    .map(match => match[1]);
 
   expect(giftPaths).toHaveLength(31);
   for (const giftPath of giftPaths) {
@@ -25,6 +26,94 @@ test("all 31 catalog gift pages load the shared enhancement assets", async ({ pa
     await expect(page.locator('script[src="../gift-experience-enhancements.js"]')).toHaveCount(1);
     await expect.poll(() => page.evaluate(() => window.__lovecodGiftEnhancementsLoaded === true)).toBe(true);
   }
+});
+
+test("each of the 31 gifts renders its own saved editable text fields on a fresh device", async ({ context }) => {
+  const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
+  const catalog = vm.runInNewContext(`${catalogSource}\ncatalogData`, {});
+  expect(catalog).toHaveLength(31);
+
+  for (const template of catalog) {
+    const page = await context.newPage();
+    await page.route('https://**/*', route => route.abort());
+    const dynamicTexts = {};
+    for (const field of template.editableTexts || []) {
+      dynamicTexts[field.id] = `PRUEBA ${template.id} ${field.id}`;
+      if (field.selector) dynamicTexts[`__selector__${field.id}`] = field.selector;
+    }
+
+    await page.addInitScript(fixture => {
+      window.__giftFixture = fixture;
+      window.db = {
+        functions: {
+          invoke: async () => ({ data: window.__giftFixture, error: null }),
+        },
+      };
+    }, {
+      target_name: "Alison",
+      custom_message: "Dedicatoria de prueba",
+      custom_date: "2026-12-15",
+      photo_urls: [],
+      dynamic_texts: dynamicTexts,
+    });
+
+    try {
+      const response = await page.goto(`/${template.path}?giftToken=11111111-1111-4111-8111-111111111111`);
+      expect(response, `${template.id} should return a response`).not.toBeNull();
+      expect(response.status(), `${template.id} should load successfully`).toBe(200);
+      await expect.poll(() => page.evaluate(() => Boolean(window.ccData))).toBe(true);
+      await expect(page.locator('body')).toContainText('Alison');
+
+      for (const field of template.editableTexts || []) {
+        const selector = field.selector || `#${field.id}, .${field.id}`;
+        const target = page.locator(selector).first();
+        await expect(
+          target,
+          `${template.id} should expose the editable field "${field.id}"`
+        ).toHaveCount(1);
+        await expect(target).toHaveText(`PRUEBA ${template.id} ${field.id}`);
+      }
+    } finally {
+      await page.close();
+    }
+  }
+});
+
+test("a buyer private preview loads personalized text and shows a private-preview notice", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.db = {
+      functions: {
+        invoke: async () => ({
+          data: {
+            target_name: "Alison",
+            custom_message: "Dedicatoria privada",
+            photo_urls: [],
+            dynamic_texts: { title: "Vista privada de prueba" }
+          },
+          error: null
+        })
+      }
+    };
+  });
+  await page.goto("/arbol/index.html?preview=11111111-1111-4111-8111-111111111111");
+  await expect(page.getByText(/VISTA PREVIA PRIVADA/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.ccData && window.ccData.giftPreview))).toBe(true);
+});
+
+test("a public short gift code shows pending status without exposing the gift", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.db = {
+      functions: {
+        invoke: async () => ({
+          data: { giftUnavailable: true, deliveryStatus: "pending" },
+          error: null
+        })
+      }
+    };
+  });
+  await page.goto("/arbol/index.html?gift=ABCDEF123456");
+  await expect(page.getByRole("heading", { name: "Tu regalo está en preparación" })).toBeVisible();
+  await expect(page.getByText(/pendiente de aprobación/)).toBeVisible();
 });
 
 test("a reveal action gets a small heart effect and respects reduced motion", async ({ page }) => {

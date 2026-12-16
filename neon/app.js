@@ -18,6 +18,22 @@ const phrases = [
     { caption: "Más y más cada día que pasa...",          main: "Eres Todo" },
 ];
 
+// The personalization fetch is asynchronous. Wait for its ready event
+// before changing the animated sign, rather than racing the Supabase request.
+function applyCustomNeonText(data) {
+    const customNeonText = data?.dynamic_texts?.['neon-text'];
+    if (typeof customNeonText === 'string' && customNeonText.trim()) {
+        phrases.splice(0, phrases.length, {
+            caption: phrases[0].caption,
+            main: customNeonText.trim().slice(0, 120)
+        });
+    }
+}
+window.addEventListener('lovecod:personalization-ready', event => {
+    applyCustomNeonText(event.detail);
+});
+if (window.loveCodeData) applyCustomNeonText(window.loveCodeData);
+
 let phraseIndex  = 0;
 let isTyping     = false;
 let heartVisible = false;
