@@ -341,21 +341,27 @@ GRANT EXECUTE ON FUNCTION public.search_order_by_id(text) TO anon, authenticated
 -- Keep the 60-minute deadline enforced even if the scheduler is unavailable.
 -- The public RPCs above also calculate expiry in real time.
 DO $schedule_expiry$
-DECLARE v_schema text; v_job_id bigint;
+DECLARE v_job_id bigint;
 BEGIN
-  SELECT n.nspname INTO v_schema
-    FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
-   WHERE e.extname = 'pg_cron';
-  IF v_schema IS NOT NULL THEN
-    FOR v_job_id IN EXECUTE format('SELECT jobid FROM %I.job WHERE jobname = $1', v_schema)
-      USING 'lovecod-expire-unsubmitted-orders'
-    LOOP
-      EXECUTE format('SELECT %I.unschedule($1)', v_schema) USING v_job_id;
-    END LOOP;
-    EXECUTE format('SELECT %I.schedule($1, $2, $3)', v_schema)
-      USING 'lovecod-expire-unsubmitted-orders', '*/5 * * * *',
-        'SELECT public.expire_unsubmitted_orders();';
+  IF to_regclass('cron.job') IS NULL
+     OR to_regprocedure('cron.schedule(text,text,text)') IS NULL
+     OR to_regprocedure('cron.unschedule(bigint)') IS NULL THEN
+    RAISE NOTICE 'pg_cron unavailable; expiry remains enforced by public RPCs';
+    RETURN;
   END IF;
+
+  FOR v_job_id IN
+    SELECT jobid FROM cron.job
+    WHERE jobname = 'lovecod-expire-unsubmitted-orders'
+  LOOP
+    PERFORM cron.unschedule(v_job_id);
+  END LOOP;
+
+  PERFORM cron.schedule(
+    'lovecod-expire-unsubmitted-orders',
+    '*/5 * * * *',
+    'SELECT public.expire_unsubmitted_orders();'
+  );
 EXCEPTION WHEN undefined_table OR invalid_schema_name OR undefined_function THEN
   RAISE NOTICE 'pg_cron unavailable; expiry remains enforced by public RPCs';
 END;
