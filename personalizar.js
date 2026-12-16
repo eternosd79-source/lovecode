@@ -64,6 +64,7 @@
         const data = await Core.loadData();
         window.ccData = data;
         window.loveCodeData = data; // Doble compatibilidad
+        window.dispatchEvent(new CustomEvent('lovecod:personalization-ready', { detail: data }));
 
         if (data?.giftUnavailable) {
             Core.hideLoader();
