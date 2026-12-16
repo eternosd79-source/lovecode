@@ -163,7 +163,7 @@
                 if (
                     typeof selector === 'string' &&
                     selector.length <= 160 &&
-                    /^(?:#[A-Za-z][A-Za-z0-9_-]*|\\.[A-Za-z][A-Za-z0-9_-]*)(?:\\s+[a-z][a-z0-9-]*)?$/.test(selector)
+                    /^(?:#[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z][A-Za-z0-9_-]*)(?:\s+[a-z][a-z0-9-]*)?$/.test(selector)
                 ) {
                     try {
                         els.push(...Array.from(document.querySelectorAll(selector)));
