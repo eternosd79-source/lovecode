@@ -8,6 +8,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const catalog = fs.readFileSync(path.join(root, "js/catalog.js"), "utf8");
 const personalizer = fs.readFileSync(path.join(root, "personalizar.js"), "utf8");
+const admin = fs.readFileSync(path.join(root, "admin.html"), "utf8");
 
 test("all 31 gift templates remain represented in the catalog", () => {
   const paths = [...catalog.matchAll(/path:\s*"([^"]+)"/g)].map(match => match[1]);
@@ -17,7 +18,7 @@ test("all 31 gift templates remain represented in the catalog", () => {
 
 test("every catalog DOM selector uses the safe supported selector shape", () => {
   const selectors = [...catalog.matchAll(/selector:\s*"([^"]+)"/g)].map(match => match[1]);
-  const allowed = /^(?:#[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z][A-Za-z0-9_-]*)(?:\s+[a-z][a-z0-9-]*)?$/;
+  const allowed = /^(?:#[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z][A-Za-z0-9_-]*)(?:\s+[a-z][a-z0-9-]*)?(?:\s*,\s*(?:#[A-Za-z][A-Za-z0-9_-]*|\.[A-Za-z][A-Za-z0-9_-]*)(?:\s+[a-z][a-z0-9-]*)?)*$/;
   assert.ok(selectors.length > 0, "catalog should include explicit selectors");
   for (const selector of selectors) {
     assert.match(selector, allowed, `unsupported catalog selector: ${selector}`);
@@ -55,4 +56,23 @@ test("receipt submission deadline and manual review are enforced server-side", (
   assert.match(deliveryMigration, /admin_reject_order/);
   assert.match(tracker, /submit_order_receipt/);
   assert.match(tracker, /pending_review/);
+});
+
+test("recipient and dedication fallbacks never overwrite buyer-authored text", () => {
+  assert.match(personalizer, /dataset\.lovecodCustomText = 'true'/);
+  assert.match(personalizer, /el\.dataset\.lovecodCustomText !== 'true'/);
+  assert.match(personalizer, /!hasCustomPhrases/);
+});
+
+test("checkout creates a per-order QR and lets the buyer copy the public link", () => {
+  assert.match(checkout, /new QRCode/);
+  assert.match(checkout, /gift_code/);
+  assert.match(checkout, /navigator\.clipboard\.writeText\(shareUrl\)/);
+});
+
+test("admin can review, approve and reject submitted receipts", () => {
+  assert.match(admin, /data-filter="pending_review"/);
+  assert.match(admin, /admin_reject_order/);
+  assert.match(admin, /window\.rejectOrder/);
+  assert.match(admin, /pending_review/);
 });
