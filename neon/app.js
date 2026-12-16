@@ -18,6 +18,17 @@ const phrases = [
     { caption: "Más y más cada día que pasa...",          main: "Eres Todo" },
 ];
 
+// The catalog's editable "neon-text" field controls the large animated sign.
+// personalizar.js loads the order data before this script, so the buyer's
+// text is available here before the typewriter sequence starts.
+const customNeonText = window.loveCodeData?.dynamic_texts?.['neon-text'];
+if (typeof customNeonText === 'string' && customNeonText.trim()) {
+    phrases.splice(0, phrases.length, {
+        caption: phrases[0].caption,
+        main: customNeonText.trim().slice(0, 120)
+    });
+}
+
 let phraseIndex  = 0;
 let isTyping     = false;
 let heartVisible = false;
