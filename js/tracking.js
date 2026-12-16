@@ -347,6 +347,7 @@ function renderOrderStatus(order, trackingToken = '') {
         submitReceiptButton.textContent = 'Registrando pedido…';
         // Abrimos una pestaña durante el gesto del usuario para evitar bloqueadores de ventanas emergentes.
         const waWindow = window.open('about:blank', '_blank');
+        if (waWindow) waWindow.opener = null;
         try {
             const { data, error } = await window.db.rpc('submit_order_receipt', { p_tracking_token: trackingToken });
             if (error) throw error;
