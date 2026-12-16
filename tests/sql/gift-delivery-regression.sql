@@ -132,6 +132,16 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Orders template foreign-key index is missing';
   END IF;
+  IF to_regclass('cron.job') IS NOT NULL THEN
+    SELECT count(*) INTO v_visible_count
+      FROM cron.job
+     WHERE jobname = 'lovecod-expire-unsubmitted-orders'
+       AND schedule = '*/5 * * * *'
+       AND command = 'SELECT public.expire_unsubmitted_orders();';
+    IF v_visible_count <> 1 THEN
+      RAISE EXCEPTION 'Gift receipt expiry cron job is not installed exactly once';
+    END IF;
+  END IF;
 
   IF to_regprocedure('public.admin_reject_order(uuid)') IS NULL THEN
     RAISE EXCEPTION 'Admin rejection RPC is missing';
