@@ -665,6 +665,19 @@ function processFinalOrder(order, isOffline = false) {
             anchor.click();
         });
         actions.appendChild(download);
+        const copyLink = document.createElement('button');
+        copyLink.type = 'button';
+        copyLink.textContent = 'Copiar enlace';
+        copyLink.className = 'btn-secondary';
+        copyLink.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                copyLink.textContent = 'Enlace copiado';
+            } catch {
+                copyLink.textContent = 'Mantén pulsado el enlace para copiar';
+            }
+        });
+        actions.appendChild(copyLink);
         if (previewUrl) {
             const preview = document.createElement('a');
             preview.href = previewUrl;
