@@ -197,13 +197,17 @@
 
         if (mensaje && (!data.dynamic_texts || !data.dynamic_texts.message)) {
             const frases = mensaje.split('\n').filter(f => f.trim() !== "");
-            if (typeof window.pairs !== 'undefined' && frases.length > 0) {
+            const hasCustomPhrases = Boolean(data.dynamic_texts?.phraseTop || data.dynamic_texts?.phraseBot);
+            if (typeof window.pairs !== 'undefined' && frases.length > 0 && !hasCustomPhrases) {
                 window.pairs = frases.map(f => ({ top: f, bot: "" }));
             }
             const msgEls = ['heartCaption', 'final-verse', 'intro-sub', 'phraseBot', 'heart-caption'];
-            msgEls.forEach(id => { const el = document.getElementById(id); if (el) el.innerText = mensaje; });
+            msgEls.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.dataset.lovecodCustomText !== 'true') el.innerText = mensaje;
+            });
             document.querySelectorAll('.personalizar-mensaje, .message, .poem-container p, .dedicatoria').forEach(el => {
-                el.innerText = mensaje;
+                if (el.dataset.lovecodCustomText !== 'true') el.innerText = mensaje;
             });
         }
 
