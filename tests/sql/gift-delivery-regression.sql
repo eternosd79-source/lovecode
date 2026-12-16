@@ -115,8 +115,9 @@ BEGIN
   IF to_regprocedure('public.admin_reject_order(uuid)') IS NULL THEN
     RAISE EXCEPTION 'Admin rejection RPC is missing';
   END IF;
-  IF position('pending_review' in pg_get_functiondef('public.admin_approve_order(uuid,text,boolean)'::regprocedure)) = 0 THEN
-    RAISE EXCEPTION 'Admin approval RPC does not accept pending_review';
+  IF position('pending_review' in pg_get_functiondef('public.admin_approve_order(uuid,text,boolean)'::regprocedure)) = 0
+     OR position('receipt_submitted_at' in pg_get_functiondef('public.admin_approve_order(uuid,text,boolean)'::regprocedure)) = 0 THEN
+    RAISE EXCEPTION 'Admin approval RPC must accept pending_review and enforce the receipt deadline';
   END IF;
 END;
 $gift_delivery_regression$;
