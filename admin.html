@@ -806,7 +806,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
             return Number.isFinite(expiry) && expiry >= now && expiry <= sevenDays;
         }).length;
         document.getElementById('statTotal').innerText   = allOrders.length;
-        document.getElementById('statPending').innerText = allOrders.filter(o => o.status === 'pending').length;
+        document.getElementById('statPending').innerText = allOrders.filter(o => o.status === 'pending' || o.status === 'pending_review').length;
         document.getElementById('statPaid').innerText    = paidOrders.length;
         document.getElementById('statExpired').innerText = allOrders.filter(o => o.status === 'expired').length;
         const revenueNode = document.getElementById('statRevenue');

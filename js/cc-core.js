@@ -72,41 +72,34 @@ window.CC_Core = (function() {
     async function loadData() {
         const params = getParams();
         const giftToken = String(params.giftToken || '').trim().toLowerCase();
+        const giftCode = String(params.gift || '').trim().toUpperCase();
+        const previewToken = String(params.preview || '').trim().toLowerCase();
         const paraName = params.para;
 
-        // Friendly title metadata is cosmetic only; it is never used to look
-        // up a database row or expose another customer's order by their name.
-        if (paraName) {
-            const normalizedName = String(paraName).replace(/-/g, ' ').trim();
-            if (normalizedName) {
-                const capitalized = normalizedName.charAt(0).toUpperCase() + normalizedName.slice(1);
-                document.title = `💌 Regalo para ${capitalized} | CorazónCódigo`;
-            }
-        }
-
-        if (!db) _initSupabase();
-
-        // Gift links use a dedicated public capability, separate from the
-        // private order tracking token. Only paid gifts can be opened.
-        if (giftToken) {
+        // Public short codes only reveal approved gifts. A separate private
+        // preview token is issued to the buyer through the private order tracker.
+        if (giftToken || giftCode || previewToken) {
             const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-            if (!uuidPattern.test(giftToken) || !db) {
-                console.warn('CC_Core: Invalid or unavailable gift token.');
-                return { giftUnavailable: true };
+            const validAccess = (giftToken && uuidPattern.test(giftToken)) ||
+                (previewToken && uuidPattern.test(previewToken)) ||
+                (giftCode && /^[A-Z0-9]{10}$/.test(giftCode));
+            if (!validAccess || !db) {
+                console.warn('CC_Core: Invalid or unavailable gift access token.');
+                return { giftUnavailable: true, deliveryStatus: 'unavailable' };
             }
 
             try {
-                const { data, error } = await db.functions.invoke('get-gift-content', {
-                    body: { gift_token: giftToken }
-                });
+                const body = previewToken ? { preview_token: previewToken } :
+                    giftCode ? { gift_code: giftCode } : { gift_token: giftToken };
+                const { data, error } = await db.functions.invoke('get-gift-content', { body });
                 if (error) throw error;
                 if (data && typeof data === 'object' && !data.error) {
-                    return data;
+                    return { ...data, giftPreview: Boolean(previewToken) };
                 }
-                return { giftUnavailable: true };
+                return { giftUnavailable: true, deliveryStatus: 'unavailable' };
             } catch (error) {
                 console.error('CC_Core: Unable to load shared gift:', error);
-                return { giftUnavailable: true };
+                return { giftUnavailable: true, deliveryStatus: 'unavailable' };
             }
         }
 
@@ -117,6 +110,8 @@ window.CC_Core = (function() {
         delete previewParams.orderId;
         delete previewParams.id;
         delete previewParams.giftToken;
+        delete previewParams.gift;
+        delete previewParams.preview;
         if (paraName) previewParams.para = paraName;
         return previewParams;
     }

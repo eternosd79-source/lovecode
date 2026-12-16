@@ -149,11 +149,14 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON body" }, 400, origin);
   }
 
-  const giftToken = typeof body.gift_token === "string"
-    ? body.gift_token.trim().toLowerCase()
-    : "";
-  if (!UUID_PATTERN.test(giftToken)) {
-    return json({ error: "Invalid gift token" }, 400, origin);
+  const giftToken = typeof body.gift_token === "string" ? body.gift_token.trim().toLowerCase() : "";
+  const giftCode = typeof body.gift_code === "string" ? body.gift_code.trim().toUpperCase() : "";
+  const previewToken = typeof body.preview_token === "string" ? body.preview_token.trim().toLowerCase() : "";
+  const hasLegacyToken = UUID_PATTERN.test(giftToken);
+  const hasPreviewToken = UUID_PATTERN.test(previewToken);
+  const hasGiftCode = /^[A-Z0-9]{10}$/.test(giftCode);
+  if ([hasLegacyToken, hasPreviewToken, hasGiftCode].filter(Boolean).length !== 1) {
+    return json({ error: "Invalid gift access token" }, 400, origin);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -218,18 +221,28 @@ Deno.serve(async (req) => {
       );
     }
 
-    // The unguessable gift token is the public share capability. The RPC
-    // returns content only for paid gifts; the service role never reaches
-    // the browser.
-    const { data, error } = await supabase.rpc("get_gift_by_token", {
-      p_gift_token: giftToken,
-    });
-    if (error) throw error;
-
-    const gift = Array.isArray(data) ? data[0] : null;
-    if (!gift) {
-      return json({ error: "Gift not found or not active" }, 404, origin);
+    let data: unknown;
+    let error: { message?: string } | null = null;
+    if (hasGiftCode) {
+      const statusResult = await supabase.rpc("get_gift_delivery_status_by_code", { p_gift_code: giftCode });
+      if (statusResult.error) throw statusResult.error;
+      const delivery = Array.isArray(statusResult.data) ? statusResult.data[0] : null;
+      if (!delivery) return json({ error: "Gift not found" }, 404, origin);
+      if (delivery.status !== "paid") {
+        return json({ giftUnavailable: true, deliveryStatus: delivery.status, template_slug: delivery.template_slug || null }, 200, origin);
+      }
+      const result = await supabase.rpc("get_gift_by_code", { p_gift_code: giftCode });
+      data = result.data; error = result.error;
+    } else if (hasPreviewToken) {
+      const result = await supabase.rpc("get_gift_preview_by_token", { p_preview_token: previewToken });
+      data = result.data; error = result.error;
+    } else {
+      const result = await supabase.rpc("get_gift_by_token", { p_gift_token: giftToken });
+      data = result.data; error = result.error;
     }
+    if (error) throw error;
+    const gift = Array.isArray(data) ? data[0] : null;
+    if (!gift) return json({ error: "Gift not found or not active" }, 404, origin);
 
     async function resolvePrivateAsset(value: unknown): Promise<unknown> {
       if (typeof value !== "string" || !value.startsWith("storage://")) {

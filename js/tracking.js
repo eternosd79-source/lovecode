@@ -232,7 +232,7 @@ function renderOrderStatus(order) {
     const safeFullLink = sanitizeUrl(fullLink) || '';
 
     const waComprobante = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(
-        `Hola CorazónCódigo! Te envío el comprobante de pago de mi pedido #${displayId}. ¡Gracias!`
+        `Hola LoveCod. Te envío el comprobante de pago de mi pedido #${displayId}. Código privado de seguimiento: ${trackingToken}. ¡Gracias!`
     )}`;
 
     const isPaid    = order.status === 'paid';

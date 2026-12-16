@@ -79,6 +79,47 @@ test("each of the 31 gifts renders its own saved editable text fields on a fresh
   }
 });
 
+test("a buyer private preview loads personalized text and shows a private-preview notice", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.supabase = {
+      createClient: () => ({
+        functions: {
+          invoke: async () => ({
+            data: {
+              target_name: "Alison",
+              custom_message: "Dedicatoria privada",
+              photo_urls: [],
+              dynamic_texts: { title: "Vista privada de prueba" }
+            },
+            error: null
+          })
+        }
+      })
+    };
+  });
+  await page.goto("/arbol/index.html?preview=11111111-1111-4111-8111-111111111111");
+  await expect(page.getByText(/VISTA PREVIA PRIVADA/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.ccData && window.ccData.giftPreview))).toBe(true);
+});
+
+test("a public short gift code shows pending status without exposing the gift", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.supabase = {
+      createClient: () => ({
+        functions: {
+          invoke: async () => ({
+            data: { giftUnavailable: true, deliveryStatus: "pending" },
+            error: null
+          })
+        }
+      })
+    };
+  });
+  await page.goto("/arbol/index.html?gift=ABCDEF1234");
+  await expect(page.getByRole("heading", { name: "Tu regalo está en preparación" })).toBeVisible();
+  await expect(page.getByText(/pendiente de aprobación/)).toBeVisible();
+});
+
 test("a reveal action gets a small heart effect and respects reduced motion", async ({ page }) => {
   await page.goto("/burbujas/index.html");
   await page.locator("#startBtn").click();

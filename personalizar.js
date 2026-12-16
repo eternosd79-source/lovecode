@@ -67,6 +67,14 @@
             return;
         }
 
+        if (data?.giftPreview) {
+            const banner = document.createElement('div');
+            banner.setAttribute('role', 'status');
+            banner.textContent = 'VISTA PREVIA PRIVADA · Este enlace es solo para ti. No lo compartas como entrega final.';
+            banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999997;padding:9px 14px;background:#312044;color:#f3e8ff;text-align:center;font:600 12px/1.4 Inter,sans-serif;letter-spacing:.3px;';
+            document.body.appendChild(banner);
+        }
+
         // --- Mapeo de Datos a UI ---
         _applyTexts(data);
         _applyMultimedia(data);
