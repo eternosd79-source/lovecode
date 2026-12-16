@@ -69,6 +69,27 @@ BEGIN
     RAISE EXCEPTION 'Unapproved gift became public after receipt submission';
   END IF;
 
+  -- A submitted receipt remains in review beyond the original 60-minute window.
+  UPDATE public.orders SET created_at = now() - interval '61 minutes' WHERE id = v_order_id;
+  PERFORM public.expire_unsubmitted_orders();
+  SELECT status INTO v_status FROM public.orders WHERE id = v_order_id;
+  IF v_status <> 'pending_review' THEN
+    RAISE EXCEPTION 'A receipt under manual review expired unexpectedly';
+  END IF;
+
+  -- Simulate the administrator approving the order: the same public code unlocks.
+  UPDATE public.orders
+     SET status = 'paid', expires_at = now() + interval '14 days'
+   WHERE id = v_order_id;
+  SELECT status INTO v_status FROM public.get_gift_delivery_status_by_code(v_gift_code);
+  IF v_status <> 'paid' THEN
+    RAISE EXCEPTION 'Approved gift did not become active';
+  END IF;
+  SELECT count(*) INTO v_visible_count FROM public.get_gift_by_code(v_gift_code);
+  IF v_visible_count <> 1 THEN
+    RAISE EXCEPTION 'Approved gift content was not returned for the same public code';
+  END IF;
+
   INSERT INTO public.orders (
     customer_name, target_name, plan_name, price, template_id, template_name,
     dynamic_texts, status, created_at, tracking_token, gift_token
