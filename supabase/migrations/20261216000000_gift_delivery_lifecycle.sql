@@ -298,8 +298,8 @@ AS $$
     AND (o.status <> 'paid' OR o.expires_at IS NULL OR o.expires_at > now())
   LIMIT 1;
 $$;
-REVOKE ALL ON FUNCTION public.get_gift_preview_by_token(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_gift_preview_by_token(uuid) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_gift_preview_by_token(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_gift_preview_by_token(uuid) TO service_role;
 
 -- Extend the private tracking RPC with the short share code and receipt window.
 DROP FUNCTION IF EXISTS public.search_order_by_id(text);
