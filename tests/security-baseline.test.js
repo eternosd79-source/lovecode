@@ -113,7 +113,7 @@ test("public asset checker ignores optional resources inside HTML comments", () 
 
 test("PWA caches only the public app shell for offline startup", () => {
   const serviceWorker = read("sw.js");
-  assert.ok(serviceWorker.includes("cc-v4.1.5"));
+  assert.ok(serviceWorker.includes("cc-v4.1.6"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
@@ -407,7 +407,7 @@ test("order audit trigger is defined with valid SQL function delimiters", () => 
 test("database migration seeds the complete public template catalog", () => {
   const catalogSource = read("js/catalog.js");
   const catalogEntries = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)"/g)];
-  assert.equal(catalogEntries.length, 31);
+  assert.equal(catalogEntries.length, 30);
   for (const [, slug, name] of catalogEntries) {
     assert.ok(migration.includes("('" + slug + "', '" + name + "')"), slug);
   }
@@ -512,7 +512,7 @@ test("security migration has one transaction boundary", () => {
 test("server template seed matches the public catalog exactly", () => {
   const catalogIds = [...catalog.matchAll(/^        id: "([^"]+)",?\s*$/gm)].map(match => match[1]);
   const seededSlugs = [...migration.matchAll(/^  \('([^']+)',\s*'/gm)].map(match => match[1]);
-  assert.equal(catalogIds.length, 31, "expected 31 catalog templates");
+  assert.equal(catalogIds.length, 30, "expected 30 catalog templates");
   assert.deepEqual(seededSlugs, catalogIds, "server template slugs must follow the same order and values as the storefront catalog");
 });
 
@@ -564,7 +564,7 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.5"));
+  assert.ok(serviceWorker.includes("cc-v4.1.6"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
