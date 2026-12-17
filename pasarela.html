@@ -230,6 +230,7 @@
         <div class="header-pay">
             <h2><i class="fa-solid fa-shield-check"></i> Pasarela de Pago</h2>
             <p>Selecciona tu método de pago preferido para activar tu regalo</p>
+            <a href="./index.html" class="btn-secondary" style="display:inline-flex;align-items:center;gap:8px;margin-top:14px;text-decoration:none;"><i class="fa-solid fa-house"></i> Volver al catálogo</a>
         </div>
 
         <div class="payment-layout">
@@ -241,10 +242,7 @@
                         <span class="summary-label">ID Orden</span>
                         <span class="summary-value" id="lblOrderId">...</span>
                     </div>
-                    <div class="summary-item" id="trackingTokenRow" hidden>
-                        <span class="summary-label">Código privado de seguimiento</span>
-                        <span class="summary-value" id="lblTrackingToken">...</span>
-                    </div>
+                    
                     <div class="summary-item">
                         <span class="summary-label">Plantilla</span>
                         <span class="summary-value" id="lblPlantilla">...</span>
@@ -259,9 +257,12 @@
                     </div>
                 </div>
 
-                <div class="section-card">
-                    <h3><i class="fa-solid fa-tag"></i> Códigos de regalo</h3>
-                    <p>Los códigos promocionales se validan y consumen antes de crear el pedido, dentro del catálogo. Esta pantalla solo recibe comprobantes de pago y no puede activar pedidos ni canjear códigos.</p>
+                <div class="section-card" id="giftLinkSection">
+                    <h3><i class="fa-solid fa-gift"></i> Códigos de regalo</h3>
+                    <p id="giftLinkMessage">Tu enlace digital aparecerá aquí automáticamente al crear tu pedido.</p>
+                    <a id="giftShareLink" href="#" target="_blank" rel="noopener noreferrer" hidden style="display:block;overflow-wrap:anywhere;color:var(--accent-cyan);margin:12px 0;font-size:.9rem;"></a>
+                    <button type="button" id="copyGiftShareLink" class="btn-secondary" hidden><i class="fa-solid fa-copy"></i> Copiar enlace del regalo</button>
+                    <p style="font-size:.78rem;margin-top:12px;color:var(--color-dim);">Comparte este enlace con tu persona especial. El regalo se activará cuando el pago sea aprobado.</p>
                 </div>
             </div>
 
@@ -505,7 +506,6 @@
             const urlParams = new URLSearchParams(window.location.search);
             const orderId = urlParams.get('orderId');
             const orderReference = urlParams.get('orderReference') || (orderId ? orderId.substring(0, 8).toUpperCase() : '');
-            const trackingToken = sessionStorage.getItem('pendingTrackingToken') || '';
             const plan = urlParams.get('plan') || 'Básico';
             const template = urlParams.get('template') || urlParams.get('tpl') || 'Desconocida';
             
@@ -523,13 +523,6 @@
                 lblOrderId.textContent = orderReference || 'PENDIENTE';
             }
 
-            const tokenRow = document.getElementById('trackingTokenRow');
-            const tokenLabel = document.getElementById('lblTrackingToken');
-            if (trackingToken && tokenRow && tokenLabel) {
-                tokenLabel.textContent = trackingToken;
-                tokenRow.hidden = false;
-                sessionStorage.removeItem('pendingTrackingToken');
-            }
 
             if (lblPlantilla) {
                 lblPlantilla.textContent = template;
@@ -539,7 +532,43 @@
                 lblPlan.textContent = plan;
             }
 
-            // No guardamos UUIDs internos ni códigos privados de seguimiento en localStorage.
+            // Show only the public gift URL for the matching short order reference.
+            const giftMessage = document.getElementById('giftLinkMessage');
+            const giftAnchor = document.getElementById('giftShareLink');
+            const copyGiftButton = document.getElementById('copyGiftShareLink');
+            const savedGiftUrl = localStorage.getItem('lastGiftUrl') || '';
+            const savedGiftReference = localStorage.getItem('lastGiftOrderReference') || '';
+            const savedRecipient = localStorage.getItem('lastGiftRecipientName') || '';
+            const referenceMatches = !orderReference || savedGiftReference === orderReference.toUpperCase();
+            let safeGiftUrl = '';
+            try {
+                const parsedGiftUrl = new URL(savedGiftUrl);
+                if (parsedGiftUrl.origin === window.location.origin && parsedGiftUrl.searchParams.has('gift')) {
+                    safeGiftUrl = parsedGiftUrl.href;
+                }
+            } catch { /* Ignore stale or malformed local data. */ }
+            if (safeGiftUrl && referenceMatches && giftAnchor && giftMessage) {
+                giftAnchor.href = safeGiftUrl;
+                giftAnchor.textContent = safeGiftUrl;
+                giftAnchor.hidden = false;
+                giftAnchor.style.display = 'block';
+                giftMessage.textContent = savedRecipient ? 'Regalo digital preparado para ' + savedRecipient + '.' : 'Tu enlace digital está listo.';
+                if (copyGiftButton) {
+                    copyGiftButton.hidden = false;
+                    copyGiftButton.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(safeGiftUrl);
+                            copyGiftButton.innerHTML = '<i class="fa-solid fa-check"></i> Enlace copiado';
+                        } catch {
+                            giftMessage.textContent = 'Mantén pulsado el enlace para copiarlo.';
+                        }
+                    }, { once: true });
+                }
+            } else if (giftMessage) {
+                giftMessage.textContent = 'El enlace aparecerá aquí cuando termines de crear tu regalo en el catálogo.';
+            }
+
+            // Never display or persist the private tracking credential on this payment screen.
         }
 
         // Inicializar cuando el DOM esté listo
