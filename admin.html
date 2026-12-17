@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LoveCod | Panel administrativo</title>
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0b0d17">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="LoveCod Admin">
+    <link rel="manifest" href="./admin-manifest.json">
+    <link rel="icon" href="./admin-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./admin-icon.svg">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="fa/all.min.css">
     <style>
@@ -206,6 +213,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
  .maintenance-grid{grid-template-columns:1fr!important}
  #adminPromotions{padding:15px!important}
 }
+@media(max-width:760px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  #adminContent{width:100vw!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:16px 12px calc(100px + env(safe-area-inset-bottom))!important}
+  .admin-main{width:100%;min-width:0}
+  .admin-section,.admin-topbar,.admin-kpis,.admin-fulfillment-note{width:100%;min-width:0;box-sizing:border-box}
+  .admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .admin-topbar{gap:10px!important}
+  #adminOrders .admin-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+}
+#adminInstallBtn{position:fixed;top:12px;right:12px;z-index:1100;display:none;align-items:center;gap:7px;padding:9px 12px;border:1px solid rgba(196,181,253,.35);border-radius:999px;background:rgba(24,20,43,.94);color:#e9ddff;font-size:.78rem;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.28);backdrop-filter:blur(12px)}
+#adminInstallBtn[hidden]{display:none!important}
+@media(max-width:760px){#adminInstallBtn{top:8px;right:8px;padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
     </style>
@@ -1418,5 +1437,37 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 })();
 </script>
 
+
+<script>
+(function(){
+  const installButton=document.createElement('button');
+  installButton.id='adminInstallBtn';
+  installButton.type='button';
+  installButton.innerHTML='<i class="fa-solid fa-download" aria-hidden="true"></i><span>Instalar app</span>';
+  installButton.hidden=true;
+  document.body.appendChild(installButton);
+  let installPrompt=null;
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    installPrompt=event;
+    installButton.hidden=false;
+    installButton.style.display='inline-flex';
+  });
+  installButton.addEventListener('click',async()=>{
+    if(!installPrompt)return;
+    installButton.disabled=true;
+    try{
+      await installPrompt.prompt();
+      const choice=await installPrompt.userChoice;
+      if(choice?.outcome==='accepted')installButton.hidden=true;
+    }catch(error){console.warn('[Admin PWA] No se pudo abrir la instalación:',error)}
+    finally{installPrompt=null;installButton.disabled=false}
+  });
+  window.addEventListener('appinstalled',()=>{installButton.hidden=true;installPrompt=null});
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.error('[Admin PWA] Registro del service worker falló:',error)));
+  }
+})();
+</script>
 </body>
 </html>
