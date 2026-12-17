@@ -8,7 +8,7 @@ const STATIC_ASSETS = [
     './index.html',
     './manifest.json',
     './favicon.svg',
-    './style.css?v=10',
+    './style.css?v=11',
     './logo-mark.svg'
 ];
 
