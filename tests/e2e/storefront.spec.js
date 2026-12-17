@@ -39,7 +39,7 @@ test("each of the 30 gifts renders its own saved editable text fields on a fresh
     const dynamicTexts = {};
     for (const field of template.editableTexts || []) {
       dynamicTexts[field.id] = field.id === "cards-text"
-        ? Array.from({ length: 6 }, (_, i) => `PRUEBA ${template.id} ${field.id} ${i + 1}`).join("\\n")
+        ? Array.from({ length: 6 }, (_, i) => `PRUEBA ${template.id} ${field.id} ${i + 1}`).join("\n")
         : `PRUEBA ${template.id} ${field.id}`;
       if (field.selector) dynamicTexts[`__selector__${field.id}`] = field.selector;
     }
