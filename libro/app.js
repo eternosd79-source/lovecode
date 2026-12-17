@@ -249,6 +249,7 @@ window.addEventListener('lovecod:personalization-ready', (event) => {
             text: String(text).slice(0, 900),
             flourish: '— Capítulo ' + ['I','II','III','IV','V'][i] + ' —'
         }));
+        window.__lovecodBookChapters = chapters.slice();
         totalPages = storyPages.length + 1;
         currentPage = 0;
         buildBook();
