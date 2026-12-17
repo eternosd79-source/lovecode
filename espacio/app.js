@@ -304,7 +304,7 @@ window.addEventListener('lovecod:personalization-ready', (event) => {
  const d=event.detail?.dynamic_texts||{};
  if(d['space-phrases']) {
    const next=String(d['space-phrases']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,40);
-   if(next.length) { frases=next; particles.filter(p=>p instanceof FloatingText).forEach(p=>{const star=['✨','⭐','🌟'][Math.floor(Math.random()*3)];p.text=frases[Math.floor(Math.random()*frases.length)]+' '+star;}); }
+   if(next.length) { frases=next; window.__lovecodSpacePhrases = next.slice(); particles.filter(p=>p instanceof FloatingText).forEach(p=>{const star=['✨','⭐','🌟'][Math.floor(Math.random()*3)];p.text=frases[Math.floor(Math.random()*frases.length)]+' '+star;}); }
  }
  const title=document.getElementById('spaceTitle'), sub=document.getElementById('spaceSubtitle');
  if(title&&d['space-title'])title.textContent=d['space-title'];
