@@ -297,6 +297,7 @@ pantallaInicio.addEventListener('click', () => {
     pantallaInicio.classList.add('oculta');
     canvas.classList.add('visible');
     animate();
+    setTimeout(() => { const ending=document.getElementById('spaceEnding'); if(ending) ending.hidden=false; }, 22000);
 });
 
 window.addEventListener('lovecod:personalization-ready', (event) => {
