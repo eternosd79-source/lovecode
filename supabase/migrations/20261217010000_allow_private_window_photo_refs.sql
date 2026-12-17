@@ -13,7 +13,7 @@ DECLARE
          v_photo_url !~* '^https://'
          AND v_photo_url !~* '^storage://gift_photos_private/gift_photo_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|gif)$'
        )
-     ) THEN$ new$;
+     ) THEN$new$;
 BEGIN
   SELECT pg_get_functiondef(
     'public.create_order_secure(text,text,text,text,text,uuid,text,text,text[],text,integer,integer,jsonb,text)'::regprocedure
