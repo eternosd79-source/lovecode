@@ -289,7 +289,7 @@
             img.referrerPolicy = 'no-referrer';
         });
 
-        const bgSelectors = ['.user-photo-bg', '.photo-bg', '.dynamic-bg'];
+        const bgSelectors = ['.user-photo-bg', '.photo-bg', '.dynamic-bg', '.photo-img'];
         document.querySelectorAll(bgSelectors.join(', ')).forEach((el, idx) => {
             const url = safePhotos[idx % safePhotos.length];
             el.style.backgroundImage = `url("${url}")`;
