@@ -350,8 +350,8 @@
     // --- Soporte para Editor en Vivo (postMessage) ---
     window.addEventListener("message", (e) => {
         if (e.origin !== window.location.origin || e.source !== window.parent) return;
-        if (e.data && e.data.type === 'UPDATE_PHOTO_PREVIEW' && e.data.payload) {
-            const payload = e.data.payload;
+        if (e.data && (e.data.type === 'UPDATE_PHOTO_PREVIEW' || e.data.type === 'UPDATE_WINDOW_PHOTOS_PREVIEW')) {
+            const payload = e.data.payload || {};
             const flImgNode = document.querySelector('.cc-floating-image');
             if (!flImgNode) return;
 
