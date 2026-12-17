@@ -19,7 +19,7 @@ BEGIN
     'public.create_order_secure(text,text,text,text,text,uuid,text,text,text[],text,integer,integer,jsonb,text)'::regprocedure
   ) INTO v_create;
 
-  IF position('storage://gift_photos_private/gift_photo_' IN v_create) > 0 THEN
+  IF position($guard$v_photo_url !~* '^storage://gift_photos_private/gift_photo_$guard$ IN v_create) > 0 THEN
     RETURN;
   END IF;
 
