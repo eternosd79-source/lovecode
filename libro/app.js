@@ -3,7 +3,7 @@
 // ==========================================
 
 // Páginas con contenido único, ícono temático y floritura
-const storyPages = [
+let storyPages = [
     {
         icon: '🌟',
         text: 'Desde el primer instante en que te vi, algo dentro de mí supo que eras especial.',
@@ -112,7 +112,7 @@ function buildBook() {
             <div style="position:absolute;top:10px;left:12px;font-size:0.9rem;color:rgba(212,175,55,0.5);">❧</div>
             <div style="position:absolute;top:10px;right:12px;font-size:0.9rem;color:rgba(212,175,55,0.5);transform:scaleX(-1);">❧</div>
             <div style="font-size:0.6rem;letter-spacing:3px;color:rgba(212,175,55,0.5);margin-bottom:8px;">✦ ✦ ✦</div>
-            <h2 style="font-family:'Playfair Display',serif;font-style:italic;font-size:2rem;color:#f5d98a;line-height:1.25;text-shadow:0 0 12px rgba(212,175,55,0.4);">Nuestra<br>Historia</h2>
+            <h2 style="font-family:'Playfair Display',serif;font-style:italic;font-size:2rem;color:#f5d98a;line-height:1.25;text-shadow:0 0 12px rgba(212,175,55,0.4);" class="cover-title">Nuestra<br>Historia</h2>
             <div style="font-size:0.6rem;letter-spacing:3px;color:rgba(212,175,55,0.5);margin-top:8px;">✦ ✦ ✦</div>
             <div style="font-size:0.6rem;letter-spacing:3px;color:rgba(245,217,138,0.4);margin-top:10px;">— Vol. I —</div>
             <div style="position:absolute;bottom:10px;left:12px;font-size:0.9rem;color:rgba(212,175,55,0.4);transform:scaleY(-1);">❦</div>
@@ -226,5 +226,30 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('noBtn').addEventListener('click', () => {
         document.getElementById('noBtn').textContent = '¡Exacto! 💍';
         setTimeout(() => { switchScreen('celebScreen'); createFallingPetals('celebScreen'); }, 700);
+    });
+});
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+    const fields = event.detail?.dynamic_texts || {};
+    const chapters = [1,2,3,4,5].map((n) => fields['chapter-' + n]).filter(Boolean);
+    if (chapters.length === 5) {
+        const icons = ['🌟','🌙','🌹','✨','🕊️'];
+        storyPages = chapters.map((text, i) => ({
+            icon: icons[i],
+            text: String(text).slice(0, 900),
+            flourish: '— Capítulo ' + ['I','II','III','IV','V'][i] + ' —'
+        }));
+        currentPage = 0;
+        buildBook();
+        updateControls();
+    }
+    const values = [
+        ['cover-title','.cover-title'],['intro-hint','.intro-hint'],
+        ['proposal-q','.proposal-q'],['proposal-sub','.proposal-sub'],
+        ['celeb-title','.celeb-title'],['celeb-msg','.celeb-msg']
+    ];
+    values.forEach(([key,selector]) => {
+        const node=document.querySelector(selector);
+        if(node && fields[key]) node.textContent=fields[key];
     });
 });
