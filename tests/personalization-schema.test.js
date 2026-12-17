@@ -77,3 +77,10 @@ test("admin can review, approve and reject submitted receipts", () => {
   assert.match(admin, /window\.rejectOrder/);
   assert.match(admin, /pending_review/);
 });
+
+test("customer-authored book chapters and roulette messages are escaped before HTML insertion", () => {
+  const book = fs.readFileSync(path.join(root, "libro/app.js"), "utf8");
+  const roulette = fs.readFileSync(path.join(root, "ruleta/app.js"), "utf8");
+  assert.match(book, /escapeGiftText\(pg\.text\)/);
+  assert.match(roulette, /escapeGiftText\(c\.text\)/);
+});
