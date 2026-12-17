@@ -594,9 +594,7 @@ if (btnFinishOrder) {
 
 function processFinalOrder(order, isOffline = false) {
     // Fix: manejar correctamente UUIDs (online) vs tempIds como "LC-XXXXXX" (offline)
-    // The private tracking capability is unguessable and is the only
-    // public credential accepted by the order tracker.
-    const privateTrackingToken = String(order.tracking_token || '').toUpperCase();
+    // Keep the private tracking capability out of the customer-facing UI.
     const internalOrderReference = String(order.id || '').substring(0, 8).toUpperCase();
     const successModal = document.getElementById('successModal');
     const displayOrderId = document.getElementById('displayOrderId');
@@ -706,10 +704,7 @@ function processFinalOrder(order, isOffline = false) {
     // Guardar ID globalmente para PayPhone y otros módulos
     window._currentOrderId = order.id;
 
-    // The short internal reference is useful for support, but it is NOT the
-    // credential accepted by the public tracker. Include the full private
-    // tracking token in the buyer's WhatsApp message so they can recover it
-    // later from their own chat history.
+    // Share the short gift URL and order reference only; never send private tokens to the customer.
     const waMsg  = [
         CONFIG.paymentMsg(internalOrderReference, order.customer_name || "Cliente", dataForm.plan),
         "",
@@ -743,21 +738,17 @@ function processFinalOrder(order, isOffline = false) {
             }
             if (smText) {
                 smText.textContent = isFreeDemo
-                    ? 'Tu experiencia de prueba está lista. Guarda el código privado para volver a consultar tu pedido.'
+                    ? 'Tu experiencia de prueba está lista. Usa el enlace corto para abrir y compartir tu regalo.'
                     : isPromoActivation
-                        ? 'Tu código promocional se aplicó y tu pedido está activado. Guarda el código privado para consultarlo.'
-                        : 'Tu pedido está activado. Guarda el código privado para consultar y compartir tu regalo.';
+                        ? 'Tu código promocional se aplicó y tu pedido está activado. Ya puedes abrir y compartir tu regalo.'
+                        : 'Tu pedido está activado. Ya puedes abrir y compartir tu regalo.';
             }
             if (btnGoToWA) {
-                btnGoToWA.innerHTML = '<i class="fa-solid fa-truck-fast"></i> Ir al Rastreador';
+                btnGoToWA.innerHTML = '<i class="fa-solid fa-gift"></i> Abrir mi regalo';
                 btnGoToWA.onclick = () => {
                     successModal.classList.remove('active');
-                    window.location.href = "#mis-pedidos";
-                    const inpOrderId = document.getElementById('inpOrderId');
-                    const btnTrackOrder = document.getElementById('btnTrackOrder');
-                    if (inpOrderId && btnTrackOrder) {
-                        if (customerGiftUrl) window.location.href = customerGiftUrl;
-                    }
+                    if (customerGiftUrl) window.location.href = customerGiftUrl;
+                    else window.open(waLink, '_blank');
                 };
             }
         }
@@ -786,7 +777,7 @@ function processFinalOrder(order, isOffline = false) {
     if (typeof showToast === 'function') {
         showToast(
             '¡Pedido registrado! 💜',
-            'Copia tu código privado y envíanos el comprobante por WhatsApp.'
+            'Usa el enlace corto de tu regalo y envíanos el comprobante por WhatsApp.'
         );
     }
 }
