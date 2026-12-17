@@ -284,3 +284,10 @@ function animate(time) {
 
 resize();
 requestAnimationFrame(animate);
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const d=event.detail?.dynamic_texts||{};
+ [['pre-title','.pre-title'],['garden-intro','#gardenIntro'],['garden-title','.garden-title'],['garden-subtitle','#gardenSubtitle'],['garden-closing','#gardenClosing'],['garden-signature','#gardenSignature']].forEach(([key,selector])=>{
+  const el=document.querySelector(selector);if(el&&d[key])el.textContent=d[key];
+ });
+});
