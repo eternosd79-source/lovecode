@@ -596,20 +596,20 @@ function processFinalOrder(order, isOffline = false) {
     // Fix: manejar correctamente UUIDs (online) vs tempIds como "LC-XXXXXX" (offline)
     // The private tracking capability is unguessable and is the only
     // public credential accepted by the order tracker.
-    const displayId = String(order.tracking_token || '').toUpperCase();
+    const privateTrackingToken = String(order.tracking_token || '').toUpperCase();
     const internalOrderReference = String(order.id || '').substring(0, 8).toUpperCase();
     const successModal = document.getElementById('successModal');
     const displayOrderId = document.getElementById('displayOrderId');
     const btnGoToWA    = document.getElementById('btnGoToWA');
 
-    if (displayOrderId) displayOrderId.textContent = displayId;
+    if (displayOrderId) displayOrderId.textContent = internalOrderReference;
 
     const copyTrackingButton = document.getElementById('btnCopyTrackingToken');
     if (copyTrackingButton) {
         copyTrackingButton.onclick = async () => {
             try {
-                await navigator.clipboard.writeText(displayId);
-                if (typeof showToast === 'function') showToast('Código copiado', 'Guárdalo en un lugar privado.');
+                await navigator.clipboard.writeText(internalOrderReference);
+                if (typeof showToast === 'function') showToast('Referencia copiada', 'Comparte el enlace del regalo, no esta referencia.');
             } catch {
                 const range = document.createRange();
                 range.selectNodeContents(displayOrderId);
@@ -622,6 +622,7 @@ function processFinalOrder(order, isOffline = false) {
 
     // Mostrar el enlace público corto, la vista previa privada y el QR único.
     const delivery = order.delivery || {};
+    let customerGiftUrl = '';
     if (delivery.gift_code && activeTemplateInfo?.path && successModal) {
         const makeExperienceUrl = (parameter, value) => {
             const url = new URL(activeTemplateInfo.path.replace(/^\/+/, ''), window.location.origin + '/');
@@ -630,6 +631,7 @@ function processFinalOrder(order, isOffline = false) {
             return url.href;
         };
         const shareUrl = makeExperienceUrl('gift', delivery.gift_code);
+        customerGiftUrl = shareUrl;
         const previewUrl = delivery.preview_token ? makeExperienceUrl('preview', delivery.preview_token) : '';
         const panel = document.createElement('section');
         panel.id = 'loveCodDeliveryPanel';
@@ -711,8 +713,9 @@ function processFinalOrder(order, isOffline = false) {
     const waMsg  = [
         CONFIG.paymentMsg(internalOrderReference, order.customer_name || "Cliente", dataForm.plan),
         "",
-        "Código privado de seguimiento (guárdalo; es distinto al ID corto):",
-        displayId
+        customerGiftUrl ? `Enlace de mi regalo: ${customerGiftUrl}` : 'El enlace del regalo se habilitará cuando el pedido esté registrado correctamente.',
+        '',
+        'ID corto del pedido: ' + internalOrderReference
     ].join("\n");
     const waLink = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(waMsg)}`;
 
@@ -753,8 +756,7 @@ function processFinalOrder(order, isOffline = false) {
                     const inpOrderId = document.getElementById('inpOrderId');
                     const btnTrackOrder = document.getElementById('btnTrackOrder');
                     if (inpOrderId && btnTrackOrder) {
-                        inpOrderId.value = displayId;
-                        setTimeout(() => btnTrackOrder.click(), 500);
+                        if (customerGiftUrl) window.location.href = customerGiftUrl;
                     }
                 };
             }
