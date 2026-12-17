@@ -44,7 +44,7 @@ function createWorker(fetchImpl) {
     },
   });
 
-  const CACHE_NAME = "cc-v4.1.6";
+  const CACHE_NAME = "cc-v4.1.7";
   const cache = createCache();
   const caches = {
     async open(name) {
@@ -122,7 +122,7 @@ test("installs the public storefront shell in CacheStorage", async () => {
   await worker.install();
 
   const cacheNames = await worker.cacheNames();
-  assert.deepEqual(cacheNames, ["cc-v4.1.6"]);
+  assert.deepEqual(cacheNames, ["cc-v4.1.7"]);
 
   const cachedUrls = await worker.cachedUrls();
   assert.ok(
