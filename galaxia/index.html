@@ -36,7 +36,11 @@
         window.addEventListener('lovecod:personalization-ready', (event) => {
             const raw = event.detail?.dynamic_texts?.['orbit-messages'];
             if (raw) {
-                window.__lovecodOrbitMessages = String(raw).split(/\\r?\\n/).map(value => value.trim()).filter(Boolean).slice(0, 60);
+                const values = String(raw).split(String.fromCharCode(10)).map(value => value.replaceAll(String.fromCharCode(13), '').trim()).filter(Boolean).slice(0, 60);
+                window.__lovecodOrbitMessages = values;
+                document.querySelectorAll('.floating-label').forEach((label, index) => {
+                    if (values.length) label.textContent = values[index % values.length];
+                });
             }
         });
     </script>
