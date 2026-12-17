@@ -2,6 +2,16 @@
 // CARTAS DEL DESTINO - APP.JS
 // ==========================================
 
+function escapeGiftText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => {
+        if (char === '&') return '&amp;';
+        if (char === '<') return '&lt;';
+        if (char === '>') return '&gt;';
+        if (char === '"') return '&quot;';
+        return '&#39;';
+    });
+}
+
 let cards = [
     { emoji: '💫', text: 'Porque tu sonrisa ilumina cualquier lugar donde estás' },
     { emoji: '🌹', text: 'Porque contigo el tiempo siempre pasa demasiado rápido' },
