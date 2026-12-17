@@ -417,6 +417,15 @@
     .p-slider-row input { flex: 1; }
     .p-val { font-size: 0.75rem; font-weight: 700; color: var(--cyan); min-width: 40px; text-align: right; font-family: 'Fira Code', monospace; }
     </style>
+<style>
+.window-photos-editor{margin-top:14px}.window-photos-help{display:block;color:var(--muted,#aaa);font-size:12px;line-height:1.5;margin:8px 0 12px}
+.window-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.window-photo-card{min-width:0;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.035)}
+.window-photo-preview{height:112px;border-radius:9px;background:linear-gradient(135deg,#20202c,#463047);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;text-align:center;color:#ddd;font-size:11px;overflow:hidden}
+.window-photo-card label{display:block;margin:9px 0 6px;font-size:12px;font-weight:700}.window-photo-card input[type=file]{width:100%;font-size:11px;color:inherit}
+.window-photo-remove{margin-top:8px;width:100%;padding:7px 5px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:transparent;color:inherit;font-size:11px}
+@media(max-width:520px){.window-photo-grid{gap:7px}.window-photo-card{padding:7px}.window-photo-preview{height:82px}.window-photo-card label{font-size:11px}.window-photo-card input[type=file]{font-size:10px}}
+</style>
 </head>
 <body>
 
@@ -522,6 +531,17 @@
                     <p>Seleccionar foto de galería</p>
                     <small>También puedes arrastrar · JPG · PNG · WEBP · Máx. 5MB</small>
                 </div>
+            </div>
+
+            <!-- Editor de tres fotografías independientes para Ventana al Cielo -->
+            <div id="windowPhotosEditor" class="window-photos-editor" style="display:none;">
+                <p class="window-photos-help">Personaliza cada marco por separado. Puedes usar una foto distinta en cada espacio o dejar alguno vacío.</p>
+                <div class="window-photo-grid">
+                    <article class="window-photo-card"><div class="window-photo-preview" id="windowPhotoPreview0"><span>Foto izquierda</span></div><label for="windowPhotoInput0">Marco izquierdo</label><input type="file" id="windowPhotoInput0" accept="image/jpeg,image/png,image/webp,image/gif"><button type="button" class="window-photo-remove" data-window-photo-remove="0">Quitar foto</button></article>
+                    <article class="window-photo-card"><div class="window-photo-preview" id="windowPhotoPreview1"><span>Foto derecha</span></div><label for="windowPhotoInput1">Marco derecho</label><input type="file" id="windowPhotoInput1" accept="image/jpeg,image/png,image/webp,image/gif"><button type="button" class="window-photo-remove" data-window-photo-remove="1">Quitar foto</button></article>
+                    <article class="window-photo-card"><div class="window-photo-preview" id="windowPhotoPreview2"><span>Foto central</span></div><label for="windowPhotoInput2">Marco central</label><input type="file" id="windowPhotoInput2" accept="image/jpeg,image/png,image/webp,image/gif"><button type="button" class="window-photo-remove" data-window-photo-remove="2">Quitar foto</button></article>
+                </div>
+                <small class="window-photos-help">JPG, PNG, WEBP o GIF · Máximo 5 MB por fotografía.</small>
             </div>
 
             <!-- EDITOR VISUAL (visible after upload) -->
@@ -760,6 +780,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     selectPlan('personalizado');
     buildMusicGrid();
+    if (tpl?.id === 'ventana') {
+        document.getElementById('uploadZone').style.display = 'none';
+        document.getElementById('photoEditor').style.display = 'none';
+        document.getElementById('windowPhotosEditor').style.display = 'block';
+        [0, 1, 2].forEach(index => {
+            document.getElementById('windowPhotoInput' + index).addEventListener('change', e => {
+                const file = e.target.files?.[0];
+                if (file) setWindowPhoto(index, file);
+            });
+        });
+        document.querySelectorAll('[data-window-photo-remove]').forEach(button => {
+            button.addEventListener('click', () => removeWindowPhoto(Number(button.dataset.windowPhotoRemove)));
+        });
+    }
     // File input + drag-drop on upload zone
     document.getElementById('fileFoto').addEventListener('change', e => {
         const f = e.target.files[0]; if (f) setPhoto(f);
@@ -880,6 +914,11 @@ function selectPlan(key) {
 
     document.getElementById('secFoto').style.display   = p.foto  ? 'block' : 'none';
     document.getElementById('secMusica').style.display = p.music ? 'block' : 'none';
+    if (tpl?.id === 'ventana') {
+        document.getElementById('windowPhotosEditor').style.display = p.foto ? 'block' : 'none';
+        document.getElementById('uploadZone').style.display = 'none';
+        document.getElementById('photoEditor').style.display = 'none';
+    }
 
     updateActionBar();
 }
@@ -905,7 +944,9 @@ function loadPreview() {
     if (!tpl?.path) return;
     const params = buildPreviewParams();
     const url = tpl.path + (params ? '?' + params : '');
-    document.getElementById('previewFrame').src = url;
+    const frame = document.getElementById('previewFrame');
+    frame.onload = () => updateWindowPhotosPreview();
+    frame.src = url;
     document.getElementById('btnFullPrev').href = url;
 }
 
@@ -967,6 +1008,61 @@ function buildPreviewParams() {
 
     p.set('_v', String(Date.now()));
     return p.toString();
+}
+
+// Ventana al Cielo: tres archivos y tres posiciones independientes.
+const windowPhotoSlots = [null, null, null];
+const WINDOW_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+function setWindowPhoto(index, file) {
+    if (!Number.isInteger(index) || index < 0 || index > 2) return;
+    if (!WINDOW_PHOTO_TYPES.has(file.type)) { alert('La fotografía debe ser JPG, PNG, WEBP o GIF.'); return; }
+    if (file.size > 5 * 1024 * 1024) { alert('Cada fotografía debe pesar como máximo 5 MB.'); return; }
+    const previous = windowPhotoSlots[index];
+    if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
+    windowPhotoSlots[index] = { file, storageRef: null, previewUrl: URL.createObjectURL(file) };
+    renderWindowPhotoSlot(index);
+    updateWindowPhotosPreview();
+}
+function renderWindowPhotoSlot(index) {
+    const slot = windowPhotoSlots[index];
+    const preview = document.getElementById('windowPhotoPreview' + index);
+    const input = document.getElementById('windowPhotoInput' + index);
+    if (!preview || !input) return;
+    preview.style.backgroundImage = slot?.previewUrl ? 'url("' + slot.previewUrl + '")' : '';
+    preview.innerHTML = slot ? '' : '<span>' + ['Foto izquierda', 'Foto derecha', 'Foto central'][index] + '</span>';
+    if (!slot) input.value = '';
+}
+function removeWindowPhoto(index) {
+    if (!Number.isInteger(index) || index < 0 || index > 2) return;
+    const slot = windowPhotoSlots[index];
+    if (slot?.previewUrl) URL.revokeObjectURL(slot.previewUrl);
+    windowPhotoSlots[index] = null;
+    renderWindowPhotoSlot(index);
+    updateWindowPhotosPreview();
+}
+function updateWindowPhotosPreview() {
+    if (tpl?.id !== 'ventana') return;
+    const frame = document.getElementById('previewFrame');
+    if (frame?.contentWindow) frame.contentWindow.postMessage({
+        type: 'UPDATE_WINDOW_PHOTOS_PREVIEW',
+        photos: windowPhotoSlots.map(slot => slot?.previewUrl || null)
+    }, window.location.origin);
+}
+async function uploadWindowPhotos() {
+    const refs = [null, null, null];
+    for (let index = 0; index < windowPhotoSlots.length; index++) {
+        const slot = windowPhotoSlots[index];
+        if (!slot) continue;
+        if (slot.storageRef) { refs[index] = slot.storageRef; continue; }
+        const extension = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[slot.file.type];
+        if (!extension || slot.file.size > 5 * 1024 * 1024) throw new Error('Revisa la fotografía del marco ' + (index + 1) + '.');
+        const name = 'gift_photo_' + crypto.randomUUID() + '.' + extension;
+        const { error } = await db.storage.from('gift_photos_private').upload(name, slot.file, { contentType: slot.file.type, upsert: false });
+        if (error) throw error;
+        slot.storageRef = 'storage://gift_photos_private/' + name;
+        refs[index] = slot.storageRef;
+    }
+    return refs;
 }
 
 // ══════════════════════════════════════════
@@ -1423,8 +1519,20 @@ async function generarPedido() {
     document.getElementById('spinIcoPay').style.display = 'inline-block';
     document.getElementById('payIco').style.display   = 'none';
 
-    // Subir foto si aplica
-    if (plan.foto && fotoFile && !fotoStorageRef) {
+    let windowPhotoRefs = null;
+    if (plan.foto && tpl?.id === 'ventana') {
+        try { windowPhotoRefs = await uploadWindowPhotos(); }
+        catch (error) {
+            console.error('[Window photos upload]', error);
+            alert(error?.message || 'No se pudieron subir las fotografías de Ventana al Cielo.');
+            btnPay.disabled = false;
+            document.getElementById('spinIcoPay').style.display = 'none';
+            document.getElementById('payIco').style.display = 'inline-block';
+            return;
+        }
+    }
+    // Subir foto si aplica (resto de regalos)
+    if (plan.foto && tpl?.id !== 'ventana' && fotoFile && !fotoStorageRef) {
         try {
             fotoStorageRef = await uploadPhoto();
         } catch (error) {
@@ -1501,7 +1609,7 @@ async function generarPedido() {
             p_template_name: tpl.name,
             p_custom_date: fecha || null,
             p_custom_message: dynTxts.message || dynTxts.title || para,
-            p_photo_urls: fotoStorageRef ? [fotoStorageRef] : [],
+            p_photo_urls: tpl?.id === 'ventana' ? (windowPhotoRefs || [null, null, null]) : (fotoStorageRef ? [fotoStorageRef] : []),
             p_music_url: selectedSong || null,
             p_music_start: Number.parseInt(document.getElementById('inpMStart')?.value, 10) || 0,
             p_music_duration: Number.parseInt(document.getElementById('inpMDur')?.value, 10) || 30,
