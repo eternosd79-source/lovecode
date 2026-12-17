@@ -142,6 +142,7 @@ const catalogData = [
         rating: "4.9",
         votes: "28",
         desc: "Libro interactivo real.",
+        photosInfo: "Opcional: una fotografía tuya puede aparecer en las páginas del libro.",
         hasDate: true,
         textRef: "Paso a paso, página a página... 5 páginas editables.",
         editableTexts: [
@@ -311,6 +312,7 @@ const catalogData = [
         rating: "5.0",
         votes: "93",
         desc: "Navegando entre estrellas y fotos.",
+        photosInfo: "Opcional: añade una foto para acompañar el viaje espacial.",
         editableTexts: [
             { id: "space-title", label: "Título del viaje", default: "Un viaje hasta tu corazón", selector: "#spaceTitle" },
             { id: "space-subtitle", label: "Introducción del viaje", default: "Preparé un pequeño universo para recordarte lo especial que eres.", selector: "#spaceSubtitle" },
@@ -384,6 +386,7 @@ const catalogData = [
         rating: "4.8",
         votes: "44",
         desc: "Sistema solar con tus fotos.",
+        photosInfo: "Opcional: añade una foto para acompañar la galaxia.",
         editableTexts: [
             { id: "main-title", label: "Título de la galaxia", default: "Eres mi galaxia", selector: ".main-title" },
             { id: "galaxy-hint", label: "Instrucción de exploración", default: "Acércate y explora cada rincón de nuestro universo", selector: ".zoom-hint" },
@@ -540,6 +543,7 @@ const catalogData = [
         rating: "4.9",
         votes: "37",
         desc: "Mirando las estrellas desde la ventana.",
+        photosInfo: "Opcional: añade una foto para integrarla en los marcos de la ventana.",
         editableTexts: [
             { id: "intro-title", label: "Título de bienvenida", default: "Preparé algo especial para ti...", selector: ".intro-title" },
             { id: "intro-subtitle", label: "Subtítulo de bienvenida", default: "Porque cada recuerdo merece un lugar bonito.", selector: ".intro-subtitle" },
