@@ -113,7 +113,7 @@ test("public asset checker ignores optional resources inside HTML comments", () 
 
 test("PWA caches only the public app shell for offline startup", () => {
   const serviceWorker = read("sw.js");
-  assert.ok(serviceWorker.includes("cc-v4.1.6"));
+  assert.ok(serviceWorker.includes("cc-v4.1.7"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
@@ -564,7 +564,7 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.6"));
+  assert.ok(serviceWorker.includes("cc-v4.1.7"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
