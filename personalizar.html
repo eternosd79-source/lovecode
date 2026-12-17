@@ -1492,7 +1492,7 @@ async function generarPedido() {
             p_template_name: tpl.name,
             p_custom_date: fecha || null,
             p_custom_message: dynTxts.message || dynTxts.title || para,
-            p_photo_urls: [],
+            p_photo_urls: fotoStorageRef ? [fotoStorageRef] : [],
             p_music_url: selectedSong || null,
             p_music_start: Number.parseInt(document.getElementById('inpMStart')?.value, 10) || 0,
             p_music_duration: Number.parseInt(document.getElementById('inpMDur')?.value, 10) || 30,
