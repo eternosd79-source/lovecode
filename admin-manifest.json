@@ -1,0 +1,25 @@
+{
+  "name": "LoveCod · Administración",
+  "short_name": "LoveCod Admin",
+  "description": "Panel privado para gestionar pedidos y entregas de LoveCod.",
+  "id": "/admin.html",
+  "start_url": "/admin.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b13",
+  "theme_color": "#0b0d17",
+  "lang": "es",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/admin-icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
