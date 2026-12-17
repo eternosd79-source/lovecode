@@ -196,4 +196,12 @@ BEGIN
 END;
 $gift_delivery_regression$;
 
+DO $boulevard_regression$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.templates WHERE slug = 'boulevard') THEN
+    RAISE EXCEPTION 'Boulevard must not remain in the fresh public template catalogue';
+  END IF;
+END;
+$boulevard_regression$;
+
 ROLLBACK;
