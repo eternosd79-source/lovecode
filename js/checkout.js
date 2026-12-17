@@ -621,6 +621,9 @@ function processFinalOrder(order, isOffline = false) {
     // Mostrar el enlace público corto, la vista previa privada y el QR único.
     const delivery = order.delivery || {};
     let customerGiftUrl = '';
+    localStorage.removeItem('lastGiftUrl');
+    localStorage.removeItem('lastGiftOrderReference');
+    localStorage.removeItem('lastGiftRecipientName');
     if (delivery.gift_code && activeTemplateInfo?.path && successModal) {
         const makeExperienceUrl = (parameter, value) => {
             const url = new URL(activeTemplateInfo.path.replace(/^\/+/, ''), window.location.origin + '/');
@@ -630,6 +633,9 @@ function processFinalOrder(order, isOffline = false) {
         };
         const shareUrl = makeExperienceUrl('gift', delivery.gift_code);
         customerGiftUrl = shareUrl;
+        localStorage.setItem('lastGiftUrl', shareUrl);
+        localStorage.setItem('lastGiftOrderReference', internalOrderReference);
+        localStorage.setItem('lastGiftRecipientName', String(order.target_name || order.customer_name || dataForm.destino || '').trim());
         const previewUrl = delivery.preview_token ? makeExperienceUrl('preview', delivery.preview_token) : '';
         const panel = document.createElement('section');
         panel.id = 'loveCodDeliveryPanel';
@@ -725,6 +731,16 @@ function processFinalOrder(order, isOffline = false) {
     localStorage.removeItem('lastOrderId');
     
     if (successModal) {
+        const successButtonsContainer = document.getElementById('successButtonsContainer');
+        if (successButtonsContainer && !document.getElementById('btnBackToCatalog')) {
+            const homeButton = document.createElement('button');
+            homeButton.id = 'btnBackToCatalog';
+            homeButton.type = 'button';
+            homeButton.className = 'btn-secondary';
+            homeButton.innerHTML = '<i class="fa-solid fa-house"></i> Volver al catálogo';
+            homeButton.addEventListener('click', () => window.location.assign('./index.html'));
+            successButtonsContainer.appendChild(homeButton);
+        }
         if (order.status === 'paid') {
             const smTitle = successModal.querySelector('h3');
             const smText = successModal.querySelector('p');
