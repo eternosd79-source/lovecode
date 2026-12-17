@@ -298,6 +298,14 @@
     }
 
     function _applyFloatingImage(data) {
+        // If the template has its own photo frames, keep the uploaded photo in
+        // those designed slots instead of adding a second floating duplicate.
+        if (
+            Array.isArray(data.photo_urls) &&
+            data.photo_urls.length > 0 &&
+            document.querySelector('.photo-img, .couple-photo')
+        ) return;
+
         const params = Core.getParams();
         const rawUrl = params.flImg || (data.dynamic_texts && data.dynamic_texts.flImg);
         const flImgUrl = safeHttpsUrl(rawUrl);
