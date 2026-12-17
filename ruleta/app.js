@@ -53,7 +53,7 @@ function buildCards() {
                 </div>
                 <div class="card-face card-front">
                     <div class="card-emoji">${c.emoji}</div>
-                    <p class="card-text">${c.text}</p>
+                    <p class="card-text">${escapeGiftText(c.text)}</p>
                 </div>
             </div>`;
         wrapper.addEventListener('click', () => flipCard(i, wrapper));
