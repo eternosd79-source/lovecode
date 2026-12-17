@@ -206,6 +206,7 @@ window.addEventListener('lovecod:personalization-ready', (event) => {
  if(lines.length!==6)return;
  const emojis=['💫','🌹','✨','🦋','🌙','💎'];
  cards=lines.map((text,i)=>({emoji:emojis[i],text:text.slice(0,220)}));
+ window.__lovecodRouletteCards = cards.map(card=>card.text);
  flippedCount=0;
  const grid=document.getElementById('cardsGrid');
  if(grid){grid.innerHTML='';buildCards();document.getElementById('remaining').textContent=String(cards.length);}
