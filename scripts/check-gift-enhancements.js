@@ -10,8 +10,8 @@ const catalogSource = fs.readFileSync(catalogPath, "utf8");
 const entries = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"[\s\S]*?path:\s*"([^"]+)"/g)]
   .map((match) => ({ id: match[1], page: match[2] }));
 
-if (entries.length !== 31) {
-  throw new Error("Expected 31 catalog experiences, found " + entries.length + ".");
+if (entries.length !== 30) {
+  throw new Error("Expected 30 catalog experiences, found " + entries.length + ".");
 }
 
 const cssPath = path.join(root, "gift-experience-enhancements.css");
