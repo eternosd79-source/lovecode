@@ -2944,7 +2944,7 @@ body { background: radial-gradient(ellipse at 12% 0%,rgba(115,73,161,.15),transp
 .btn-hero-ghost { border-radius:999px; border:1px solid rgba(255,255,255,.16); padding:14px 24px; }
 .stats-romantic { max-width:1120px; margin:-22px auto 0; position:relative; z-index:2; border:1px solid rgba(255,255,255,.1); border-radius:22px; background:rgba(18,20,34,.82); backdrop-filter:blur(18px); box-shadow:0 24px 70px rgba(0,0,0,.24); }
 .stat-romantic-number { color:#e4b2d7; }
-.section-how,.section-catalog,.section-pricing { padding-top:100px; padding-bottom:100px; }
+.section-how,.section-catalog,.section-pricing,.section { padding-top:100px; padding-bottom:100px; }
 .section-title-romantic { letter-spacing:-.045em; font-size:clamp(2rem,4vw,3.2rem); }
 .how-step,.product-card,.price-card-romantic { border:1px solid rgba(255,255,255,.09); border-radius:22px; background:linear-gradient(145deg,rgba(24,26,43,.94),rgba(13,15,26,.94)); box-shadow:0 18px 55px rgba(0,0,0,.18); }
 .product-card { overflow:hidden; transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease; }
@@ -2961,7 +2961,7 @@ footer { border-top:1px solid rgba(255,255,255,.08); }
  .hero-trust-row { flex-wrap:wrap; justify-content:center; gap:9px 12px; }
  .stats-romantic { margin:0 14px; padding:18px 8px; display:grid; grid-template-columns:1fr 1fr; gap:18px 8px; }
  .stat-romantic-number { font-size:1.5rem; }
- .section-how,.section-catalog,.section-pricing { padding:72px 18px; }
+ .section-how,.section-catalog,.section-pricing,.section { padding:72px 18px; }
  .how-steps { gap:14px; }
  .how-step { padding:22px 18px; }
 }
