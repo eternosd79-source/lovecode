@@ -6,7 +6,7 @@
 (async function() {
     'use strict';
 
-    // 1. Carga de dependencias de entrega en las 31 experiencias.
+    // 1. Carga de dependencias de entrega en las 30 experiencias.
     // Las páginas de regalo son estáticas y no incluyen por sí solas env-config ni supabase-js.
     function loadDependency(src) {
         return new Promise(resolve => {
@@ -30,7 +30,7 @@
         }
         if (window.CC_Core) return window.CC_Core;
 
-        await loadDependency('../js/cc-core.js?v=4');
+        await loadDependency('../js/cc-core.js?v=5');
         if (!window.CC_Core) {
             console.error('CC_Core could not be loaded. Falling back to the static experience.');
             return null;
