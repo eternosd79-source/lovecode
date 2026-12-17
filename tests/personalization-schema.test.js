@@ -10,10 +10,11 @@ const catalog = fs.readFileSync(path.join(root, "js/catalog.js"), "utf8");
 const personalizer = fs.readFileSync(path.join(root, "personalizar.js"), "utf8");
 const admin = fs.readFileSync(path.join(root, "admin.html"), "utf8");
 
-test("all 31 gift templates remain represented in the catalog", () => {
+test("all 30 gift templates remain represented in the catalog", () => {
   const paths = [...catalog.matchAll(/path:\s*"([^"]+)"/g)].map(match => match[1]);
-  assert.equal(paths.length, 31);
-  assert.equal(new Set(paths).size, 31);
+  assert.equal(paths.length, 30);
+  assert.equal(new Set(paths).size, 30);
+  assert.ok(!paths.some(path => path.includes('Boulevard_Pareja')), 'Boulevard Pareja must stay removed');
 });
 
 test("every catalog DOM selector uses the safe supported selector shape", () => {
