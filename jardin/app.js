@@ -291,3 +291,16 @@ window.addEventListener('lovecod:personalization-ready', (event) => {
   const el=document.querySelector(selector);if(el&&d[key])el.textContent=d[key];
  });
 });
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const d=event.detail?.dynamic_texts||{};
+ const list=document.getElementById('gardenPhraseList');
+ if(list && d['garden-phrases']) {
+   list.replaceChildren();
+   String(d['garden-phrases']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,8).forEach((phrase)=>{
+     const item=document.createElement('span');
+     item.textContent=phrase;
+     list.appendChild(item);
+   });
+ }
+});
