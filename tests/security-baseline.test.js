@@ -122,7 +122,7 @@ test("PWA caches only the public app shell for offline startup", () => {
     "./index.html",
     "./manifest.json",
     "./favicon.svg",
-    "./style.css?v=10",
+    "./style.css?v=11",
     "./logo-mark.svg",
   ]) {
     assert.ok(staticAssets.includes(asset), `missing offline app-shell asset: ${asset}`);
@@ -573,13 +573,13 @@ test("service worker cache version and precache list match current critical asse
     "./index.html",
     "./manifest.json",
     "./favicon.svg",
-    "./style.css?v=10",
+    "./style.css?v=11",
     "./logo-mark.svg",
   ]) {
     assert.ok(staticAssets.includes(asset));
   }
   assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
-  assert.ok(indexHtml.includes("style.css?v=10"));
+  assert.ok(indexHtml.includes("style.css?v=11"));
   assert.ok(indexHtml.includes("fonts.gstatic.com"));
   assert.ok(indexHtml.includes("PayPhone.jpeg") && indexHtml.includes('loading="lazy"'));
 });
