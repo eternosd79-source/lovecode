@@ -520,7 +520,7 @@
                 <i class="fa-solid fa-cloud-arrow-up"></i>
                 <div class="upload-zone-txt">
                     <p>Seleccionar foto de galería</p>
-                    <small>También puedes arrastrar · JPG · PNG · WEBP · Máx. 10MB</small>
+                    <small>También puedes arrastrar · JPG · PNG · WEBP · Máx. 5MB</small>
                 </div>
             </div>
 
@@ -1253,6 +1253,8 @@ function loadMusicPlayer(src, name) {
     if (ico) ico.className = 'fa-solid fa-play';
 
     player.style.display = 'block';
+    const audioStatus = document.getElementById('audioStatus');
+    if (audioStatus) audioStatus.textContent = 'Cargando canción y preparando el editor…';
 
     audio.onloadedmetadata = () => {
         const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : MAX_DUR;
@@ -1261,6 +1263,7 @@ function loadMusicPlayer(src, name) {
         updateTrimUI(dur);
         updateHiddenInputs(dur);
         updateTimeDisplay(0, dur);
+        if (audioStatus) audioStatus.textContent = 'Canción lista. Ajusta el inicio y el final del fragmento y pulsa reproducir.';
         const progress = document.getElementById('trimProgress');
         if (progress) { progress.style.display = 'block'; progress.style.left = '0%'; }
     };
@@ -1284,6 +1287,7 @@ function loadMusicPlayer(src, name) {
             audio.pause();
             audio.currentTime = trimStartPct * dur;
             if (ico) ico.className = 'fa-solid fa-play';
+            if (audioStatus) audioStatus.textContent = 'Vista previa terminada. Pulsa reproducir para escuchar el fragmento otra vez.';
         }
     };
 }
@@ -1301,6 +1305,8 @@ async function togglePlay() {
         try {
             await audio.play();
             ico.className = 'fa-solid fa-pause';
+            const status = document.getElementById('audioStatus');
+            if (status) status.textContent = 'Reproduciendo el fragmento seleccionado…';
         } catch (err) {
             ico.className = 'fa-solid fa-play';
             alert('Tu navegador bloqueó la reproducción. Haz clic de nuevo o verifica que la pestaña no esté en silencio.');
@@ -1308,6 +1314,8 @@ async function togglePlay() {
     } else {
         audio.pause();
         ico.className = 'fa-solid fa-play';
+        const status = document.getElementById('audioStatus');
+        if (status) status.textContent = 'Reproducción pausada.';
     }
 }
 
