@@ -136,7 +136,7 @@ scene.add(bgStarsMesh);
 // ==========================
 // 2. TEXTOS, FOTOS Y PLANETAS FLOTANTES (UI 3D ORDENADA)
 // ==========================
-const textlove = [
+let textlove = [
     "Eres brillante", "Eres valiente", "Eres hermosa", "Eres única", "Tienes magia", "Luz propia", "Eres increíble",
     "Fuerte", "Poderosa", "Invencible", "Radical", "Maravillosa", "Inspiradora", "Mágica",
     "Genuina", "Auténtica", "Inteligente", "Creativa", "Especial", "Importante", "Valiosa",
@@ -311,3 +311,18 @@ window.addEventListener('resize', () => {
 
 // START
 animate();
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const d=event.detail?.dynamic_texts||{};
+ if(d['orbit-messages']) {
+   const next=String(d['orbit-messages']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,60);
+   if(next.length) {
+     textlove=next;
+     const labels=Array.from(document.querySelectorAll('.floating-label'));
+     labels.forEach((el,i)=>el.textContent=next[i%next.length]);
+   }
+ }
+ const dedication=document.getElementById('galaxyDedication'), signature=document.getElementById('galaxySignature');
+ if(dedication&&d['galaxy-dedication'])dedication.textContent=d['galaxy-dedication'];
+ if(signature&&d['galaxy-signature'])signature.textContent=d['galaxy-signature'];
+});
