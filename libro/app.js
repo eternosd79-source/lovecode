@@ -97,7 +97,7 @@ resizeBg();
 window.addEventListener('resize', resizeBg);
 drawFireflies();
 
-// ── CONSTRUCCIÓN DEL LIBRO ────────────────────────────────
+// Escapar contenido escrito por clientes antes de insertarlo en plantillas HTML.\nfunction escapeGiftText(value) {\n    return String(value ?? '').replace(/[&<>\"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;', \"'\":'&#39;' }[char]));\n}\n\n// ── CONSTRUCCIÓN DEL LIBRO ────────────────────────────────
 function buildBook() {
     const book = document.getElementById('book');
     book.innerHTML = '';
@@ -130,8 +130,8 @@ function buildBook() {
         p.innerHTML = `
             <div class="page-front">
                 <div class="page-icon">${pg.icon}</div>
-                <p class="page-text">${pg.text}</p>
-                <div class="page-flourish">${pg.flourish}</div>
+                <p class="page-text">${escapeGiftText(pg.text)}</p>
+                <div class="page-flourish">${escapeGiftText(pg.flourish)}</div>
                 <div class="page-num-inner">${i + 1}</div>
             </div>
             <div class="page-back photo-page">
