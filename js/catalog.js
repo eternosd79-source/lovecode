@@ -543,7 +543,7 @@ const catalogData = [
         rating: "4.9",
         votes: "37",
         desc: "Mirando las estrellas desde la ventana.",
-        photosInfo: "Opcional: añade una foto para integrarla en los marcos de la ventana.",
+        photosInfo: "Opcional: añade hasta tres fotos independientes, una para cada marco de la ventana.",
         editableTexts: [
             { id: "top-title", label: "Título superior", default: "I love you ♡", selector: ".top-title" },
             { id: "card-title", label: "Título de la dedicatoria", default: "Para ti", selector: ".card-title" },

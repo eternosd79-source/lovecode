@@ -84,3 +84,29 @@ test("customer-authored book chapters and roulette messages are escaped before H
   assert.match(book, /escapeGiftText\(pg\.text\)/);
   assert.match(roulette, /escapeGiftText\(c\.text\)/);
 });
+
+test("Ventana al Cielo keeps three independent photo slots without shifting empty positions", () => {
+  const checkout = fs.readFileSync(path.join(root, "personalizar.html"), "utf8");
+  const template = fs.readFileSync(path.join(root, "ventana/index.html"), "utf8");
+  const delivery = fs.readFileSync(path.join(root, "supabase/functions/get-gift-content/index.ts"), "utf8");
+  assert.match(checkout, /windowPhotoSlots = \[null, null, null\]/);
+  assert.match(checkout, /uploadWindowPhotos/);
+  assert.match(checkout, /windowPhotoRefs \|\| \[null, null, null\]/);
+  for (const id of ["windowPhotoInput0", "windowPhotoInput1", "windowPhotoInput2"]) {
+    assert.match(checkout, new RegExp(id));
+  }
+  assert.match(personalizer, /photos\[index\]/);
+  assert.match(personalizer, /UPDATE_WINDOW_PHOTOS_PREVIEW/);
+  assert.match(delivery, /gift\.photo_urls\.map\(resolvePrivateAsset\)/);
+  for (const slot of ["photo-left", "photo-right", "photo-center"]) {
+    assert.match(template, new RegExp(slot));
+  }
+});
+
+test("private photo references are accepted by the secure order RPC without compacting empty slots", () => {
+  const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261217010000_allow_private_window_photo_refs.sql"), "utf8");
+  assert.match(migration, /storage:\/\/gift_photos_private/);
+  assert.match(migration, /v_photo_url IS NOT NULL/);
+  assert.match(migration, /pg_get_functiondef/);
+  assert.match(migration, /Could not safely locate/);
+});

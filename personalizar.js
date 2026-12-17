@@ -277,6 +277,24 @@
             (Array.isArray(data.fotos) ? data.fotos : []);
         if (photos.length === 0) return;
 
+        // Mantener la posición de cada fotografía de Ventana al Cielo.
+        if (window.location.pathname.split('/').includes('ventana')) {
+            const slots = [
+                document.querySelector('.photo-left .photo-img'),
+                document.querySelector('.photo-right .photo-img'),
+                document.querySelector('.photo-center .photo-img')
+            ];
+            slots.forEach((element, index) => {
+                const url = safeHttpsUrl(photos[index]);
+                if (element && url) {
+                    element.style.backgroundImage = 'url("' + url + '")';
+                    element.style.backgroundSize = 'cover';
+                    element.style.backgroundPosition = 'center';
+                }
+            });
+            return;
+        }
+
         const safePhotos = photos.map(safeHttpsUrl).filter(Boolean);
         if (safePhotos.length === 0) return;
 
@@ -350,8 +368,30 @@
     // --- Soporte para Editor en Vivo (postMessage) ---
     window.addEventListener("message", (e) => {
         if (e.origin !== window.location.origin || e.source !== window.parent) return;
-        if (e.data && e.data.type === 'UPDATE_PHOTO_PREVIEW' && e.data.payload) {
-            const payload = e.data.payload;
+        if (e.data && (e.data.type === 'UPDATE_PHOTO_PREVIEW' || e.data.type === 'UPDATE_WINDOW_PHOTOS_PREVIEW')) {
+            const payload = e.data.payload || {};
+            if (e.data.type === 'UPDATE_WINDOW_PHOTOS_PREVIEW' && Array.isArray(e.data.photos)) {
+                if (!window.location.pathname.split('/').includes('ventana')) return;
+                const slots = [
+                    document.querySelector('.photo-left .photo-img'),
+                    document.querySelector('.photo-right .photo-img'),
+                    document.querySelector('.photo-center .photo-img')
+                ];
+                slots.forEach((element, index) => {
+                    if (!element) return;
+                    const raw = e.data.photos[index];
+                    const valid = typeof raw === 'string' && (raw.startsWith('blob:') || Boolean(safeHttpsUrl(raw)));
+                    if (valid) {
+                        element.style.backgroundImage = 'url("' + raw.replace(/["\\\\]/g, '') + '")';
+                        element.style.backgroundSize = 'cover';
+                        element.style.backgroundPosition = 'center';
+                    } else {
+                        const fallback = element.dataset.defaultBackground;
+                        element.style.backgroundImage = fallback ? 'url("' + fallback + '")' : '';
+                    }
+                });
+                return;
+            }
             const flImgNode = document.querySelector('.cc-floating-image');
             if (!flImgNode) return;
 
