@@ -131,7 +131,7 @@ window.CC_Core = (function() {
         audioInstance.preload = 'auto';
         audioInstance.loop = false;
         audioInstance.src = url;
-        let segmentEnd = safeStart + safeDuration;
+        let segmentStart = safeStart;\n        let segmentEnd = safeStart + safeDuration;
         let stopped = false;
 
         const syncSegment = () => {
@@ -154,7 +154,7 @@ window.CC_Core = (function() {
             syncSegment();
             try {
                 if (audioInstance.currentTime < safeStart || audioInstance.currentTime >= segmentEnd - 0.08) {
-                    audioInstance.currentTime = safeStart;
+                    audioInstance.currentTime = segmentStart;
                 }
                 await audioInstance.play();
             } catch (e) {
@@ -167,7 +167,7 @@ window.CC_Core = (function() {
             play: playWithConstraint,
             pause: () => audioInstance.pause(),
             stop,
-            getSegment: () => ({ start: safeStart, duration: safeDuration, end: segmentEnd })
+            getSegment: () => ({ start: segmentStart, duration: Math.max(0, segmentEnd - segmentStart), end: segmentEnd })
         };
     }
 
