@@ -104,7 +104,7 @@
         // --- Mapeo de Datos a UI ---
         _applyTexts(data);
 
-        // Asegurar que el nombre del destinatario sea visible en las 31 experiencias,
+        // Asegurar que el nombre del destinatario sea visible en las 30 experiencias,
         // incluso cuando la plantilla tenga un título personalizado propio.
         const recipientName = String(data?.target_name || data?.para || '').trim();
         if (
