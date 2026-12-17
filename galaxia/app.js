@@ -317,7 +317,7 @@ window.addEventListener('lovecod:personalization-ready', (event) => {
  if(d['orbit-messages']) {
    const next=String(d['orbit-messages']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,60);
    if(next.length) {
-     textlove=next;
+     textlove=next; window.__lovecodOrbitMessages = next.slice();
      const labels=Array.from(document.querySelectorAll('.floating-label'));
      labels.forEach((el,i)=>el.textContent=next[i%next.length]);
    }
