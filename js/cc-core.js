@@ -125,27 +125,31 @@ window.CC_Core = (function() {
             audioInstance.load();
         }
 
-        const safeStart = Math.max(0, Number.parseFloat(start) || 0);
-        const safeDuration = Math.max(1, Math.min(600, Number.parseFloat(duration) || 30));
+        const requestedStart = Math.max(0, Number.parseFloat(start) || 0);
+        const requestedDuration = Math.max(1, Math.min(600, Number.parseFloat(duration) || 30));
         audioInstance = new Audio();
         audioInstance.preload = 'auto';
         audioInstance.loop = false;
         audioInstance.src = url;
-        let segmentStart = safeStart;\n        let segmentEnd = safeStart + safeDuration;
+
+        let segmentStart = requestedStart;
+        let segmentEnd = requestedStart + requestedDuration;
         let stopped = false;
 
         const syncSegment = () => {
             if (!Number.isFinite(audioInstance.duration) || audioInstance.duration <= 0) return;
-            segmentEnd = Math.min(audioInstance.duration, safeStart + safeDuration);
-            if (audioInstance.currentTime < safeStart || audioInstance.currentTime > segmentEnd) {
-                audioInstance.currentTime = Math.min(safeStart, Math.max(0, audioInstance.duration - 0.05));
+            segmentStart = Math.min(requestedStart, Math.max(0, audioInstance.duration - 0.05));
+            segmentEnd = Math.min(audioInstance.duration, segmentStart + requestedDuration);
+            if (audioInstance.currentTime < segmentStart || audioInstance.currentTime > segmentEnd) {
+                audioInstance.currentTime = segmentStart;
             }
         };
+
         audioInstance.addEventListener('loadedmetadata', syncSegment);
         audioInstance.addEventListener('timeupdate', () => {
             if (stopped || audioInstance.paused || !Number.isFinite(audioInstance.duration)) return;
             if (audioInstance.currentTime >= segmentEnd - 0.08) {
-                audioInstance.currentTime = safeStart >= audioInstance.duration ? 0 : safeStart;
+                audioInstance.currentTime = segmentStart;
             }
         });
 
@@ -153,21 +157,30 @@ window.CC_Core = (function() {
             stopped = false;
             syncSegment();
             try {
-                if (audioInstance.currentTime < safeStart || audioInstance.currentTime >= segmentEnd - 0.08) {
+                if (audioInstance.currentTime < segmentStart || audioInstance.currentTime >= segmentEnd - 0.08) {
                     audioInstance.currentTime = segmentStart;
                 }
                 await audioInstance.play();
-            } catch (e) {
-                console.warn('CC_Core: Audio playback requires a user interaction or a reachable audio URL.', e);
+            } catch (error) {
+                console.warn('CC_Core: Audio playback requires a user interaction or a reachable audio URL.', error);
             }
         };
-        const stop = () => { stopped = true; audioInstance.pause(); };
+
+        const stop = () => {
+            stopped = true;
+            audioInstance.pause();
+        };
+
         return {
             instance: audioInstance,
             play: playWithConstraint,
             pause: () => audioInstance.pause(),
             stop,
-            getSegment: () => ({ start: segmentStart, duration: Math.max(0, segmentEnd - segmentStart), end: segmentEnd })
+            getSegment: () => ({
+                start: segmentStart,
+                duration: Math.max(0, segmentEnd - segmentStart),
+                end: segmentEnd
+            })
         };
     }
 
