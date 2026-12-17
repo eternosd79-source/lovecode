@@ -68,7 +68,7 @@
         max-width: 1280px; margin: 0 auto;
         min-height: calc(100vh - 49px);
     }
-    @media (max-width: 1000px) { .page { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { .page { display:flex; flex-direction:column; } }
 
     /* ── FORM COLUMN ── */
     .form-col {
@@ -85,11 +85,9 @@
         background: #050510;
     }
     @media (max-width: 1000px) {
-        .preview-col {
-            position: relative; top: 0;
-            height: 320px;
-            border-top: 1px solid var(--border);
-        }
+        .preview-col { position:sticky; top:64px; order:0; height:36vh; min-height:250px; max-height:420px; z-index:60; border-top:1px solid var(--border); box-shadow:0 14px 35px rgba(0,0,0,.28); }
+        .form-col { order:1; padding:20px 18px 120px; border-right:0; overflow:visible; }
+        .action-bar { position:sticky; bottom:10px; margin:14px 12px 18px; padding:12px 14px; border-radius:16px; grid-template-columns:1fr auto; background:rgba(13,13,26,.94); backdrop-filter:blur(18px); box-shadow:0 12px 34px rgba(0,0,0,.35); }
     }
     .preview-top {
         padding: 12px 16px; border-bottom: 1px solid var(--border);
@@ -1256,37 +1254,38 @@ function loadMusicPlayer(src, name) {
 
     player.style.display = 'block';
 
-    audio.addEventListener('loadedmetadata', () => {
-        const dur = Math.round(audio.duration || MAX_DUR);
-        // Por defecto: empieza en 0, dura según duración seleccionada
+    audio.onloadedmetadata = () => {
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : MAX_DUR;
         trimStartPct = 0;
-        trimEndPct   = Math.min(maxDurSec, dur) / dur;
+        trimEndPct = Math.min(maxDurSec, dur) / dur;
         updateTrimUI(dur);
         updateHiddenInputs(dur);
         updateTimeDisplay(0, dur);
-    }, { once: true });
+        const progress = document.getElementById('trimProgress');
+        if (progress) { progress.style.display = 'block'; progress.style.left = '0%'; }
+    };
 
-    audio.addEventListener('error', () => {
-        const msg = audio.error?.message || 'No se pudo cargar la canción seleccionada.';
-        alert(`Error de audio: ${msg}`);
+    audio.onerror = () => {
+        const msg = audio.error?.message || 'No se pudo cargar la canción seleccionada. Verifica el archivo y vuelve a intentarlo.';
         if (ico) ico.className = 'fa-solid fa-play';
-    }, { once: true });
+        const playerStatus = document.getElementById('audioStatus');
+        if (playerStatus) playerStatus.textContent = msg;
+        console.warn('[LoveCod audio]', msg, audio.currentSrc);
+    };
 
-    audio.addEventListener('timeupdate', () => {
-        const dur  = audio.duration || MAX_DUR;
-        const pct  = audio.currentTime / dur;
+    audio.ontimeupdate = () => {
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : MAX_DUR;
+        const pct = Math.max(0, Math.min(100, (audio.currentTime / dur) * 100));
         const prog = document.getElementById('trimProgress');
-        prog.style.display = 'block';
-        prog.style.left    = (pct * 100) + '%';
+        if (prog) { prog.style.display = 'block'; prog.style.left = pct + '%'; }
         updateTimeDisplay(audio.currentTime, dur);
-
-        // Auto-stop at trim end
-        if (audio.currentTime >= (trimEndPct * dur)) {
+        const end = trimEndPct * dur;
+        if (!audio.paused && audio.currentTime >= end - 0.08) {
             audio.pause();
             audio.currentTime = trimStartPct * dur;
-            document.getElementById('mpPlayIco').className = 'fa-solid fa-play';
+            if (ico) ico.className = 'fa-solid fa-play';
         }
-    });
+    };
 }
 
 async function togglePlay() {
@@ -1297,7 +1296,7 @@ async function togglePlay() {
     if (audio.paused) {
         if (!audio.currentTime || audio.currentTime < (trimStartPct * (audio.duration||MAX_DUR)) ||
             audio.currentTime >= (trimEndPct * (audio.duration||MAX_DUR))) {
-            audio.currentTime = trimStartPct * (audio.duration || MAX_DUR);
+            audio.currentTime = Math.min(trimStartPct * (audio.duration || MAX_DUR), Math.max(0, (audio.duration || MAX_DUR) - 0.05));
         }
         try {
             await audio.play();
@@ -1324,8 +1323,11 @@ function updateTrimUI(dur) {
     const hEnd   = document.getElementById('trimEnd');
     const W = outer.getBoundingClientRect().width || 300;
 
+    const minGap = Math.min(1, 5 / Math.max(1, dur));
+    trimStartPct = Math.max(0, Math.min(0.98, trimStartPct));
+    trimEndPct = Math.max(trimStartPct + minGap, Math.min(1, trimEndPct));
     const lPct = trimStartPct * 100;
-    const rPct = trimEndPct   * 100;
+    const rPct = trimEndPct * 100;
     fill.style.left  = lPct + '%';
     fill.style.width = (rPct - lPct) + '%';
     hStart.style.left = `calc(${lPct}% - 7px)`;
@@ -1350,16 +1352,17 @@ function initTrimDrag() {
 
     function onMove(e) {
         if (!dragging) return;
+        if (e.cancelable) e.preventDefault();
         const rect = outer.getBoundingClientRect();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
         let pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
         const dur = document.getElementById('audioEl')?.duration || MAX_DUR;
-        const MIN_GAP = 5 / dur; // mínimo 5 segundos de fragmento
+        const MIN_GAP = Math.min(1, 5 / Math.max(1, dur)); // fragmento mínimo de hasta 5 segundos
 
         if (dragging === 'start') {
-            trimStartPct = Math.min(pct, trimEndPct - MIN_GAP);
+            trimStartPct = Math.max(0, Math.min(pct, trimEndPct - MIN_GAP));
         } else {
-            trimEndPct = Math.max(pct, trimStartPct + MIN_GAP);
+            trimEndPct = Math.min(1, Math.max(pct, trimStartPct + MIN_GAP));
         }
         updateTrimUI(dur);
         updateHiddenInputs(dur);
@@ -1374,7 +1377,7 @@ function initTrimDrag() {
 
     document.addEventListener('mousemove',  onMove);
     document.addEventListener('mouseup',    onUp);
-    document.addEventListener('touchmove',  onMove, {passive:true});
+    document.addEventListener('touchmove',  onMove, {passive:false});
     document.addEventListener('touchend',   onUp);
 }
 
