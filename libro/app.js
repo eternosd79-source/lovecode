@@ -97,7 +97,17 @@ resizeBg();
 window.addEventListener('resize', resizeBg);
 drawFireflies();
 
-// Escapar contenido escrito por clientes antes de insertarlo en plantillas HTML.\nfunction escapeGiftText(value) {\n    return String(value ?? '').replace(/[&<>\"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;', \"'\":'&#39;' }[char]));\n}\n\n// ── CONSTRUCCIÓN DEL LIBRO ────────────────────────────────
+function escapeGiftText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => {
+        if (char === '&') return '&amp;';
+        if (char === '<') return '&lt;';
+        if (char === '>') return '&gt;';
+        if (char === '"') return '&quot;';
+        return '&#39;';
+    });
+}
+
+// ── CONSTRUCCIÓN DEL LIBRO ────────────────────────────────
 function buildBook() {
     const book = document.getElementById('book');
     book.innerHTML = '';
