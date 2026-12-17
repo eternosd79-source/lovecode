@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
   }
 
   if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 204, headers: responseHeaders(origin) });
+    return new Response(null, { status: 204, headers: responseHeaders(origin) });
   }
 
   if (req.method !== "POST") {
