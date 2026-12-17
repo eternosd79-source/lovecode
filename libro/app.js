@@ -37,7 +37,7 @@ let storyPages = [
 ];
 
 let currentPage = 0;
-const totalPages = storyPages.length + 1; // +1 portada
+let totalPages = storyPages.length + 1; // +1 portada
 
 // ── LUCIÉRNAGAS (Canvas de fondo) ────────────────────────
 const bgCanvas = document.getElementById('bgCanvas');
@@ -239,6 +239,7 @@ window.addEventListener('lovecod:personalization-ready', (event) => {
             text: String(text).slice(0, 900),
             flourish: '— Capítulo ' + ['I','II','III','IV','V'][i] + ' —'
         }));
+        totalPages = storyPages.length + 1;
         currentPage = 0;
         buildBook();
         updateControls();
