@@ -224,6 +224,9 @@ async function initPasarela() {
     console.log("CC_Pasarela: Parámetros recibidos:", { orderId, plan, template });
 
     // Rellenar resumen
+    const privateTokenRow = document.getElementById('trackingTokenRow');
+    if (privateTokenRow) { privateTokenRow.hidden = true; privateTokenRow.style.display = 'none'; }
+
     const lblOrderId = document.getElementById('lblOrderId');
     const lblPlantilla = document.getElementById('lblPlantilla');
     const lblPlan = document.getElementById('lblPlan');
