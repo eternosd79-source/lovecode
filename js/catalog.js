@@ -545,10 +545,7 @@ const catalogData = [
         desc: "Mirando las estrellas desde la ventana.",
         photosInfo: "Opcional: añade una foto para integrarla en los marcos de la ventana.",
         editableTexts: [
-            { id: "intro-title", label: "Título de bienvenida", default: "Preparé algo especial para ti...", selector: ".intro-title" },
-            { id: "intro-subtitle", label: "Subtítulo de bienvenida", default: "Porque cada recuerdo merece un lugar bonito.", selector: ".intro-subtitle" },
-            { id: "btn-text", label: "Texto del botón", default: "Abrir mi ventana", selector: ".btn-text" },
-            { id: "top-title", label: "Título superior", default: "Un cielo para nosotros", selector: ".top-title" },
+            { id: "top-title", label: "Título superior", default: "I love you ♡", selector: ".top-title" },
             { id: "card-title", label: "Título de la dedicatoria", default: "Para ti", selector: ".card-title" },
             { id: "card-body", label: "Carta dentro de la ventana", default: "Si pudiera guardar un instante para siempre, elegiría uno en el que estés sonriendo.", type: "textarea", selector: ".card-body" },
             { id: "photo-left-caption", label: "Texto de la primera fotografía", default: "Un recuerdo bonito", selector: "#photoLeftCaption" },
