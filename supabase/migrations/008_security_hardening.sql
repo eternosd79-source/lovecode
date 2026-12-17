@@ -311,7 +311,6 @@ VALUES
   ('arbol', 'Árbol Flores Doradas'),
   ('agencia', 'Agencia de Osos'),
   ('burbujas', 'Razones en Burbujas'),
-  ('boulevard', 'Boulevard Pareja'),
   ('matrix', 'Lluvia Matrix'),
   ('latido', 'Corazón Latido Ruby'),
   ('osos', 'Osito Tirador'),
