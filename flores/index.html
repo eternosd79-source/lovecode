@@ -534,7 +534,7 @@ window.addEventListener('lovecod:personalization-ready', (event) => {
  const d=event.detail?.dynamic_texts||{};
  if(d['flower-phrases']) {
    const next=String(d['flower-phrases']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,40);
-   if(next.length) phrases=next;
+   if(next.length) { phrases=next; window.__lovecodFlowerPhrases = next.slice(); }
  }
  [['flower-title','flowerTitle'],['flower-subtitle','flowerSubtitle'],['flower-closing','flowerClosing'],['flower-signature','flowerSignature']].forEach(([key,id])=>{
    const el=document.getElementById(id);if(el&&d[key])el.textContent=d[key];
