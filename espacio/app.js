@@ -13,7 +13,7 @@ let particles = [];
 const starColors = ["#ffffff", "#ffffff", "#ffffff", "#00d4ff", "#ff0a54", "#b300ff", "#00ffcc"];
 
 // FRASES ROMÁNTICAS
-const frases = [
+let frases = [
     "Te amo", "Te quiero", "Eres especial", "Eres única", "Eres maravillosa",
     "Eres increíble", "Eres mi todo", "Mi vida", "Mi amor", "Mi cielo",
     "Mi razón", "Mi alegría", "Mi felicidad", "Mi paz", "Mi princesa",
@@ -297,4 +297,18 @@ pantallaInicio.addEventListener('click', () => {
     pantallaInicio.classList.add('oculta');
     canvas.classList.add('visible');
     animate();
+});
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const d=event.detail?.dynamic_texts||{};
+ if(d['space-phrases']) {
+   const next=String(d['space-phrases']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,40);
+   if(next.length) frases=next;
+ }
+ const title=document.getElementById('spaceTitle'), sub=document.getElementById('spaceSubtitle');
+ if(title&&d['space-title'])title.textContent=d['space-title'];
+ if(sub&&d['space-subtitle'])sub.textContent=d['space-subtitle'];
+ const ending=document.getElementById('spaceEnding');
+ if(ending&&d['space-final'])document.getElementById('spaceFinal').textContent=d['space-final'];
+ if(ending&&d['space-signature'])document.getElementById('spaceSignature').textContent=d['space-signature'];
 });
