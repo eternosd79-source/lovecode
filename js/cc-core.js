@@ -119,19 +119,68 @@ window.CC_Core = (function() {
     // --- Multimedia ---
     function setupAudio(url, start = 0, duration = 30) {
         if (!url) return null;
-        
-        audioInstance = new Audio(url);
-        audioInstance.loop = true;
-        
-        const playWithConstraint = () => {
-            audioInstance.currentTime = parseFloat(start) || 0;
-            audioInstance.play().catch(e => console.warn("CC_Core: Audio autoplay blocked"));
+        if (audioInstance) {
+            audioInstance.pause();
+            audioInstance.removeAttribute('src');
+            audioInstance.load();
+        }
+
+        const requestedStart = Math.max(0, Number.parseFloat(start) || 0);
+        const requestedDuration = Math.max(1, Math.min(600, Number.parseFloat(duration) || 30));
+        audioInstance = new Audio();
+        audioInstance.preload = 'auto';
+        audioInstance.loop = false;
+        audioInstance.src = url;
+
+        let segmentStart = requestedStart;
+        let segmentEnd = requestedStart + requestedDuration;
+        let stopped = false;
+
+        const syncSegment = () => {
+            if (!Number.isFinite(audioInstance.duration) || audioInstance.duration <= 0) return;
+            segmentStart = Math.min(requestedStart, Math.max(0, audioInstance.duration - 0.05));
+            segmentEnd = Math.min(audioInstance.duration, segmentStart + requestedDuration);
+            if (audioInstance.currentTime < segmentStart || audioInstance.currentTime > segmentEnd) {
+                audioInstance.currentTime = segmentStart;
+            }
+        };
+
+        audioInstance.addEventListener('loadedmetadata', syncSegment);
+        audioInstance.addEventListener('timeupdate', () => {
+            if (stopped || audioInstance.paused || !Number.isFinite(audioInstance.duration)) return;
+            if (audioInstance.currentTime >= segmentEnd - 0.08) {
+                audioInstance.currentTime = segmentStart;
+            }
+        });
+
+        const playWithConstraint = async () => {
+            stopped = false;
+            syncSegment();
+            try {
+                if (audioInstance.currentTime < segmentStart || audioInstance.currentTime >= segmentEnd - 0.08) {
+                    audioInstance.currentTime = segmentStart;
+                }
+                await audioInstance.play();
+            } catch (error) {
+                console.warn('CC_Core: Audio playback requires a user interaction or a reachable audio URL.', error);
+            }
+        };
+
+        const stop = () => {
+            stopped = true;
+            audioInstance.pause();
         };
 
         return {
             instance: audioInstance,
             play: playWithConstraint,
-            stop: () => audioInstance.pause()
+            pause: () => audioInstance.pause(),
+            stop,
+            getSegment: () => ({
+                start: segmentStart,
+                duration: Math.max(0, segmentEnd - segmentStart),
+                end: segmentEnd
+            })
         };
     }
 

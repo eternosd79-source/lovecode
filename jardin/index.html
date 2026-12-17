@@ -8,6 +8,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,600;1,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="../gift-experience-enhancements.css">
+<style>#gardenIntro,#gardenSubtitle,#gardenClosing,#gardenSignature{position:relative;z-index:4;text-align:center;color:#e8e3c4;max-width:650px;margin:10px auto;padding:0 18px;text-shadow:0 0 16px #b89a48}#gardenSignature{font-style:italic}</style>
+<style>#gardenPhraseList{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-width:720px;margin:10px auto}#gardenPhraseList span{padding:6px 10px;border:1px solid rgba(225,214,160,.25);border-radius:999px;background:rgba(10,20,20,.45);font-size:clamp(11px,2.5vw,14px);color:#f3e9bd}</style>
 </head>
 <body>
     
@@ -17,16 +19,17 @@
     <!-- Pantalla de Inicio / Cortina de Misterio -->
     <div class="intro-overlay" id="introOverlay">
         <h2 class="pre-title">Tengo algo para ti...</h2>
+        <p id="gardenIntro">Quise preparar un pequeño jardín para recordarte cuánto iluminas mis días.</p>
         <button class="btn-start" id="btnStart">Entrar al Jardín</button>
     </div>
 
     <!-- UI Superior Flotante (Se desliza al entrar) -->
     <div class="ui-layer" id="uiLayer">
-        <h1 class="garden-title">Flores para ti, mi amor</h1>
+        <h1 class="garden-title">Flores para ti, mi amor</h1><p id="gardenSubtitle">Cada luz guarda un pensamiento bonito que quiero compartir contigo.</p><p id="gardenClosing">Ojalá este jardín te recuerde que siempre hay luz cuando pienso en ti.</p><small id="gardenSignature">Con cariño</small><div id="gardenPhraseList" aria-label="Mensajes del jardín"></div>
     </div>
 
-    <script src="app.js"></script>
-    <script src="../personalizar.js"></script>
+    <script src="app.js?v=2"></script>
+    <script src="../personalizar.js?v=20261217a"></script>
     <script src="../gift-experience-enhancements.js" defer></script>
 </body>
 </html>

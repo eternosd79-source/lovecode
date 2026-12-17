@@ -113,7 +113,7 @@ test("public asset checker ignores optional resources inside HTML comments", () 
 
 test("PWA caches only the public app shell for offline startup", () => {
   const serviceWorker = read("sw.js");
-  assert.ok(serviceWorker.includes("cc-v4.1.5"));
+  assert.ok(serviceWorker.includes("cc-v4.1.7"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
@@ -122,7 +122,7 @@ test("PWA caches only the public app shell for offline startup", () => {
     "./index.html",
     "./manifest.json",
     "./favicon.svg",
-    "./style.css?v=10",
+    "./style.css?v=11",
     "./logo-mark.svg",
   ]) {
     assert.ok(staticAssets.includes(asset), `missing offline app-shell asset: ${asset}`);
@@ -407,7 +407,7 @@ test("order audit trigger is defined with valid SQL function delimiters", () => 
 test("database migration seeds the complete public template catalog", () => {
   const catalogSource = read("js/catalog.js");
   const catalogEntries = [...catalogSource.matchAll(/\{\s*id:\s*"([^"]+)"\s*,\s*name:\s*"([^"]+)"/g)];
-  assert.equal(catalogEntries.length, 31);
+  assert.equal(catalogEntries.length, 30);
   for (const [, slug, name] of catalogEntries) {
     assert.ok(migration.includes("('" + slug + "', '" + name + "')"), slug);
   }
@@ -474,7 +474,7 @@ test("legacy personalizer and payment page use only secure order flows", () => {
   assert.doesNotMatch(paymentHtml, /\.from\(['"]orders['"]\)/);
   assert.doesNotMatch(paymentHtml, /\.from\(['"]promo_codes['"]\)|redeem_promo_code/);
   assert.match(paymentHtml, /códigos promocionales se validan y consumen antes de crear el pedido/i);
-  assert.match(paymentHtml, /Código privado de seguimiento/);
+  assert.doesNotMatch(paymentHtml, /Código privado de seguimiento/);
   assert.match(legacyPersonalizerHtml, /createdOrder\.price/);
   assert.match(migration, /'price', v_order\.price/);
   assert.match(payment, /urlParams\.get\(['"]orderReference['"]\)/);
@@ -512,7 +512,7 @@ test("security migration has one transaction boundary", () => {
 test("server template seed matches the public catalog exactly", () => {
   const catalogIds = [...catalog.matchAll(/^        id: "([^"]+)",?\s*$/gm)].map(match => match[1]);
   const seededSlugs = [...migration.matchAll(/^  \('([^']+)',\s*'/gm)].map(match => match[1]);
-  assert.equal(catalogIds.length, 31, "expected 31 catalog templates");
+  assert.equal(catalogIds.length, 30, "expected 30 catalog templates");
   assert.deepEqual(seededSlugs, catalogIds, "server template slugs must follow the same order and values as the storefront catalog");
 });
 
@@ -564,7 +564,7 @@ test("storefront uses compact SVG logo for critical branding", () => {
 });
 
 test("service worker cache version and precache list match current critical assets", () => {
-  assert.ok(serviceWorker.includes("cc-v4.1.5"));
+  assert.ok(serviceWorker.includes("cc-v4.1.7"));
   const assetsStart = serviceWorker.indexOf("const STATIC_ASSETS = [");
   const assetsEnd = serviceWorker.indexOf("];", assetsStart);
   assert.ok(assetsStart >= 0 && assetsEnd > assetsStart);
@@ -573,13 +573,13 @@ test("service worker cache version and precache list match current critical asse
     "./index.html",
     "./manifest.json",
     "./favicon.svg",
-    "./style.css?v=10",
+    "./style.css?v=11",
     "./logo-mark.svg",
   ]) {
     assert.ok(staticAssets.includes(asset));
   }
   assert.doesNotMatch(staticAssets, /personalizar|admin|tracking|pedido/i);
-  assert.ok(indexHtml.includes("style.css?v=10"));
+  assert.ok(indexHtml.includes("style.css?v=11"));
   assert.ok(indexHtml.includes("fonts.gstatic.com"));
   assert.ok(indexHtml.includes("PayPhone.jpeg") && indexHtml.includes('loading="lazy"'));
 });

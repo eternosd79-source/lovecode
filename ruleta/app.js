@@ -2,7 +2,17 @@
 // CARTAS DEL DESTINO - APP.JS
 // ==========================================
 
-const cards = [
+function escapeGiftText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => {
+        if (char === '&') return '&amp;';
+        if (char === '<') return '&lt;';
+        if (char === '>') return '&gt;';
+        if (char === '"') return '&quot;';
+        return '&#39;';
+    });
+}
+
+let cards = [
     { emoji: '💫', text: 'Porque tu sonrisa ilumina cualquier lugar donde estás' },
     { emoji: '🌹', text: 'Porque contigo el tiempo siempre pasa demasiado rápido' },
     { emoji: '✨', text: 'Porque eres increíblemente auténtica y única en el mundo' },
@@ -53,7 +63,7 @@ function buildCards() {
                 </div>
                 <div class="card-face card-front">
                     <div class="card-emoji">${c.emoji}</div>
-                    <p class="card-text">${c.text}</p>
+                    <p class="card-text">${escapeGiftText(c.text)}</p>
                 </div>
             </div>`;
         wrapper.addEventListener('click', () => flipCard(i, wrapper));
@@ -187,4 +197,17 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('noBtn').style.color = '#fff';
         setTimeout(celebrate, 800);
     });
+});
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const raw=event.detail?.dynamic_texts?.['cards-text'];
+ if(!raw)return;
+ const lines=String(raw).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,6);
+ if(lines.length!==6)return;
+ const emojis=['💫','🌹','✨','🦋','🌙','💎'];
+ cards=lines.map((text,i)=>({emoji:emojis[i],text:text.slice(0,220)}));
+ window.__lovecodRouletteCards = cards.map(card=>card.text);
+ flippedCount=0;
+ const grid=document.getElementById('cardsGrid');
+ if(grid){grid.innerHTML='';buildCards();document.getElementById('remaining').textContent=String(cards.length);}
 });

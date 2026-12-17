@@ -46,4 +46,11 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216000000_gi
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261216000000_gift_delivery_lifecycle.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/sql/gift-delivery-regression.sql
 
+# Retire the removed Boulevard template without breaking historical order references.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.templates (slug, name) VALUES ('boulevard', 'Boulevard Pareja') ON CONFLICT (slug) DO NOTHING;"
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217000000_remove_boulevard_template.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261217000000_remove_boulevard_template.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM public.templates WHERE slug = 'boulevard') THEN RAISE EXCEPTION 'Boulevard template should be removed when no historical orders reference it'; END IF; END \$\$;"
+
+
 echo "Supabase-like PostgreSQL 17 security, notification and photo retention checks passed."

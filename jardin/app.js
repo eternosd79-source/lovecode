@@ -284,3 +284,24 @@ function animate(time) {
 
 resize();
 requestAnimationFrame(animate);
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const d=event.detail?.dynamic_texts||{};
+ [['pre-title','.pre-title'],['garden-intro','#gardenIntro'],['garden-title','.garden-title'],['garden-subtitle','#gardenSubtitle'],['garden-closing','#gardenClosing'],['garden-signature','#gardenSignature']].forEach(([key,selector])=>{
+  const el=document.querySelector(selector);if(el&&d[key])el.textContent=d[key];
+ });
+});
+
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const d=event.detail?.dynamic_texts||{};
+ const list=document.getElementById('gardenPhraseList');
+ if(list && d['garden-phrases']) {
+   list.replaceChildren();
+   window.__lovecodGardenPhrases = String(d['garden-phrases']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,8);
+   String(d['garden-phrases']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,8).forEach((phrase)=>{
+     const item=document.createElement('span');
+     item.textContent=phrase;
+     list.appendChild(item);
+   });
+ }
+});

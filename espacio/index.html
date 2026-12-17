@@ -8,20 +8,24 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=3">
     <link rel="stylesheet" href="../gift-experience-enhancements.css">
+<style>#pantalla-inicio{padding:28px;text-align:center}#spaceTitle{font-size:clamp(2rem,7vw,3.4rem);color:#e9d9ff;text-shadow:0 0 24px #884cff;margin-bottom:14px}#spaceSubtitle{max-width:600px;color:#c9c2df;line-height:1.7;margin:0 auto 22px}#spaceEnding{position:fixed;z-index:8;left:8%;right:8%;bottom:8%;padding:20px;border:1px solid #a77aff;border-radius:18px;background:#08051de8;color:#fff;text-align:center;box-shadow:0 0 35px #733cff66}#spaceEnding small{display:block;margin-top:10px;color:#d9c7ff;font-style:italic}</style>
 </head>
 <body>
     
     <!-- Pantalla inicial para requerir clic del usuario (permitirá audio futuro y fullscreen) -->
     <div id="pantalla-inicio" class="activa">
+        <h1 id="spaceTitle">Un viaje hasta tu corazón</h1>
+        <p id="spaceSubtitle">Preparé un pequeño universo para recordarte lo especial que eres.</p>
         <h2 class="texto-latido">Toca para iniciar el viaje</h2>
         <span class="pulsar">✨ 🚀 ✨</span>
     </div>
     
     <!-- Lienzo del espacio 3D -->
     <canvas id="spaceCanvas"></canvas>
+    <div id="spaceEnding" hidden><p id="spaceFinal">Después de recorrer mil galaxias, siempre te elegiría a ti.</p><small id="spaceSignature">Con amor, para ti</small></div>
     
-    <script src="app.js?v=10"></script>
-    <script src="../personalizar.js"></script>
+    <script src="app.js?v=11"></script>
+    <script src="../personalizar.js?v=20261217a"></script>
     <script src="../gift-experience-enhancements.js" defer></script>
 </body>
 </html>

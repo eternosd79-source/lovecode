@@ -58,25 +58,7 @@ const catalogData = [
             { id: "mural-signature", label: "Firma Final", default: "Con amor eterno" }
         ]
     },
-    { 
-        id: "boulevard", 
-        name: "Boulevard Pareja", 
-        path: "Boulevard_Pareja/index.html", 
-        icon: "fa-car", 
-        color: "#080808", 
-        badge: "Cinemático", 
-        rating: "5.0", 
-        votes: "42", 
-        desc: "Coche hacia el boulevard con tu foto.", 
-        hasDate: false, 
-        photosInfo: "OBLIGATORIO: Necesitas enviarnos 1 Foto clara.",
-        editableTexts: [
-            { id: "frase-inicio", label: "Frase de Inicio", default: "Hay recuerdos que conducen a lugares especiales...", type: "textarea" },
-            { id: "caja-pregunta-h2", label: "Pregunta Boulevard", default: "¿Quieres ir a ver el boulevard conmigo???", selector: "#caja-pregunta h2" },
-            { id: "modal-confirmacion-h2", label: "Título Confirmación", default: "Bienvenida a nuestro boulevard", selector: "#modal-confirmacion h2" },
-            { id: "modal-confirmacion-p", label: "Texto Confirmación", default: "Donde las personas como yo venimos a sentarnos...", type: "textarea", selector: "#modal-confirmacion p" }
-        ]
-    },
+
     { 
         id: "matrix", 
         name: "Lluvia Matrix", 
@@ -160,15 +142,21 @@ const catalogData = [
         rating: "4.9",
         votes: "28",
         desc: "Libro interactivo real.",
+        photosInfo: "Opcional: una fotografía tuya puede aparecer en las páginas del libro.",
         hasDate: true,
         textRef: "Paso a paso, página a página... 5 páginas editables.",
         editableTexts: [
-            { id: "cover-title",  label: "Titulo de Portada", default: "Nuestra Historia" },
-            { id: "intro-hint",   label: "Texto invitacion", default: "Hay algo que quiero contarte... Abre el libro y descubrelo" },
-            { id: "proposal-q",   label: "Pregunta Principal", default: "\u00bfQuieres ser mi novia?" },
-            { id: "proposal-sub", label: "Subtitulo propuesta", default: "Esta es la pregunta mas importante que he querido hacerte..." },
-            { id: "celeb-title",  label: "Titulo celebracion", default: "\u00a1Comenzamos un nuevo capitulo!" },
-            { id: "celeb-msg",    label: "Mensaje celebracion", default: "Que bueno que dijiste que si...", type: "textarea" }
+            { id: "cover-title", label: "Título de portada", default: "Nuestra Historia", selector: ".cover-title" },
+            { id: "intro-hint", label: "Invitación a abrir el libro", default: "Hay algo que quiero contarte... Abre el libro y descúbrelo", selector: ".intro-hint" },
+            { id: "chapter-1", label: "Capítulo 1 — Cómo comenzó", default: "Desde el primer instante en que te vi, algo dentro de mí supo que eras especial.", type: "textarea" },
+            { id: "chapter-2", label: "Capítulo 2 — Tu sonrisa", default: "Tu risa es la mejor melodía que mis oídos han tenido el privilegio de escuchar.", type: "textarea" },
+            { id: "chapter-3", label: "Capítulo 3 — Nuestros recuerdos", default: "Contigo, incluso los momentos más simples se convierten en recuerdos que atesoro para siempre.", type: "textarea" },
+            { id: "chapter-4", label: "Capítulo 4 — Lo que admiro de ti", default: "Eres la razón por la que cada mañana tiene sentido y cada noche vale la pena.", type: "textarea" },
+            { id: "chapter-5", label: "Capítulo 5 — Mi promesa", default: "En un mundo lleno de ruido, tú eres la calma que siempre busqué sin saberlo.", type: "textarea" },
+            { id: "proposal-q", label: "Pregunta principal", default: "¿Quieres seguir escribiendo esta historia conmigo?", selector: ".proposal-q" },
+            { id: "proposal-sub", label: "Texto antes de responder", default: "Esta es la pregunta más importante que he querido hacerte...", selector: ".proposal-sub" },
+            { id: "celeb-title", label: "Título de celebración", default: "¡Comenzamos un nuevo capítulo!", selector: ".celeb-title" },
+            { id: "celeb-msg", label: "Mensaje de celebración", default: "Que bueno que dijiste que sí. Nuestra historia todavía tiene muchas páginas hermosas por escribir.", type: "textarea", selector: ".celeb-msg" }
         ]
     },
     {
@@ -236,7 +224,11 @@ const catalogData = [
         votes: "76",
         desc: "Pide un deseo a la estrella.",
         editableTexts: [
-            { id: "msgLove", label: "Mensaje del cometa", default: "Te Amo" }
+            { id: "comet-title", label: "Título del regalo", default: "Un deseo para ti", selector: "#cometTitle" },
+            { id: "comet-intro", label: "Invitación inicial", default: "Cierra los ojos, pide un deseo y mira al cielo...", selector: "#cometIntro" },
+            { id: "msgLove", label: "Mensaje principal del corazón", default: "Te Amo", selector: "#msgLove" },
+            { id: "comet-wish", label: "Deseo que deja la estrella", default: "Que la vida nos encuentre siempre eligiéndonos.", selector: "#cometWish" },
+            { id: "comet-signature", label: "Firma final", default: "Con todo mi cariño", selector: "#cometSignature" }
         ]
     },
     {
@@ -320,8 +312,14 @@ const catalogData = [
         rating: "5.0",
         votes: "93",
         desc: "Navegando entre estrellas y fotos.",
+        photosInfo: "Opcional: añade una foto para acompañar el viaje espacial.",
         editableTexts: [
-            { id: "texto-latido", label: "Texto de inicio (invitacion)", default: "Toca para iniciar el viaje" }
+            { id: "space-title", label: "Título del viaje", default: "Un viaje hasta tu corazón", selector: "#spaceTitle" },
+            { id: "space-subtitle", label: "Introducción del viaje", default: "Preparé un pequeño universo para recordarte lo especial que eres.", selector: "#spaceSubtitle" },
+            { id: "texto-latido", label: "Texto del botón de inicio", default: "Toca para iniciar el viaje", selector: ".texto-latido" },
+            { id: "space-phrases", label: "Frases que aparecen durante el viaje (una por línea)", default: "Eres mi estrella favorita\nContigo todo es posible\nMi lugar favorito es a tu lado\nGracias por existir\nTe elegiría en cada universo", type: "textarea" },
+            { id: "space-final", label: "Mensaje al terminar el viaje", default: "Después de recorrer mil galaxias, siempre te elegiría a ti.", selector: "#spaceFinal" },
+            { id: "space-signature", label: "Firma", default: "Con amor, para ti", selector: "#spaceSignature" }
         ]
     },
     {
@@ -355,7 +353,11 @@ const catalogData = [
         votes: "89",
         desc: "Flores que crecen al pasar el tiempo.",
         editableTexts: [
-            { id: "main-title", label: "Titulo central de la galaxia floral", default: "Esto es para ti" }
+            { id: "flower-title", label: "Título principal", default: "Esto es para ti", selector: "#flowerTitle" },
+            { id: "flower-subtitle", label: "Dedicatoria de entrada", default: "Cada flor guarda un pensamiento bonito para ti.", selector: "#flowerSubtitle" },
+            { id: "flower-phrases", label: "Mensajes que acompañan las flores (uno por línea)", default: "Tu sonrisa ilumina mis días\nGracias por llenar mi vida de color\nEres una persona maravillosa\nQue nunca te falten motivos para florecer", type: "textarea" },
+            { id: "flower-closing", label: "Mensaje final", default: "Que estas flores te recuerden lo especial que eres para mí.", selector: "#flowerClosing" },
+            { id: "flower-signature", label: "Firma", default: "Con cariño", selector: "#flowerSignature" }
         ]
     },
     {
@@ -384,8 +386,13 @@ const catalogData = [
         rating: "4.8",
         votes: "44",
         desc: "Sistema solar con tus fotos.",
+        photosInfo: "Opcional: añade una foto para acompañar la galaxia.",
         editableTexts: [
-            { id: "main-title", label: "Titulo de la galaxia", default: "Eres mi galaxia" }
+            { id: "main-title", label: "Título de la galaxia", default: "Eres mi galaxia", selector: ".main-title" },
+            { id: "galaxy-hint", label: "Instrucción de exploración", default: "Acércate y explora cada rincón de nuestro universo", selector: ".zoom-hint" },
+            { id: "orbit-messages", label: "Mensajes que orbitan alrededor de la galaxia (uno por línea)", default: "Eres brillante\nEres valiente\nEres hermosa\nTienes magia\nEres única\nMi luz\nMi lugar seguro\nMi universo", type: "textarea" },
+            { id: "galaxy-dedication", label: "Dedicatoria principal", default: "En la inmensidad del universo, mi lugar favorito siempre será a tu lado.", selector: "#galaxyDedication" },
+            { id: "galaxy-signature", label: "Firma", default: "Con amor infinito", selector: "#galaxySignature" }
         ]
     },
     {
@@ -437,8 +444,13 @@ const catalogData = [
         votes: "49",
         desc: "Luciérnagas en un bosque mágico.",
         editableTexts: [
-            { id: "pre-title",    label: "Pre-titulo", default: "Tengo algo para ti..." },
-            { id: "garden-title", label: "Titulo del jardin", default: "Flores para ti, mi amor" }
+            { id: "pre-title", label: "Título de bienvenida", default: "Tengo algo para ti...", selector: ".pre-title" },
+            { id: "garden-intro", label: "Texto de bienvenida", default: "Quise preparar un pequeño jardín para recordarte cuánto iluminas mis días.", selector: "#gardenIntro" },
+            { id: "garden-title", label: "Título del jardín", default: "Flores para ti, mi amor", selector: ".garden-title" },
+            { id: "garden-subtitle", label: "Dedicatoria sobre el jardín", default: "Cada luz guarda un pensamiento bonito que quiero compartir contigo.", selector: "#gardenSubtitle" },
+            { id: "garden-phrases", label: "Mensajes del jardín (uno por línea)", default: "Tu sonrisa es mi luz\nContigo todo florece\nGracias por estar en mi vida\nEres mi lugar tranquilo\nSiempre elegiría caminar contigo", type: "textarea" },
+            { id: "garden-closing", label: "Mensaje final", default: "Ojalá este jardín te recuerde que siempre hay luz cuando pienso en ti.", selector: "#gardenClosing" },
+            { id: "garden-signature", label: "Firma", default: "Con cariño", selector: "#gardenSignature" }
         ]
     },
     {
@@ -511,13 +523,14 @@ const catalogData = [
         votes: "12",
         desc: "Gira para ver qué haremos hoy.",
         editableTexts: [
-            { id: "intro-title",  label: "Titulo intro", default: "Lo que siento por ti..." },
-            { id: "intro-sub",    label: "Subtitulo intro", default: "Llevo tiempo guardando estas palabras. Descubre mi corazon en cada mensaje..." },
-            { id: "game-title",   label: "Titulo del juego", default: "Toca cada mensaje" },
-            { id: "q-pre",        label: "Pre-pregunta", default: "Y por todo eso..." },
-            { id: "q-main",       label: "Pregunta principal", default: "\u00bfQuieres ser mi novia?" },
-            { id: "celeb-title",  label: "Titulo celebracion", default: "Lo sabia!" },
-            { id: "celeb-msg",    label: "Mensaje celebracion", default: "Eres la persona mas especial de mi vida. Esta es solo el comienzo de nuestra historia.", type: "textarea" }
+            { id: "intro-title", label: "Título de bienvenida", default: "Lo que siento por ti...", selector: ".intro-title" },
+            { id: "intro-sub", label: "Introducción", default: "Descubre lo que guardo en mi corazón. Cada carta tiene algo que quiero decirte.", type: "textarea", selector: ".intro-sub" },
+            { id: "game-title", label: "Título del juego", default: "Abre cada carta y descubre un mensaje", selector: ".game-title" },
+            { id: "cards-text", label: "Contenido de las 6 cartas (una frase por línea)", default: "Tu sonrisa ilumina cualquier lugar\nContigo el tiempo pasa volando\nAdmiro tu forma de ser\nMe inspiras a ser mejor\nEres mi calma en días difíciles\nQué bonito coincidir contigo", type: "textarea" },
+            { id: "q-pre", label: "Texto previo a la pregunta", default: "Y después de descubrir todo esto...", selector: ".q-pre" },
+            { id: "q-main", label: "Pregunta principal", default: "¿Quieres seguir creando recuerdos conmigo?", selector: ".q-main" },
+            { id: "celeb-title", label: "Título de celebración", default: "¡Lo sabía!", selector: ".celeb-title" },
+            { id: "celeb-msg", label: "Mensaje de celebración", default: "Eres una persona muy especial para mí. Esta es solo una página más de nuestra historia.", type: "textarea", selector: ".celeb-msg" }
         ]
     },
     {
@@ -530,13 +543,15 @@ const catalogData = [
         rating: "4.9",
         votes: "37",
         desc: "Mirando las estrellas desde la ventana.",
+        photosInfo: "Opcional: añade una foto para integrarla en los marcos de la ventana.",
         editableTexts: [
-            { id: "intro-title",    label: "Titulo intro", default: "Prepare algo especial para ti..." },
-            { id: "intro-subtitle", label: "Subtitulo intro", default: "Porque cada dia merece recordarse" },
-            { id: "btn-text",       label: "Texto del boton abrir", default: "Abrir" },
-            { id: "top-title",      label: "Titulo superior ventana", default: "I love you" },
-            { id: "card-title",     label: "Dedicatoria de la ventana", default: "Para ti" },
-            { id: "bottom-title",   label: "Titulo inferior ventana", default: "I love you" }
+            { id: "top-title", label: "Título superior", default: "I love you ♡", selector: ".top-title" },
+            { id: "card-title", label: "Título de la dedicatoria", default: "Para ti", selector: ".card-title" },
+            { id: "card-body", label: "Carta dentro de la ventana", default: "Si pudiera guardar un instante para siempre, elegiría uno en el que estés sonriendo.", type: "textarea", selector: ".card-body" },
+            { id: "photo-left-caption", label: "Texto de la primera fotografía", default: "Un recuerdo bonito", selector: "#photoLeftCaption" },
+            { id: "photo-right-caption", label: "Texto de la segunda fotografía", default: "Un momento especial", selector: "#photoRightCaption" },
+            { id: "photo-center-caption", label: "Texto de la tercera fotografía", default: "Mi favorito", selector: "#photoCenterCaption" },
+            { id: "bottom-title", label: "Cierre de la ventana", default: "Siempre hay un lugar para ti en mi cielo", selector: ".bottom-title" }
         ]
     },
     {

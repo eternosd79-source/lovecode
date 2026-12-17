@@ -60,11 +60,13 @@ function initProMusicEditor() {
 
     function updateEditorUI() {
         if (!audio.duration || isNaN(audio.duration)) return;
-        const leftPos  = parseFloat(selectionRange.style.left)  || 0;
-        const widthPos = parseFloat(selectionRange.style.width) || 30;
-        const startSec = (leftPos  / 100) * audio.duration;
-        const durSec   = (widthPos / 100) * audio.duration;
-        const endSec   = startSec + durSec;
+        let leftPos  = Math.max(0, Math.min(100, parseFloat(selectionRange.style.left) || 0));
+        let widthPos = Math.max(2, Math.min(100 - leftPos, parseFloat(selectionRange.style.width) || 30));
+        selectionRange.style.left = leftPos + '%';
+        selectionRange.style.width = widthPos + '%';
+        const startSec = (leftPos / 100) * audio.duration;
+        const durSec = Math.max(1, (widthPos / 100) * audio.duration);
+        const endSec = Math.min(audio.duration, startSec + durSec);
 
         if (musicStartInp) musicStartInp.value    = Math.floor(startSec);
         if (musicDurationInp) musicDurationInp.value = Math.floor(durSec);
@@ -79,10 +81,21 @@ function initProMusicEditor() {
 
     function syncAudioToRange() {
         if (!audio.duration || isNaN(audio.duration)) return;
-        const startSec = (parseFloat(selectionRange.style.left) || 0) / 100 * audio.duration;
-        audio.currentTime = startSec;
+        const startPercent = Math.max(0, Math.min(98, parseFloat(selectionRange.style.left) || 0));
+        const widthPercent = Math.max(2, Math.min(100 - startPercent, parseFloat(selectionRange.style.width) || 30));
+        selectionRange.style.left = startPercent + '%';
+        selectionRange.style.width = widthPercent + '%';
+        const startSec = (startPercent / 100) * audio.duration;
+        audio.currentTime = Math.min(startSec, Math.max(0, audio.duration - 0.05));
         updateEditorUI();
     }
+
+    audio.addEventListener('loadedmetadata', () => {
+        selectionRange.style.left = '0%';
+        selectionRange.style.width = Math.min(100, Math.max(2, (30 / audio.duration) * 100)) + '%';
+        updateEditorUI();
+        syncAudioToRange();
+    });
 
     selMusic.addEventListener('change', (e) => {
         const val = e.target.value;
@@ -279,19 +292,20 @@ function initProMusicEditor() {
         let sec = val.includes(':')
             ? (parseInt(val.split(':')[0]) * 60 + (parseInt(val.split(':')[1]) || 0))
             : parseInt(val);
-        if (isNaN(sec)) return;
+        if (isNaN(sec) || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        sec = Math.max(0, Math.min(audio.duration, sec));
         const total = audio.duration;
         let left  = parseFloat(selectionRange.style.left)  || 0;
         let width = parseFloat(selectionRange.style.width) || 30;
         if (activeDisplay === displayStart) {
-            let newLeft = (sec / total) * 100;
-            let currentRight = left + width;
-            selectionRange.style.left  = newLeft + "%";
+            let newLeft = Math.min(98, (sec / total) * 100);
+            let currentRight = Math.min(100, left + width);
+            selectionRange.style.left = newLeft + "%";
             selectionRange.style.width = Math.max(2, currentRight - newLeft) + "%";
         } else if (activeDisplay === displayEnd) {
-            selectionRange.style.width = Math.max(2, (sec / total) * 100 - left) + "%";
+            selectionRange.style.width = Math.max(2, Math.min(100 - left, (sec / total) * 100 - left)) + "%";
         } else {
-            selectionRange.style.width = Math.max(2, (sec / total) * 100) + "%";
+            selectionRange.style.width = Math.max(2, Math.min(100 - left, (sec / total) * 100)) + "%";
         }
         updateEditorUI();
         syncAudioToRange();

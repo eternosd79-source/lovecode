@@ -6,7 +6,7 @@
 (async function() {
     'use strict';
 
-    // 1. Carga de dependencias de entrega en las 31 experiencias.
+    // 1. Carga de dependencias de entrega en las 30 experiencias.
     // Las páginas de regalo son estáticas y no incluyen por sí solas env-config ni supabase-js.
     function loadDependency(src) {
         return new Promise(resolve => {
@@ -30,7 +30,7 @@
         }
         if (window.CC_Core) return window.CC_Core;
 
-        await loadDependency('../js/cc-core.js?v=4');
+        await loadDependency('../js/cc-core.js?v=5');
         if (!window.CC_Core) {
             console.error('CC_Core could not be loaded. Falling back to the static experience.');
             return null;
@@ -104,7 +104,7 @@
         // --- Mapeo de Datos a UI ---
         _applyTexts(data);
 
-        // Asegurar que el nombre del destinatario sea visible en las 31 experiencias,
+        // Asegurar que el nombre del destinatario sea visible en las 30 experiencias,
         // incluso cuando la plantilla tenga un título personalizado propio.
         const recipientName = String(data?.target_name || data?.para || '').trim();
         if (
@@ -289,7 +289,7 @@
             img.referrerPolicy = 'no-referrer';
         });
 
-        const bgSelectors = ['.user-photo-bg', '.photo-bg', '.dynamic-bg'];
+        const bgSelectors = ['.user-photo-bg', '.photo-bg', '.dynamic-bg', '.photo-img'];
         document.querySelectorAll(bgSelectors.join(', ')).forEach((el, idx) => {
             const url = safePhotos[idx % safePhotos.length];
             el.style.backgroundImage = `url("${url}")`;
@@ -298,6 +298,14 @@
     }
 
     function _applyFloatingImage(data) {
+        // If the template has its own photo frames, keep the uploaded photo in
+        // those designed slots instead of adding a second floating duplicate.
+        if (
+            Array.isArray(data.photo_urls) &&
+            data.photo_urls.length > 0 &&
+            document.querySelector('.photo-img, .couple-photo')
+        ) return;
+
         const params = Core.getParams();
         const rawUrl = params.flImg || (data.dynamic_texts && data.dynamic_texts.flImg);
         const flImgUrl = safeHttpsUrl(rawUrl);

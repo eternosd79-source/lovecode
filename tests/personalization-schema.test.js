@@ -10,10 +10,11 @@ const catalog = fs.readFileSync(path.join(root, "js/catalog.js"), "utf8");
 const personalizer = fs.readFileSync(path.join(root, "personalizar.js"), "utf8");
 const admin = fs.readFileSync(path.join(root, "admin.html"), "utf8");
 
-test("all 31 gift templates remain represented in the catalog", () => {
+test("all 30 gift templates remain represented in the catalog", () => {
   const paths = [...catalog.matchAll(/path:\s*"([^"]+)"/g)].map(match => match[1]);
-  assert.equal(paths.length, 31);
-  assert.equal(new Set(paths).size, 31);
+  assert.equal(paths.length, 30);
+  assert.equal(new Set(paths).size, 30);
+  assert.ok(!paths.some(path => path.includes('Boulevard_Pareja')), 'Boulevard Pareja must stay removed');
 });
 
 test("every catalog DOM selector uses the safe supported selector shape", () => {
@@ -75,4 +76,11 @@ test("admin can review, approve and reject submitted receipts", () => {
   assert.match(admin, /admin_reject_order/);
   assert.match(admin, /window\.rejectOrder/);
   assert.match(admin, /pending_review/);
+});
+
+test("customer-authored book chapters and roulette messages are escaped before HTML insertion", () => {
+  const book = fs.readFileSync(path.join(root, "libro/app.js"), "utf8");
+  const roulette = fs.readFileSync(path.join(root, "ruleta/app.js"), "utf8");
+  assert.match(book, /escapeGiftText\(pg\.text\)/);
+  assert.match(roulette, /escapeGiftText\(c\.text\)/);
 });

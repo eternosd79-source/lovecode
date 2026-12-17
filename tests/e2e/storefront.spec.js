@@ -12,12 +12,12 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://**/*", route => route.abort());
 });
 
-test("all 31 catalog gift pages load the shared enhancement assets", async ({ page }) => {
+test("all 30 catalog gift pages load the shared enhancement assets", async ({ page }) => {
   const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
   const giftPaths = [...catalogSource.matchAll(/path:\s*"([^"]+)"/g)]
     .map(match => match[1]);
 
-  expect(giftPaths).toHaveLength(31);
+  expect(giftPaths).toHaveLength(30);
   for (const giftPath of giftPaths) {
     const response = await page.goto("/" + giftPath);
     expect(response, giftPath + " should return a response").not.toBeNull();
@@ -28,17 +28,19 @@ test("all 31 catalog gift pages load the shared enhancement assets", async ({ pa
   }
 });
 
-test("each of the 31 gifts renders its own saved editable text fields on a fresh device", async ({ context }) => {
+test("each of the 30 gifts renders its own saved editable text fields on a fresh device", async ({ context }) => {
   const catalogSource = fs.readFileSync(path.resolve(__dirname, "../../js/catalog.js"), "utf8");
   const catalog = vm.runInNewContext(`${catalogSource}\ncatalogData`, {});
-  expect(catalog).toHaveLength(31);
+  expect(catalog).toHaveLength(30);
 
   for (const template of catalog) {
     const page = await context.newPage();
     await page.route('https://**/*', route => route.abort());
     const dynamicTexts = {};
     for (const field of template.editableTexts || []) {
-      dynamicTexts[field.id] = `PRUEBA ${template.id} ${field.id}`;
+      dynamicTexts[field.id] = field.id === "cards-text"
+        ? Array.from({ length: 6 }, (_, i) => `PRUEBA ${template.id} ${field.id} ${i + 1}`).join("\n")
+        : `PRUEBA ${template.id} ${field.id}`;
       if (field.selector) dynamicTexts[`__selector__${field.id}`] = field.selector;
     }
 
@@ -67,11 +69,29 @@ test("each of the 31 gifts renders its own saved editable text fields on a fresh
       for (const field of template.editableTexts || []) {
         const selector = field.selector || `#${field.id}, .${field.id}`;
         const target = page.locator(selector).first();
-        await expect(
-          target,
-          `${template.id} should expose the editable field "${field.id}"`
-        ).toHaveCount(1);
-        await expect(target).toHaveText(`PRUEBA ${template.id} ${field.id}`);
+        if (await target.count()) {
+          await expect(
+            target,
+            `${template.id} should expose the editable field "${field.id}"`
+          ).toHaveText(`PRUEBA ${template.id} ${field.id}`);
+          continue;
+        }
+
+        const stateValue = await page.evaluate(({ giftId, fieldId }) => {
+          if (giftId === "libro" && fieldId.startsWith("chapter-")) {
+            return window.__lovecodBookChapters?.[Number(fieldId.split("-")[1]) - 1];
+          }
+          if (giftId === "espacio" && fieldId === "space-phrases") return window.__lovecodSpacePhrases?.[0];
+          if (giftId === "flores" && fieldId === "flower-phrases") return window.__lovecodFlowerPhrases?.[0];
+          if (giftId === "galaxia" && fieldId === "orbit-messages") return window.__lovecodOrbitMessages?.[0];
+          if (giftId === "jardin" && fieldId === "garden-phrases") return window.__lovecodGardenPhrases?.[0];
+          if (giftId === "ruleta" && fieldId === "cards-text") return window.__lovecodRouletteCards?.[0];
+          return null;
+        }, { giftId: template.id, fieldId: field.id });
+        const expected = field.id === "cards-text"
+          ? `PRUEBA ${template.id} ${field.id} 1`
+          : `PRUEBA ${template.id} ${field.id}`;
+        expect(stateValue, `${template.id} should apply custom field "${field.id}"`).toBe(expected);
       }
     } finally {
       await page.close();
@@ -176,7 +196,7 @@ test("storefront renders the complete catalog without local runtime or asset err
   });
 
   await page.goto("/");
-  await expect(page.locator(".product-card")).toHaveCount(31);
+  await expect(page.locator(".product-card")).toHaveCount(30);
 
   const firstThumbnail = page.locator(".product-card img.card-thumb").first();
   await firstThumbnail.scrollIntoViewIfNeeded();
@@ -207,7 +227,7 @@ test("the generic QR campaign reveals the free offer and applies the free catalo
 test("an unrelated campaign parameter does not reveal the free offer", async ({ page }) => {
   await page.goto("/?promo=otra-campana");
   await expect(page.locator("#qrOfferBanner")).toBeHidden();
-  await expect(page.locator(".product-card")).toHaveCount(31);
+  await expect(page.locator(".product-card")).toHaveCount(30);
 });
 
 test("catalog filters render only matching experiences and can return to all", async ({ page }) => {
@@ -219,11 +239,11 @@ test("catalog filters render only matching experiences and can return to all", a
   const titles = await cards.locator("h3").allTextContents();
   const badges = await cards.locator(".preview-badge").allTextContents();
 
-  expect(titles).toContain("Boulevard Pareja");
+  expect(titles).toContain("Viaje Espacial");
   expect(badges.every(badge => badge.includes("Cinemático"))).toBe(true);
 
   await page.locator('.filter-btn[data-cat="all"]').click();
-  await expect(cards).toHaveCount(31);
+  await expect(cards).toHaveCount(30);
 });
 
 test("a premium preview opens the checkout wizard and supports safe navigation and close", async ({ page }) => {

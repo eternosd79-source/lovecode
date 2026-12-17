@@ -222,6 +222,7 @@
         @keyframes pulse-text { from { opacity: 0.6; text-shadow: 0 0 5px #ffea00; } to { opacity: 1; text-shadow: 0 0 20px #ffea00, 0 0 40px #ffffff; } }
     </style>
     <link rel="stylesheet" href="../gift-experience-enhancements.css">
+<style>.flower-extra{position:absolute;left:8%;right:8%;bottom:18px;text-align:center;color:#fff2b3;text-shadow:0 0 12px #d69c00;z-index:80;font-size:clamp(14px,3vw,20px)}#flowerSignature{bottom:6px;font-style:italic;font-size:14px}</style>
 </head>
 
 <body>
@@ -235,7 +236,8 @@
     <!-- GALAXIA -->
     <div id="galaxy-screen">
         <div class="galaxy-title">
-            <div class="main-title">Esto es para ti Dani 🌻</div>
+            <div id="flowerTitle" class="main-title">Esto es para ti</div>
+            <div id="flowerSubtitle" class="subtitle">Cada flor guarda un pensamiento bonito para ti.</div>
         </div>
         <div class="drag-hint" id="drag-hint" style="display:none;">Desliza para girar ⟷ | Pellizca para Zoom</div>
 
@@ -244,6 +246,8 @@
             <!-- El Sol en el centro perfecto -->
             <div class="center-sun billboard" data-z="15"></div>
         </div>
+        <p id="flowerClosing" class="flower-extra">Que estas flores te recuerden lo especial que eres para mí.</p>
+        <small id="flowerSignature" class="flower-extra">Con cariño</small>
     </div>
 
     <!-- AUDIO OCULTO -->
@@ -329,7 +333,7 @@
         document.getElementById('big-sunflower-container').innerHTML = createIntroSunflowerSVG();
 
         // --- 2. CONFIGURACIÓN DEL UNIVERSO 3D ---
-        const phrases = [
+        let phrases = [
             "Eres especial", "Eres maravillosa", "Te quiero", "Eres valiente",
             "Eres fuerte", "Eres responsable", "Eres única", "Eres increíble",
             "Eres hermosa", "Eres inteligente", "Eres dulce", "Eres amable",
@@ -527,8 +531,19 @@
                 setTimeout(() => document.getElementById('drag-hint').style.display = 'block', 1000);
             }, 1000);
         }
-    </script>
-    <script src="../personalizar.js"></script>
+    
+window.addEventListener('lovecod:personalization-ready', (event) => {
+ const d=event.detail?.dynamic_texts||{};
+ if(d['flower-phrases']) {
+   const next=String(d['flower-phrases']).split(/\r?\n/).map(s=>s.trim()).filter(Boolean).slice(0,40);
+   if(next.length) { phrases=next; window.__lovecodFlowerPhrases = next.slice(); }
+ }
+ [['flower-title','flowerTitle'],['flower-subtitle','flowerSubtitle'],['flower-closing','flowerClosing'],['flower-signature','flowerSignature']].forEach(([key,id])=>{
+   const el=document.getElementById(id);if(el&&d[key])el.textContent=d[key];
+ });
+});
+</script>
+    <script src="../personalizar.js?v=20261217a"></script>
     <script src="../gift-experience-enhancements.js" defer></script>
 </body>
 </html>

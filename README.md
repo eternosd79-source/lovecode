@@ -2,7 +2,7 @@
 
 > **Experiencias web románticas personalizadas con tu música, tus fotos y tus palabras.**
 
-**31 experiencias temáticas inmersivas | Desde $1.50 USD**
+**30 experiencias temáticas inmersivas | Desde $1.50 USD**
 
 > **Estado (7 de diciembre de 2026, hora de Ecuador):** desarrollo del código **100%**; proyecto completo **100%** en alcance de software; preparación para primera venta manual **58%** (14/24 puntos). Venta con pago comprobado por el propietario, aprobación manual y entrega por WhatsApp. URL provisional: `https://lovecode-mu.vercel.app/`; dominio propio más adelante. `main` verificado en `94854713176eeadbd7bd2e6c1d9eee01fc811221`; Quality Checks #1119 pasó. Vercel reporta deployment `READY` y alias verificado. Supabase continúa Free y `ACTIVE_HEALTHY`. Bloqueos: asignar de forma segura el rol admin al propietario, backup/restauración, preflight y prueba conectada.
 
@@ -24,7 +24,7 @@
 
 ## 📝 Descripción
 
-**CorazónCódigo** es una plataforma SPA (Single Page Application) que permite crear y personalizar **31 experiencias web románticas únicas**:
+**CorazónCódigo** es una plataforma SPA (Single Page Application) que permite crear y personalizar **30 experiencias web románticas únicas**:
 
 - 🎨 **Diseño Inmersivo**: Temas como Matriz, Cristal 3D, Corazón Latido, Galaxia, etc.
 - 🎵 **Tu Música**: Biblioteca de 31 canciones + opción de subir la tuya
@@ -37,11 +37,10 @@
 
 ## ✨ Características
 
-### Experiencias Disponibles (31)
+### Experiencias Disponibles (30)
 - ✅ Árbol Flores Doradas
 - ✅ Agencia de Osos
 - ✅ Razones en Burbujas
-- ✅ Boulevard Pareja
 - ✅ Lluvia Matrix
 - ✅ Corazón Latido Ruby
 - ✅ [+25 más...]
@@ -250,7 +249,7 @@ bash scripts/test-sql-migration.sh
 
 ## 📦 Deploy
 
-El proyecto es un sitio estático HTML/CSS/JavaScript. El cierre de código, el endurecimiento y la restauración de los recursos gráficos de Boulevard Pareja están integrados en `main`. El procedimiento de verificación local y el orden de migraciones Supabase 008–012 están en
+El proyecto es un sitio estático HTML/CSS/JavaScript. El cierre de código, el endurecimiento y la retirada de una plantilla que ya no forma parte del catálogo están integrados en `main`. El procedimiento de verificación local y el orden de migraciones Supabase 008–012 están en
 [DEPLOYMENT.md](DEPLOYMENT.md).
 
 No configures despliegue automático directamente desde esta rama hacia producción.
