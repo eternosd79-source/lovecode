@@ -894,17 +894,16 @@
                 <i class="fa-solid fa-check"></i>
             </div>
             <h3 class="neon-cyan" style="margin-bottom: 10px;">¡Pedido Generado!</h3>
-            <p style="color: var(--color-dim); font-size: 0.9rem; margin-bottom: 25px;">Tu pedido se ha registrado correctamente. Copia y guarda este código privado de seguimiento:</p>
+            <p style="color: var(--color-dim); font-size: 0.9rem; margin-bottom: 25px;">Tu pedido se ha registrado. Aquí tendrás el enlace corto de tu regalo y su código QR para compartirlo.</p>
             
             <!-- 3D Gift Box Container -->
             <div id="threeContainer" style="width: 100%; height: 160px; margin: -20px 0 10px 0; overflow: visible;"></div>
 
-            <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; border: 1px dashed var(--accent-cyan); margin-bottom: 25px;">
-                <span id="displayOrderId" style="display:block;font-family:var(--font-code);font-size:0.9rem;font-weight:700;color:white;letter-spacing:1px;overflow-wrap:anywhere;word-break:break-word;user-select:all;">-------</span>
-                <button type="button" id="btnCopyTrackingToken" class="btn-secondary" style="margin-top:12px;width:100%;justify-content:center;"><i class="fa-solid fa-copy"></i> Copiar código privado</button>
+            <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); margin-bottom: 18px;">
+                <span style="display:block;font-size:.75rem;color:var(--color-dim);margin-bottom:5px;">Referencia corta del pedido</span>
+                <span id="displayOrderId" style="display:block;font-family:var(--font-code);font-size:1rem;font-weight:700;color:white;letter-spacing:1px;">-------</span>
+                <button type="button" id="btnCopyTrackingToken" class="btn-secondary" style="margin-top:10px;width:100%;justify-content:center;"><i class="fa-solid fa-copy"></i> Copiar referencia</button>
             </div>
-
-            <p style="font-size: 0.85rem; margin-bottom: 25px;">Guarda este código privado: lo necesitarás para consultar tu pedido y recuperar tu regalo. No lo compartas.</p>
             
             <!-- SPACING WRAPPER PARA EL BOTÓN O BOTONES -->
             <div id="successButtonsContainer" style="display:flex; flex-direction:column; gap:15px; padding-top: 10px;">

@@ -2,13 +2,16 @@ import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const PRIVATE_BUCKET = "gift_photos_private";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
-const allowedOrigins = new Set(
-  (Deno.env.get("ALLOWED_ORIGINS") ||
-    "https://lovecode-mu.vercel.app")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean),
-);
+const configuredOrigins = (Deno.env.get("ALLOWED_ORIGINS") || "")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+// Always retain the active production storefront origin, even when an older
+// ALLOWED_ORIGINS secret was configured for a previous hosting provider.
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  "https://lovecode-mu.vercel.app",
+]);
 
 const responseHeaders = (origin: string) => {
   const headers: Record<string, string> = {
