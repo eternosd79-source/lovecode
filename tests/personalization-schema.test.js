@@ -105,7 +105,7 @@ test("Ventana al Cielo keeps three independent photo slots without shifting empt
 
 test("private photo references are accepted by the secure order RPC without compacting empty slots", () => {
   const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261217010000_allow_private_window_photo_refs.sql"), "utf8");
-  assert.match(migration, /storage:\\/\\/gift_photos_private/);
+  assert.match(migration, /storage:\/\/gift_photos_private/);
   assert.match(migration, /v_photo_url IS NOT NULL/);
   assert.match(migration, /pg_get_functiondef/);
   assert.match(migration, /Could not safely locate/);
